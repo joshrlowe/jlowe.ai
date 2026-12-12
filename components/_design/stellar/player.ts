@@ -1,72 +1,108 @@
-import { traceRays } from "./rays";
-import { Camera, Mesh, PlaneGeometry, Scene, ShaderMaterial, Vector2, WebGLRenderer } from "three";
-import { atmosphere } from "./sky";
-
-interface SceneSpec {
-  shader: string;
-}
+import { createGraphics } from "./graphics";
 
 export interface Player {
   pause: (value: boolean) => void;
-  replay: () => void;
   dispose: () => void;
 }
 
-// One draw call. The CSS frame is the projected bounds of the subject,
-// so the same optical model can be composed for wide and portrait screens.
 export function createPlayer(
   canvas: HTMLCanvasElement,
-  frame: HTMLDivElement,
-  spec: SceneSpec,
-  reducedMotion: boolean,
+  still: boolean,
   setReady: (ready: boolean) => void
 ): Player | null {
-  const context = canvas.getContext("webgl2", { alpha: false, antialias: false });
-  if (!context) return null;
-  const renderer = new WebGLRenderer({ canvas, context });
-  const camera = new Camera();
-  const world = new Scene();
-  const uniforms = {
-    uResolution: { value: new Vector2() },
-    uOrigin: { value: new Vector2() },
-    uRadius: { value: 1 },
-    uPointer: { value: new Vector2() },
-    uTime: { value: reducedMotion ? 5 : 0 },
-    uRays: { value: traceRays() },
-  };
-  const material = new ShaderMaterial({
-    uniforms,
-    depthWrite: false,
-    depthTest: false,
-    vertexShader: "void main() { gl_Position = vec4(position.xy, 0., 1.); }",
-    fragmentShader: atmosphere + spec.shader,
-  });
-  const plane = new PlaneGeometry(2, 2);
-  const mesh = new Mesh(plane, material);
-  mesh.frustumCulled = false;
-  world.add(mesh);
-
-  let disposed = false;
-  let shown = false;
-  let paused = reducedMotion;
-  let request = 0;
-  let last = 0;
-  const pointer = new Vector2();
+  const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false });
+  if (!gl) return null;
+  let graphics = createGraphics(gl);
+  const sections = [...document.querySelectorAll<HTMLElement>("main > section")];
+  let stacked = false;
+  let stops: number[] = [];
+  let paused = still;
+  let disposed = false,
+    shown = false;
+  let time = still || window.scrollY > 0 ? 3 : 0;
+  let request = 0,
+    last = 0,
+    nextFrame = 0;
+  let aimX = 0,
+    aimY = 0,
+    x = 0,
+    y = 0;
+  let movingUntil = 0;
+  let budget = 1450000;
+  let slowFrames = 0;
 
   function schedule() {
-    if (!disposed && !request && !document.hidden && !context?.isContextLost()) {
+    if (!disposed && !request && !document.hidden && !gl?.isContextLost()) {
       request = requestAnimationFrame(draw);
     }
   }
+  function invalidate() {
+    nextFrame = 0;
+    schedule();
+  }
+
+  function resize() {
+    const screen = canvas.getBoundingClientRect();
+    if (!screen.width || !screen.height) return;
+    stacked = getComputedStyle(canvas).getPropertyValue("--stacked").trim() === "1";
+    const scale = Math.min(
+      devicePixelRatio,
+      1.75,
+      Math.sqrt(budget / (screen.width * screen.height))
+    );
+    const width = Math.round(screen.width * scale);
+    const height = Math.round(screen.height * scale);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    graphics.resize(width, height);
+    stops = sections.map((el) => el.getBoundingClientRect().top + window.scrollY);
+    invalidate();
+  }
+
+  // Only travel during the last viewport of a section. Long project lists
+  // can grow without moving the next scene behind the text.
+  function position() {
+    const scroll = window.scrollY;
+    const height = window.innerHeight;
+    for (let i = 1; i < stops.length; i++) {
+      if (scroll < stops[i]) {
+        const span = i === 1 ? stops[i] : Math.min(height, stops[i] - stops[i - 1]);
+        return i - Math.min(1, (stops[i] - scroll) / span);
+      }
+    }
+    return stops.length - 1;
+  }
+
   function draw(now: number) {
     request = 0;
-    const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+    const travel = position();
+    const active = time < 1.2 || now < movingUntil;
+    const interval = 1000 / (active ? 60 : travel < 0.85 ? 24 : 12);
+    if (!paused && now + 1 < nextFrame) {
+      schedule();
+      return;
+    }
+    nextFrame = nextFrame ? Math.max(now, nextFrame + interval) : now + interval;
+    const dt = last ? Math.min(0.12, (now - last) / 1000) : 0;
     last = now;
     if (!paused) {
-      uniforms.uTime.value += dt;
-      uniforms.uPointer.value.lerp(pointer, 1 - Math.exp(-dt * 4));
+      // Drop resolution only if throughput stays below the requested cadence.
+      if (dt > Math.max(0.035, interval * 0.0015)) slowFrames++;
+      else slowFrames = Math.max(0, slowFrames - 1);
+      const pixels = canvas.width * canvas.height;
+      if (slowFrames >= 8 && pixels > 620000) {
+        budget = Math.max(560000, pixels * 0.68);
+        slowFrames = 0;
+        resize();
+      }
+      time += dt;
+      const ease = 1 - Math.exp(-dt * 6);
+      x += (aimX - x) * ease;
+      y += (aimY - y) * ease;
     }
-    renderer.render(world, camera);
+    graphics.draw(time, x, y, travel, stacked);
     if (!shown) {
       shown = true;
       setReady(true);
@@ -74,77 +110,64 @@ export function createPlayer(
     if (!paused) schedule();
   }
 
-  function resize() {
-    const screen = canvas.getBoundingClientRect();
-    const box = frame.getBoundingClientRect();
-    if (!screen.width || !screen.height) return;
-    // Keep fine detail on high-DPI phones without shading an entire 4K display.
-    const dpr = Math.min(devicePixelRatio, 2, Math.sqrt(2200000 / (screen.width * screen.height)));
-    const width = Math.round(screen.width * dpr);
-    const height = Math.round(screen.height * dpr);
-    renderer.setSize(width, height, false);
-    uniforms.uResolution.value.set(width, height);
-    uniforms.uOrigin.value.set(
-      (box.left + box.width / 2 - screen.left) * dpr,
-      (screen.bottom - box.top - box.height / 2) * dpr
-    );
-    uniforms.uRadius.value = (box.width * dpr) / 2;
-    schedule();
+  function pointer(e: PointerEvent) {
+    if (paused || e.pointerType === "touch" || window.scrollY >= stops[1]) return;
+    aimX = (e.clientX / innerWidth) * 2 - 1;
+    aimY = 1 - (e.clientY / innerHeight) * 2;
+    movingUntil = performance.now() + 600;
   }
-  function onPointer(e: PointerEvent) {
-    if (e.pointerType !== "touch")
-      pointer.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
+  function leave() {
+    aimX = 0;
+    aimY = 0;
   }
-  function onLeave() {
-    pointer.set(0, 0);
+  function visibility() {
+    last = nextFrame = 0;
+    if (document.hidden) {
+      cancelAnimationFrame(request);
+      request = 0;
+    } else schedule();
   }
-  function onVisibility() {
-    last = 0;
-    if (!document.hidden) schedule();
-  }
-  function onLost() {
+  function lost(event: Event) {
+    event.preventDefault();
+    cancelAnimationFrame(request);
+    request = 0;
     shown = false;
     setReady(false);
   }
-  function onRestored() {
-    last = 0;
+  function restored() {
+    if (!gl) return;
+    graphics = createGraphics(gl);
     resize();
   }
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
-  observer.observe(frame);
-  document.addEventListener("visibilitychange", onVisibility);
-  window.addEventListener("pointermove", onPointer);
-  document.documentElement.addEventListener("pointerleave", onLeave);
-  canvas.addEventListener("webglcontextlost", onLost);
-  canvas.addEventListener("webglcontextrestored", onRestored);
+  sections.forEach((section) => observer.observe(section));
+  document.addEventListener("visibilitychange", visibility);
+  window.addEventListener("pointermove", pointer);
+  window.addEventListener("scroll", invalidate, { passive: true });
+  document.documentElement.addEventListener("pointerleave", leave);
+  canvas.addEventListener("webglcontextlost", lost);
+  canvas.addEventListener("webglcontextrestored", restored);
   resize();
-
   return {
     pause(value) {
+      if (value === paused) return;
       paused = value;
+      if (paused) time = Math.max(time, 1.2);
       last = 0;
-      schedule();
-    },
-    replay() {
-      paused = false;
-      uniforms.uTime.value = 0;
-      last = 0;
-      schedule();
+      invalidate();
     },
     dispose() {
       disposed = true;
       cancelAnimationFrame(request);
       observer.disconnect();
-      document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("pointermove", onPointer);
-      document.documentElement.removeEventListener("pointerleave", onLeave);
-      canvas.removeEventListener("webglcontextlost", onLost);
-      canvas.removeEventListener("webglcontextrestored", onRestored);
-      uniforms.uRays.value.dispose();
-      plane.dispose();
-      material.dispose();
-      renderer.dispose();
+      document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("pointermove", pointer);
+      window.removeEventListener("scroll", invalidate);
+      document.documentElement.removeEventListener("pointerleave", leave);
+      canvas.removeEventListener("webglcontextlost", lost);
+      canvas.removeEventListener("webglcontextrestored", restored);
+      graphics.dispose();
     },
   };
 }

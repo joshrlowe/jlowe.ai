@@ -1,14 +1,12 @@
-import { DataTexture, DataUtils, HalfFloatType, LinearFilter, RGBAFormat } from "three";
-
 // Integrate Schwarzschild null geodesics once, exploiting spherical symmetry.
 // Each column is a ray with impact parameter b measured in Schwarzschild radii.
 // Rows sample its azimuth, so tilt can change at runtime without re-integrating.
+export const columns = 1024;
+export const steps = 144;
+
 export function traceRays() {
-  const columns = 1536;
-  const steps = 192;
   const dPhi = Math.PI / steps;
-  const data = new Uint16Array(columns * (steps + 1) * 4);
-  const encode = DataUtils.toHalfFloat;
+  const data = new Float32Array(columns * (steps + 1) * 4);
   for (let x = 0; x < columns; x++) {
     const impact = ((x + 0.5) * 16) / columns;
     // u = Rs / r, u'' = 1.5u² - u. Start at the observer at infinity.
@@ -30,14 +28,10 @@ export function traceRays() {
       const pixel = (row * columns + x) * 4;
       // Three successive disk crossings in RGB. At the half-turn boundary
       // the next image's first sample is also the previous one's last.
-      if (turn < 3) data[pixel + turn] = encode(u);
-      if (row === 0) data[(steps * columns + x) * 4 + turn - 1] = encode(u);
+      if (turn < 3) data[pixel + turn] = u;
+      if (row === 0) data[(steps * columns + x) * 4 + turn - 1] = u;
     }
-    const angle = encode(deflection);
-    for (let y = 0; y <= steps; y++) data[(y * columns + x) * 4 + 3] = angle;
+    for (let y = 0; y <= steps; y++) data[(y * columns + x) * 4 + 3] = deflection;
   }
-  const texture = new DataTexture(data, columns, steps + 1, RGBAFormat, HalfFloatType);
-  texture.magFilter = texture.minFilter = LinearFilter;
-  texture.needsUpdate = true;
-  return texture;
+  return data;
 }
