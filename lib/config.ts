@@ -78,14 +78,9 @@ export function getConfig(): Config {
         }
       : null;
 
-  const resendApiKey = process.env.RESEND_API_KEY;
-  const resendFromEmail = process.env.RESEND_FROM_EMAIL;
-  const ownerEmail = process.env.OWNER_EMAIL;
+  const email = getEmailConfig();
   const cronSecret = process.env.CRON_SECRET;
-  const funnel: FunnelConfig | null =
-    resendApiKey && resendFromEmail && ownerEmail && cronSecret
-      ? { resendApiKey, resendFromEmail, ownerEmail, cronSecret }
-      : null;
+  const funnel = email && cronSecret ? { ...email, cronSecret } : null;
 
   const calcomUsername = process.env.CALCOM_USERNAME;
   const calcom: CalcomConfig | null = calcomUsername
@@ -132,4 +127,13 @@ export function isProduction(): boolean {
  */
 export function isDevelopment(): boolean {
   return process.env.NODE_ENV === "development" || !process.env.NODE_ENV;
+}
+
+export function getEmailConfig() {
+  const resendApiKey = process.env.RESEND_API_KEY;
+  const resendFromEmail = process.env.RESEND_FROM_EMAIL;
+  const ownerEmail = process.env.OWNER_EMAIL;
+  return resendApiKey && resendFromEmail && ownerEmail
+    ? { resendApiKey, resendFromEmail, ownerEmail }
+    : null;
 }
