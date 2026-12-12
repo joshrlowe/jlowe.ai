@@ -15,6 +15,7 @@ import { mapProjectStatus } from "../../../../lib/utils/projectStatusMapper";
 import { logActivity } from "../../../../lib/utils/activityLogger";
 import { withAuth, getUserIdFromToken } from "../../../../lib/utils/authMiddleware";
 import { inngest } from "../../../../lib/jobs/client";
+import { revalidatePaths } from "../../../../lib/revalidatePaths";
 
 /**
  * Find project or return 404
@@ -38,6 +39,7 @@ interface ProjectUpdateBody {
   backgroundImage?: string | null;
   featured?: boolean;
   status?: string;
+  category?: string;
   startDate?: string | null;
   releaseDate?: string | null;
   metaTitle?: string | null;
@@ -68,6 +70,7 @@ function buildUpdateData(body: ProjectUpdateBody) {
     metaTitle,
     metaDescription,
     ogImage,
+    category,
   } = body;
 
   const updateData: Record<string, unknown> = {};
@@ -98,6 +101,7 @@ function buildUpdateData(body: ProjectUpdateBody) {
   if (metaTitle !== undefined) updateData.metaTitle = metaTitle || null;
   if (metaDescription !== undefined) updateData.metaDescription = metaDescription || null;
   if (ogImage !== undefined) updateData.ogImage = ogImage || null;
+  if (category !== undefined) updateData.category = category || null;
 
   return updateData;
 }
@@ -189,6 +193,11 @@ async function handlePutRequest(req: NextApiRequest, res: NextApiResponse, token
     );
   }
 
+  const paths = ["/", "/projects"];
+  if (existingProject.slug) paths.push(`/projects/${existingProject.slug}`);
+  if (project.slug) paths.push(`/projects/${project.slug}`);
+  await revalidatePaths(res, paths);
+
   res.json(updatedProject);
 }
 
@@ -227,6 +236,10 @@ async function handleDeleteRequest(req: NextApiRequest, res: NextApiResponse, to
       (emitErr as Error).message
     );
   }
+
+  const paths = ["/", "/projects"];
+  if (project.slug) paths.push(`/projects/${project.slug}`);
+  await revalidatePaths(res, paths);
 
   res.json({ message: "Project deleted successfully" });
 }

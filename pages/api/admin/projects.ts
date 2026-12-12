@@ -10,6 +10,7 @@ import { validateAdminProjectData } from "../../../lib/utils/projectValidators";
 import { transformTeamToTeamMembers } from "../../../lib/utils/projectTransformer";
 import { buildProjectQuery } from "../../../lib/utils/queryBuilders";
 import { inngest } from "../../../lib/jobs/client";
+import { revalidatePaths } from "../../../lib/revalidatePaths";
 // buildOrderBy removed - not currently used
 
 // Refactored: Extract Method - GET handler extracted with query builder
@@ -58,6 +59,7 @@ const handlePostRequest = async (req: NextApiRequest, res: NextApiResponse, ...a
       metaTitle,
       metaDescription,
       ogImage,
+      category,
       teamMembers,
     } = req.body;
 
@@ -84,6 +86,7 @@ const handlePostRequest = async (req: NextApiRequest, res: NextApiResponse, ...a
         metaTitle: metaTitle || null,
         metaDescription: metaDescription || null,
         ogImage: ogImage || null,
+        category: category || null,
       },
     });
 
@@ -119,6 +122,10 @@ const handlePostRequest = async (req: NextApiRequest, res: NextApiResponse, ...a
       });
     } catch (emitErr) {
       console.warn("[projects] failed to emit project.upserted event:", (emitErr as Error).message);
+    }
+
+    if (project.slug && project.status !== "Draft") {
+      await revalidatePaths(res, ["/", "/projects", `/projects/${project.slug}`]);
     }
 
     res.status(201).json(createdProject);

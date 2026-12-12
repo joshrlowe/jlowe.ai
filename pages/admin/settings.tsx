@@ -1,22 +1,15 @@
-import { ComponentType, useState } from "react";
+import { useState } from "react";
 import type { GetServerSidePropsContext } from "next";
 import { useSession } from "next-auth/react";
 import { requireAuth } from "@/lib/auth";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { Card } from "@/components/admin/ui";
-import GlobalSettingsSection from "@/components/admin/GlobalSettingsSection";
-import HomeSettingsSection from "@/components/admin/HomeSettingsSection";
-import AboutSettingsSection from "@/components/admin/AboutSettingsSection";
-import ContactSettingsSection from "@/components/admin/ContactSettingsSection";
-
-interface SettingsSectionProps {
-  onError: (message: string) => void;
-}
+import CopySection from "@/components/admin/CopySection";
+import type { CopyKey } from "@/lib/siteCopy";
 
 interface SettingsSection {
-  id: string;
+  id: CopyKey;
   label: string;
-  Component: ComponentType<SettingsSectionProps>;
 }
 
 export async function getServerSideProps(context: GetServerSidePropsContext) {
@@ -26,29 +19,13 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
 export default function AdminSettings() {
   const { data: session, status } = useSession();
   const [error, setError] = useState("");
-  const [activeSection, setActiveSection] = useState("global");
+  const [activeSection, setActiveSection] = useState<CopyKey>("site");
 
   const sections: SettingsSection[] = [
-    {
-      id: "global",
-      label: "Global Site Settings",
-      Component: GlobalSettingsSection as ComponentType<SettingsSectionProps>,
-    },
-    {
-      id: "home",
-      label: "Home Page",
-      Component: HomeSettingsSection as ComponentType<SettingsSectionProps>,
-    },
-    {
-      id: "about",
-      label: "About Page",
-      Component: AboutSettingsSection,
-    },
-    {
-      id: "contact",
-      label: "Contact",
-      Component: ContactSettingsSection as ComponentType<SettingsSectionProps>,
-    },
+    { id: "site", label: "Site" },
+    { id: "landing", label: "Home" },
+    { id: "biography", label: "About" },
+    { id: "archive", label: "Projects" },
   ];
 
   if (status === "loading" || !session) {
@@ -64,7 +41,7 @@ export default function AdminSettings() {
   return (
     <AdminLayout
       title="Settings"
-      description="Site, home, about, and contact. Each section saves on its own."
+      description="The words on the site. Each section saves on its own."
     >
       {error && (
         <div className="mb-6 flex items-center justify-between rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-red-300">
@@ -98,11 +75,7 @@ export default function AdminSettings() {
         </nav>
 
         <Card>
-          {sections.map((section) => {
-            if (section.id !== activeSection) return null;
-            const { Component } = section;
-            return <Component key={section.id} onError={setError} />;
-          })}
+          <CopySection key={activeSection} pageKey={activeSection} onError={setError} />
         </Card>
       </div>
     </AdminLayout>

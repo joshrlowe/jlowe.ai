@@ -2,6 +2,7 @@ import { featuredProjects } from "@/components/_design/stellar/work";
 import { SelectedProjects } from "@/components/_design/stellar/SelectedProjects";
 import { publishedProjects, projectPreview, type Preview } from "@/lib/stellarProjects";
 import { getEmailConfig } from "@/lib/config";
+import { getPortfolioCopy, landingDefaults, siteDefaults, type LandingCopy, type SiteCopy } from "@/lib/siteCopy";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import SEO from "@/components/SEO";
@@ -10,11 +11,17 @@ import { Contact } from "@/components/_design/stellar/Contact";
 import styles from "@/components/_design/stellar/Portfolio.module.css";
 
 export async function getStaticProps() {
-  const selected = featuredProjects(await publishedProjects()).map(projectPreview);
-  return { props: { direct: !!getEmailConfig(), selected }, revalidate: 60 };
+  const copy = await getPortfolioCopy();
+  const selected = featuredProjects(await publishedProjects(), copy.landing.selectedSlugs).map(
+    projectPreview
+  );
+  return {
+    props: { direct: !!getEmailConfig(), selected, site: copy.site, landing: copy.landing },
+    revalidate: 60,
+  };
 }
 
-function OrlandoClock() {
+function OrlandoClock({ city }: { city: string }) {
   const [time, setTime] = useState("");
   useEffect(() => {
     const clock = new Intl.DateTimeFormat("en-US", {
@@ -31,69 +38,69 @@ function OrlandoClock() {
   }, []);
   return (
     <div className={styles.clock}>
-      Orlando, FL <span>{time}</span>
+      {city} <span>{time}</span>
     </div>
   );
 }
 
-export default function Portfolio({ direct, selected }: { direct: boolean; selected: Preview[] }) {
+export default function Portfolio({
+  direct,
+  selected,
+  site = siteDefaults,
+  landing = landingDefaults,
+}: {
+  direct: boolean;
+  selected: Preview[];
+  site?: SiteCopy;
+  landing?: LandingCopy;
+}) {
   return (
     <>
-      <SEO
-        title="Josh Lowe — Machine Learning & Software Engineering"
-        description="AI/ML Engineer building production-grade intelligent systems. View my projects, experience, and technical expertise."
-      />
+      <SEO title={site.seoTitle} description={site.seoDescription} />
       <main className={styles.landing}>
         <section id="home" aria-labelledby="intro" className={styles.home}>
           <div className={styles.intro}>
-            <h1 id="intro">Josh Lowe</h1>
-            <p className={styles.lead}>Machine Learning &amp; Software Engineering</p>
+            <h1 id="intro">{landing.name}</h1>
+            <p className={styles.lead}>{landing.lead}</p>
             <div className={styles.roles}>
               <p>
-                M.S. in Computer Science ’27 <span>University of Central Florida</span>
+                {landing.roleOne} <span>{landing.roleOneDetail}</span>
               </p>
               <p>
-                Research Assistant <span>AI MIND Lab</span>
+                {landing.roleTwo} <span>{landing.roleTwoDetail}</span>
               </p>
             </div>
             <div className={styles.actions}>
               <a className={styles.action} href="#projects">
-                Explore work <Arrow direction="right" />
+                {landing.primaryCta} <Arrow direction="right" />
               </a>
               <a className={styles.secondary} href="#contact">
-                Get in touch <Arrow />
+                {landing.secondaryCta} <Arrow />
               </a>
             </div>
           </div>
           <div className={styles.foot}>
-            <Profiles />
+            <Profiles site={site} />
             <a href="#about" aria-label="Scroll to explore" className={styles.scroll}>
               <Arrow direction="down" />
             </a>
-            <OrlandoClock />
+            <OrlandoClock city={landing.city} />
           </div>
         </section>
         <section id="about" aria-labelledby="bio">
           <div className={styles.aboutBody}>
-            <h2 id="bio">About me</h2>
+            <h2 id="bio">{landing.aboutHeading}</h2>
             <div>
-              <p>
-                I train vision-language models to interpret cardiac MRI scans at UCF’s AI MIND Lab.
-                I’m interested in how a model explains what it sees as the heart moves from frame to
-                frame.
-              </p>
-              <p>
-                Before grad school, I studied mathematics and computer science at Florida State and
-                tested financial software at CSC.
-              </p>
+              <p>{landing.aboutFirst}</p>
+              <p>{landing.aboutSecond}</p>
               <Link className={styles.more} href="/about">
-                More about me <Arrow direction="right" />
+                {landing.aboutMore} <Arrow direction="right" />
               </Link>
             </div>
           </div>
         </section>
         <SelectedProjects projects={selected} />
-        <Contact direct={direct} />
+        <Contact direct={direct} landing={landing} site={site} />
       </main>
     </>
   );

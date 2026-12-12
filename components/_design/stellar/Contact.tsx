@@ -1,11 +1,23 @@
 import { useRef, useState, useContext, useEffect, type FormEvent } from "react";
 import { Arrow, ContactOpen } from "./Layout";
+import { landingDefaults, type LandingCopy, type SiteCopy } from "@/lib/siteCopy";
 import styles from "./Portfolio.module.css";
 
-const address = "joshlowe.cs@gmail.com";
-const mail = "mailto:" + address;
+const fallbackAddress = landingDefaults.email;
 
-export function Contact({ direct }: { direct: boolean }) {
+export function Contact({
+  direct,
+  landing = landingDefaults,
+  site,
+}: {
+  direct: boolean;
+  landing?: LandingCopy;
+  site?: SiteCopy;
+}) {
+  const address = landing.email || fallbackAddress;
+  const mail = "mailto:" + address;
+  const githubUrl = site?.githubUrl || "https://github.com/joshrlowe";
+  const linkedinUrl = site?.linkedinUrl || "https://www.linkedin.com/in/joshrlowe";
   const dialog = useRef<HTMLDialogElement>(null);
   const setOpen = useContext(ContactOpen);
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed" | "draft">("idle");
@@ -69,8 +81,8 @@ export function Contact({ direct }: { direct: boolean }) {
 
   return (
     <section id="contact" aria-labelledby="hello" className={styles.contact}>
-      <h2 id="hello">Get in touch</h2>
-      <p>Have something interesting in mind?</p>
+      <h2 id="hello">{landing.contactHeading}</h2>
+      <p>{landing.contactPrompt}</p>
       <button
         type="button"
         className={styles.action}
@@ -80,7 +92,7 @@ export function Contact({ direct }: { direct: boolean }) {
           setOpen(true);
         }}
       >
-        Send a message <Arrow />
+        {landing.sendLabel} <Arrow />
       </button>
       <div className={styles.methods}>
         <div>
@@ -108,11 +120,11 @@ export function Contact({ direct }: { direct: boolean }) {
           </button>
           <span role="status">{copy}</span>
         </div>
-        <a href="https://www.linkedin.com/in/joshrlowe">
-          LinkedIn <Arrow />
+        <a href={linkedinUrl}>
+          {site?.linkedinLabel || "LinkedIn"} <Arrow />
         </a>
-        <a href="https://github.com/joshrlowe">
-          GitHub <Arrow />
+        <a href={githubUrl}>
+          {site?.githubLabel || "GitHub"} <Arrow />
         </a>
       </div>
       <div className={styles.foot}>

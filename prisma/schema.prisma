@@ -65,6 +65,7 @@ model Project {
   startDate        DateTime
   releaseDate      DateTime?
   status           ProjectStatus?
+  category         String?
   techStack        Json? // { fullStackFramework, backendFramework, frontendFramework, database, languages, versionControl, apiIntegrations, operatingSystem, webServers, deploymentTools, additionalTools } OR array format for new projects
   tags             Json? // Array of strings
   links            Json? // { github?, live? }

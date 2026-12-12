@@ -7,6 +7,7 @@ import {
   type SetStateAction,
 } from "react";
 import { FormField, TagInput, MediaUpload, adminStyles, PROJECT_STATUSES } from "../shared";
+import { projectCategories } from "@/lib/siteCopy";
 import TeamMemberManager from "../TeamMemberManager";
 import ImageUploader from "../ImageUploader";
 
@@ -26,6 +27,7 @@ interface ProjectFormData {
   images: Array<string | { url?: string; src?: string }>;
   backgroundImage: string;
   papers: PaperEntry[];
+  category: string;
   featured: boolean;
   status: string;
   startDate: string;
@@ -180,6 +182,18 @@ export default function ProjectForm({
           required
         />
       </div>
+
+      <FormField
+        label="Category"
+        value={formData.category || ""}
+        onChange={(e) =>
+          setFormData({ ...formData, category: (e.target as HTMLSelectElement).value })
+        }
+        options={[
+          { value: "", label: "Unspecified" },
+          ...projectCategories.map((category) => ({ value: category, label: category })),
+        ]}
+      />
 
       <FormField
         label="Status"

@@ -31,7 +31,7 @@ import "@/styles/toast.css";
 export default function App({
   Component,
   pageProps: { session, ...pageProps },
-}: AppProps<{ session?: Session }>) {
+}: AppProps<{ session?: Session; site?: unknown }>) {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [introComplete, setIntroComplete] = useState(false);
@@ -104,7 +104,13 @@ export default function App({
     router.pathname.startsWith("/projects/");
 
   if (isPortfolioPage) {
-    const Layout = (Component as { Layout?: ComponentType<PropsWithChildren> }).Layout ?? Fragment;
+    const Assigned = (
+      Component as {
+        Layout?: ComponentType<PropsWithChildren<{ site?: unknown }>>;
+      }
+    ).Layout;
+    const Layout = Assigned ?? Fragment;
+    const page = <Component {...pageProps} />;
     return (
       <ErrorBoundary>
         <SessionProvider session={session}>
@@ -119,9 +125,7 @@ export default function App({
           <div
             className={`${fontVariables} min-h-screen w-full bg-[var(--color-bg-dark)] text-[var(--color-text-primary)]`}
           >
-            <Layout>
-              <Component {...pageProps} />
-            </Layout>
+            {Assigned ? <Assigned site={pageProps.site}>{page}</Assigned> : <Layout>{page}</Layout>}
           </div>
           <Analytics />
         </SessionProvider>

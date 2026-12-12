@@ -14,6 +14,7 @@ interface ProjectRow {
   startDate?: string | Date | null;
   releaseDate?: string | Date | null;
   featured?: boolean;
+  category?: string | null;
   tags?: unknown;
   techStack?: unknown;
   links?: unknown;
@@ -35,6 +36,7 @@ interface FormDataState {
   backgroundImage: string;
   papers: { title: string; url: string }[];
   featured: boolean;
+  category: string;
   status: string;
   startDate: string;
   releaseDate: string;
@@ -53,6 +55,7 @@ const INITIAL_FORM_DATA: FormDataState = {
   backgroundImage: "",
   papers: [],
   featured: false,
+  category: "",
   status: "Draft",
   startDate: "",
   releaseDate: "",
@@ -160,6 +163,7 @@ export default function ProjectsSettingsSection({ onError }: ProjectsSettingsSec
             url: string;
           }[],
           featured: fullProject.featured || false,
+          category: fullProject.category || "",
           status: fullProject.status || "Draft",
           startDate: fullProject.startDate
             ? new Date(fullProject.startDate).toISOString().split("T")[0]

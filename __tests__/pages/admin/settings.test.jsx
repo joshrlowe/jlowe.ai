@@ -36,28 +36,10 @@ jest.mock("@/components/admin/AdminLayout", () => {
   };
 });
 
-// Mock section components
-jest.mock("@/components/admin/GlobalSettingsSection", () => {
-  return function MockGlobalSettings({ onError }) {
-    return <div data-testid="global-settings">Global Settings Section</div>;
-  };
-});
-
-jest.mock("@/components/admin/HomeSettingsSection", () => {
-  return function MockHomeSettings({ onError }) {
-    return <div data-testid="home-settings">Home Settings Section</div>;
-  };
-});
-
-jest.mock("@/components/admin/AboutSettingsSection", () => {
-  return function MockAboutSettings({ onError }) {
-    return <div data-testid="about-settings">About Settings Section</div>;
-  };
-});
-
-jest.mock("@/components/admin/ContactSettingsSection", () => {
-  return function MockContactSettings({ onError }) {
-    return <div data-testid="contact-settings">Contact Settings Section</div>;
+// Mock the copy editor. The page only switches which key it shows.
+jest.mock("@/components/admin/CopySection", () => {
+  return function MockCopySection({ pageKey }) {
+    return <div data-testid={`${pageKey}-settings`}>{pageKey}</div>;
   };
 });
 
@@ -109,52 +91,52 @@ describe("AdminSettings", () => {
     it("should render all section tabs", () => {
       render(<AdminSettings />);
 
-      expect(screen.getByText("Global Site Settings")).toBeInTheDocument();
-      expect(screen.getByText("Home Page")).toBeInTheDocument();
-      expect(screen.getByText("About Page")).toBeInTheDocument();
-      expect(screen.getByText("Contact")).toBeInTheDocument();
+      expect(screen.getByText("Site")).toBeInTheDocument();
+      expect(screen.getByText("Home")).toBeInTheDocument();
+      expect(screen.getByText("About")).toBeInTheDocument();
+      expect(screen.getByText("Projects")).toBeInTheDocument();
     });
 
-    it("should render Global Settings section by default", () => {
+    it("should render Site settings by default", () => {
       render(<AdminSettings />);
 
-      expect(screen.getByTestId("global-settings")).toBeInTheDocument();
+      expect(screen.getByTestId("site-settings")).toBeInTheDocument();
     });
   });
 
   describe("Tab switching", () => {
-    it("should switch to Home Settings section", () => {
+    it("should switch to Home settings", () => {
       render(<AdminSettings />);
 
-      fireEvent.click(screen.getByText("Home Page"));
+      fireEvent.click(screen.getByText("Home"));
 
-      expect(screen.getByTestId("home-settings")).toBeInTheDocument();
-      expect(screen.queryByTestId("global-settings")).not.toBeInTheDocument();
+      expect(screen.getByTestId("landing-settings")).toBeInTheDocument();
+      expect(screen.queryByTestId("site-settings")).not.toBeInTheDocument();
     });
 
-    it("should switch to About Settings section", () => {
+    it("should switch to About settings", () => {
       render(<AdminSettings />);
 
-      fireEvent.click(screen.getByText("About Page"));
+      fireEvent.click(screen.getByText("About"));
 
-      expect(screen.getByTestId("about-settings")).toBeInTheDocument();
+      expect(screen.getByTestId("biography-settings")).toBeInTheDocument();
     });
 
-    it("should switch to Contact Settings section", () => {
+    it("should switch to Projects settings", () => {
       render(<AdminSettings />);
 
-      fireEvent.click(screen.getByText("Contact"));
+      fireEvent.click(screen.getByText("Projects"));
 
-      expect(screen.getByTestId("contact-settings")).toBeInTheDocument();
+      expect(screen.getByTestId("archive-settings")).toBeInTheDocument();
     });
 
-    it("should switch back to Global Settings", () => {
+    it("should switch back to Site settings", () => {
       render(<AdminSettings />);
 
-      fireEvent.click(screen.getByText("Home Page"));
-      fireEvent.click(screen.getByText("Global Site Settings"));
+      fireEvent.click(screen.getByText("Home"));
+      fireEvent.click(screen.getByText("Site"));
 
-      expect(screen.getByTestId("global-settings")).toBeInTheDocument();
+      expect(screen.getByTestId("site-settings")).toBeInTheDocument();
     });
   });
 
@@ -179,18 +161,18 @@ describe("AdminSettings", () => {
     it("should highlight active tab", () => {
       render(<AdminSettings />);
 
-      const globalTab = screen.getByText("Global Site Settings");
-      const homeTab = screen.getByText("Home Page");
+      const siteTab = screen.getByText("Site");
+      const homeTab = screen.getByText("Home");
 
       // Global should be active by default
-      expect(globalTab.className).toContain("bg-[var(--color-primary)]");
+      expect(siteTab.className).toContain("bg-[var(--color-primary)]");
       expect(homeTab.className).not.toContain("bg-[var(--color-primary)]");
     });
 
     it("should update active tab styling on click", () => {
       render(<AdminSettings />);
 
-      const homeTab = screen.getByText("Home Page");
+      const homeTab = screen.getByText("Home");
       fireEvent.click(homeTab);
 
       expect(homeTab.className).toContain("bg-[var(--color-primary)]");

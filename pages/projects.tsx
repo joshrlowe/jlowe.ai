@@ -9,23 +9,35 @@ import { ProjectPreview } from "@/components/_design/stellar/Preview";
 import SEO from "@/components/SEO";
 import JsonLd from "@/components/JsonLd";
 import { collectionPageSchema } from "@/lib/seo/schema";
+import { getPortfolioCopy, archiveDefaults, type ArchiveCopy } from "@/lib/siteCopy";
 import styles from "@/components/_design/stellar/Interior.module.css";
 
-const description =
-  "Explore my portfolio of AI, machine learning, and full-stack development projects.";
-
 export async function getStaticProps() {
+  const copy = await getPortfolioCopy();
   const records = await publishedProjects();
   return {
-    props: { projects: records.map(projectPreview) },
+    props: {
+      projects: records.map(projectPreview),
+      archive: copy.archive,
+      site: copy.site,
+      selectedSlugs: copy.landing.selectedSlugs,
+    },
     revalidate: 60,
   };
 }
 
-export default function Projects({ projects }: { projects: Preview[] }) {
+export default function Projects({
+  projects,
+  archive = archiveDefaults,
+  selectedSlugs,
+}: {
+  projects: Preview[];
+  archive?: ArchiveCopy;
+  selectedSlugs?: string[];
+}) {
   const router = useRouter();
   const { slug } = useContext(FeaturedProject);
-  const featured = slug ?? featuredProjects(projects)[0]?.slug;
+  const featured = slug ?? featuredProjects(projects, selectedSlugs)[0]?.slug;
   const categories = [...new Set(projects.map((x) => x.category))];
   const tools = [...new Set(projects.flatMap((x) => x.tools))].sort((a, b) => a.localeCompare(b));
   const category = categories.find((x) => x === router.query.category) ?? "";
@@ -42,11 +54,11 @@ export default function Projects({ projects }: { projects: Preview[] }) {
   }
   return (
     <main className={styles.interior}>
-      <SEO title="All projects — Josh Lowe" description={description} />
+      <SEO title={archive.seoTitle} description={archive.seoDescription} />
       <JsonLd
         data={collectionPageSchema({
-          title: "Projects",
-          description,
+          title: archive.heading,
+          description: archive.seoDescription,
           path: "/projects",
           items: projects.map((project) => ({
             name: project.title,
@@ -55,9 +67,9 @@ export default function Projects({ projects }: { projects: Preview[] }) {
         })}
       />
       <ProjectsLink href="/#projects" className={styles.back}>
-        <Arrow direction="right" /> Selected projects
+        <Arrow direction="right" /> {archive.backLabel}
       </ProjectsLink>
-      <h1>All projects</h1>
+      <h1>{archive.heading}</h1>
       <div className={styles.filters}>
         <div role="group" aria-label="Category">
           {["", ...categories].map((c) => (
@@ -89,9 +101,9 @@ export default function Projects({ projects }: { projects: Preview[] }) {
       </div>
       {!results.length && (
         <div className={styles.empty}>
-          No projects match both filters.
+          {archive.empty}
           <button type="button" onClick={() => filter("", "")}>
-            Clear filters <Arrow direction="right" />
+            {archive.clear} <Arrow direction="right" />
           </button>
         </div>
       )}
@@ -112,7 +124,7 @@ export default function Projects({ projects }: { projects: Preview[] }) {
       </div>
       <div className={styles.end}>
         <Link href="/#contact">
-          Get in touch <Arrow />
+          {archive.contactLink} <Arrow />
         </Link>
       </div>
     </main>

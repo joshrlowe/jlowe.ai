@@ -17,6 +17,7 @@ export async function publishedProjects(slug?: string) {
     select: {
       slug: true,
       title: true,
+      category: true,
       shortDescription: true,
       longDescription: true,
       description: true,
@@ -41,15 +42,18 @@ export async function publishedProjects(slug?: string) {
           ? "PostgreSQL"
           : x.replace(/^(Next\.js|React)(?:\.js| \d+)$/, "$1").replace("TypeSceipt", "TypeScript")
       );
+    const notes = row.longDescription?.trim()
+      ? row.longDescription.replaceAll("\\n", "\n").split(/\n\n+/).filter(Boolean)
+      : (curated?.notes ?? []);
     return {
       slug: row.slug!,
-      title: curated?.name ?? row.title,
+      title: row.title?.trim() || curated?.name || "",
       year: row.startDate.getUTCFullYear(),
-      category: curated?.category ?? "Other",
+      category: row.category?.trim() || curated?.category || "Other",
       status: row.status === "InProgress" ? "In progress" : "Completed",
       tools: [...new Set(technologies)],
-      summary: curated?.summary ?? row.shortDescription ?? row.description ?? "",
-      notes: curated?.notes ?? row.longDescription?.replaceAll("\\n", "\n").split(/\n\n+/) ?? [],
+      summary: row.shortDescription?.trim() || curated?.summary || row.description || "",
+      notes,
       repo: url(links?.github) ?? url(row.repositoryLink),
       demo: url(links?.live),
       image: url(row.backgroundImage),

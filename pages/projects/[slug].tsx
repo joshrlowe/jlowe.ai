@@ -6,6 +6,7 @@ import { ProjectPreview } from "@/components/_design/stellar/Preview";
 import SEO from "@/components/SEO";
 import JsonLd from "@/components/JsonLd";
 import { breadcrumbSchema, projectSchema } from "@/lib/seo/schema";
+import { archiveDefaults, getPortfolioCopy, type ArchiveCopy } from "@/lib/siteCopy";
 import styles from "@/components/_design/stellar/Interior.module.css";
 
 export async function getStaticPaths() {
@@ -15,10 +16,17 @@ export async function getStaticPaths() {
 export async function getStaticProps({ params }: GetStaticPropsContext) {
   const [project] = await publishedProjects(String(params?.slug));
   if (!project) return { notFound: true, revalidate: 60 };
-  return { props: { project }, revalidate: 60 };
+  const copy = await getPortfolioCopy();
+  return { props: { project, site: copy.site, archive: copy.archive }, revalidate: 60 };
 }
 
-export default function ProjectPage({ project }: { project: Project }) {
+export default function ProjectPage({
+  project,
+  archive = archiveDefaults,
+}: {
+  project: Project;
+  archive?: ArchiveCopy;
+}) {
   return (
     <main className={styles.interior} key={project.slug}>
       <SEO
@@ -46,7 +54,7 @@ export default function ProjectPage({ project }: { project: Project }) {
         id="breadcrumbs"
       />
       <Link href="/projects" className={styles.back}>
-        <Arrow direction="right" /> All projects
+        <Arrow direction="right" /> {archive.heading}
       </Link>
       <article className={styles.detail}>
         <small>

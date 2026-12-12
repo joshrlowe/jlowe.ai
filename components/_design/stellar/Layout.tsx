@@ -8,6 +8,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { palettes, defaultPalette } from "./palettes";
+import { siteDefaults, type SiteCopy } from "@/lib/siteCopy";
 import { Universe } from "./Universe";
 import type { Stage } from "./player";
 import styles from "./Portfolio.module.css";
@@ -34,22 +35,20 @@ export function Arrow({ direction = "out" }: { direction?: "out" | "down" | "up"
   );
 }
 
-export function Profiles() {
+export function Profiles({ site = siteDefaults }: { site?: SiteCopy }) {
   return (
     <div className={styles.profiles}>
-      <a href="https://github.com/joshrlowe">
-        GitHub <Arrow />
+      <a href={site.githubUrl}>
+        {site.githubLabel} <Arrow />
       </a>
-      <a href="https://www.linkedin.com/in/joshrlowe">
-        LinkedIn <Arrow />
+      <a href={site.linkedinUrl}>
+        {site.linkedinLabel} <Arrow />
       </a>
     </div>
   );
 }
 
-const sections = ["About", "Projects", "Contact"];
-
-function Navigation({ stage }: { stage: Stage }) {
+function Navigation({ stage, site }: { stage: Stage; site: SiteCopy }) {
   const HomeLink = stage === "home" ? "a" : Link;
   const [active, setActive] = useState("home");
   const [atTop, setAtTop] = useState(true);
@@ -75,7 +74,7 @@ function Navigation({ stage }: { stage: Stage }) {
       <HomeLink
         className={styles.brand}
         href={stage === "home" ? "#home" : "/#home"}
-        aria-label="Josh Lowe, home"
+        aria-label={site.homeLabel}
       >
         <svg width="51" height="34" viewBox="0 0 54 36" fill="none" aria-hidden="true">
           <path
@@ -87,8 +86,13 @@ function Navigation({ stage }: { stage: Stage }) {
         </svg>
       </HomeLink>
       <nav aria-label="Main">
-        {sections.map((name) => {
-          const id = name.toLowerCase();
+        {(
+          [
+            ["about", site.navAbout],
+            ["projects", site.navProjects],
+            ["contact", site.navContact],
+          ] as const
+        ).map(([id, name]) => {
           if (stage === "home" && id === "contact")
             return (
               <a key={id} href={"#" + id} aria-current={active === id ? "location" : undefined}>
@@ -124,7 +128,10 @@ export const FeaturedProject = createContext<{
 export const ContactOpen = createContext<(open: boolean) => void>(() => {});
 
 // Retain the same canvas, orbital clock and pause state across portfolio routes.
-export function PortfolioLayout({ children }: PropsWithChildren) {
+export function PortfolioLayout({
+  children,
+  site = siteDefaults,
+}: PropsWithChildren<{ site?: SiteCopy }>) {
   const { pathname, events } = useRouter();
   // Remember where visitors left each long page, including filtered results.
   useEffect(() => {
@@ -170,7 +177,7 @@ export function PortfolioLayout({ children }: PropsWithChildren) {
       style={{ "--accent": colors.accent, "--tint": colors.hot } as CSSProperties}
     >
       <Universe reading={reading} stage={stage} palette={palette} />
-      <Navigation stage={stage} />
+      <Navigation stage={stage} site={site} />
       <FeaturedProject.Provider value={{ slug: featured, select: setFeatured }}>
         <ContactOpen.Provider value={setReading}>{children}</ContactOpen.Provider>
       </FeaturedProject.Provider>
