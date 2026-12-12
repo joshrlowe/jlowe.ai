@@ -46,8 +46,8 @@ function Illustration({ slug }: { slug: string }) {
         <Comparison
           title="Membership inference accuracy"
           values={[
-            ["Baseline", 70.64],
-            ["Local differential privacy", 84.33],
+            ["Baseline", 70.6],
+            ["Local differential privacy", 84.3],
           ]}
         />
       );

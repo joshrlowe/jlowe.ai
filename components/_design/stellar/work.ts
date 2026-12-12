@@ -1,6 +1,6 @@
 // Display order on the homepage is independent of publication date.
 export function featuredProjects<T extends { slug: string }>(projects: T[]) {
-  return ["cross-model-apr-benchmark", "ace-service-group", "nutrillava"].flatMap((slug) => {
+  return ["cinemr", "cross-model-apr-benchmark", "nutrillava"].flatMap((slug) => {
     const record = projects.find((project) => project.slug === slug);
     return record ? [record] : [];
   });
@@ -9,15 +9,27 @@ export function featuredProjects<T extends { slug: string }>(projects: T[]) {
 // Short editorial introductions accompany the published CMS records.
 export const work = [
   {
+    name: "CineMR",
+    slug: "cinemr",
+    category: "Machine learning",
+    summary:
+      "I trained a vision model to measure a cardiac MRI with clinical tools before it answers.",
+    notes: [
+      "A scan of a beating heart needs two kinds of reading. One is what the motion looks like. The other is a number: ejection fraction, volume, or wall thickness. A vision-language model can describe the picture and still have no way to compute those measurements.",
+      "With the AI MIND Lab I built CineMR so the model calls the measurement tools first, then answers from those results. We made 11,531 question-answer pairs from three public MRI datasets. Every answer comes from a clinical rule, and patients do not appear in both training and test.",
+      "The model reaches 35.9% pass@1. The base model reaches 1.5%, and MedGemma reaches 7.0%. After a second training stage, it calls the right tool 99.8% of the time, up from 78.9%.",
+    ],
+  },
+  {
     name: "Code Repair Benchmark",
     slug: "cross-model-apr-benchmark",
     category: "Machine learning",
     summary:
-      "I’m testing seven language models on bugs written by people, by other models, and by the models themselves.",
+      "I turn a static repair benchmark into new bugs at test time, then ask five models to fix bugs written by people and by each other.",
     notes: [
-      "A model can look good at debugging because it has seen the answer before. In early runs on QuixBugs, scores were close to perfect. That left me with a harder question. How much of that performance survives on new bugs?",
-      "I start with three kinds of code. Some bugs were written by people. Others were introduced by a model. The third set mixes both, adding a generated fault to code that already has a human mistake.",
-      "Each of the seven models takes a turn repairing the others’ code as well as its own. I measure how often at least one of several proposed fixes works. Comparing those results lets me look for an advantage when a model recognizes its own mistakes.",
+      "A model can look good at repairing code because the benchmark was in its training data. A static set of bugs cannot tell memorization from repair.",
+      "I inject bugs at runtime into SWE-Bench Lite, so the same tasks can carry a human bug, a model-written bug, or both. Five models take turns injecting and repairing.",
+      "Bugs that mix a human mistake with a model mistake fall to 1.6% pass@1, against 5.5% for human bugs and 13.3% for model-injected bugs. One model repairs its own bugs 9.9 points more often than the bugs the others wrote.",
     ],
   },
   {
@@ -40,7 +52,7 @@ export const work = [
       "In one overfit model, adding noise made it easier to tell which examples the model had trained on.",
     notes: [
       "I wanted to know whether local differential privacy would make it harder to identify training examples in a federated image classifier. I trained a Wide ResNet on CIFAR-100 across simulated clients using Flower and PyTorch.",
-      "In this setup, the classifier’s accuracy fell from 54.8% to 7.52% with the privacy mechanism enabled. Yet the rate of correctly identifying training membership rose from 70.64% to 84.33%.",
+      "In this setup, the classifier’s accuracy fell from 54.8% to 7.52% with the privacy mechanism enabled. Yet the rate of correctly identifying training membership rose from 70.6% to 84.3%.",
       "The overfit model had a larger confidence gap between examples it knew and examples it had never seen. That gap made the two groups easier to distinguish. The result is specific to this training setup.",
     ],
   },
@@ -54,6 +66,18 @@ export const work = [
       "I built NutriLLaVA around a meal planning problem. A recipe can fit my dietary goals perfectly and still be useless if it calls for food I don’t have.",
       "I gave LLaVA 1.5 and 1.6 the same 40 synthetic kitchen images and four dietary profiles. Each model had to identify ingredients, draft a recipe, check the constraints, and revise it.",
       "The success rate went from 32.5% to 77.5%. Both models understood the dietary constraints. Recognizing what was actually in the photo made the bigger difference.",
+    ],
+  },
+  {
+    name: "Pitch Recognition",
+    slug: "pitch-recognition",
+    category: "Machine learning",
+    summary:
+      "I fine-tuned a video model on baseball broadcasts and found that the published test split leaks the game.",
+    notes: [
+      "A broadcast clip of a pitch carries the pitch type, its speed, and what happened next. I fine-tuned X3D-S, a video network, to predict all three from 5,752 MLB clips.",
+      "The dataset’s published split holds out clips, not games. Eighteen to twenty-six percent of each game is in the test set, so every test pitch comes from a game the model has already watched.",
+      "When I hold out entire games, pitch-type macro-F1 falls from 0.628 to 0.365. A large share of the published score was information about the game, not a new pitch.",
     ],
   },
   {
