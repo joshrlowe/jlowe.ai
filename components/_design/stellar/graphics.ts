@@ -1,3 +1,4 @@
+import { flightFragment, flightVertex } from "./flight";
 import { columns, steps, traceRays } from "./rays";
 import { lens } from "./scene";
 import { noise, starField } from "./sky";
@@ -9,7 +10,7 @@ void main(){
   gl_Position = vec4(p, 0., 1.);
 }`;
 
-function program(gl: WebGL2RenderingContext, fragment: string) {
+function program(gl: WebGL2RenderingContext, fragment: string, vertexSource = vertex) {
   const result = gl.createProgram()!;
   function attach(type: number, source: string) {
     const shader = gl.createShader(type)!;
@@ -18,10 +19,12 @@ function program(gl: WebGL2RenderingContext, fragment: string) {
     gl.attachShader(result, shader);
     gl.deleteShader(shader);
   }
-  attach(gl.VERTEX_SHADER, vertex);
+  attach(gl.VERTEX_SHADER, vertexSource);
   attach(
     gl.FRAGMENT_SHADER,
-    `#version 300 es
+    fragment.startsWith("#version")
+      ? fragment
+      : `#version 300 es
 precision highp float;
 out vec4 pixelColor;
 ${noise}
@@ -38,6 +41,9 @@ ${fragment}`
 }
 
 export function createGraphics(gl: WebGL2RenderingContext, invalidate: () => void) {
+  const flight = program(gl, flightFragment, flightVertex);
+  const flightSize = gl.getUniformLocation(flight, "uResolution");
+  const flightTime = gl.getUniformLocation(flight, "uArrival");
   const disk = program(gl, lens);
   const sky = program(gl, starField);
   const stars = gl.createTexture();
@@ -107,6 +113,8 @@ export function createGraphics(gl: WebGL2RenderingContext, invalidate: () => voi
     img.src = "/images/" + name + ".jpg";
     return { texture, img };
   });
+  const hero = location("uHero");
+  const arrival = location("uArrival");
   const clock = location("uClock");
   const depth = location("uDepth");
   const pointer = location("uPointer");
@@ -115,9 +123,10 @@ export function createGraphics(gl: WebGL2RenderingContext, invalidate: () => voi
   const stacked = location("uStacked");
   const resolution = location("uResolution");
   return {
-    resize(width: number, height: number) {
+    resize(width: number, height: number, proportion: number) {
       gl.viewport(0, 0, width, height);
       gl.uniform2f(resolution, width, height);
+      gl.uniform1f(hero, proportion);
     },
     draw(
       t: number,
@@ -126,8 +135,10 @@ export function createGraphics(gl: WebGL2RenderingContext, invalidate: () => voi
       position: number,
       mobile: boolean,
       phase: number,
-      zoom: number
+      zoom: number,
+      entry: number
     ) {
+      gl.uniform1f(arrival, entry);
       gl.uniform1f(time, t);
       gl.uniform1f(clock, phase);
       gl.uniform1f(depth, zoom);
@@ -135,12 +146,27 @@ export function createGraphics(gl: WebGL2RenderingContext, invalidate: () => voi
       gl.uniform1f(travel, position);
       gl.uniform1i(stacked, Number(mobile));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (entry < 1.92) {
+        gl.useProgram(flight);
+        gl.uniform2f(flightSize, gl.drawingBufferWidth, gl.drawingBufferHeight);
+        gl.uniform1f(flightTime, entry);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.ONE, gl.ONE);
+        const count = Math.min(
+          mobile ? 4500 : 7000,
+          Math.round(Math.max(gl.drawingBufferWidth, gl.drawingBufferHeight) * 4.5)
+        );
+        gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, count);
+        gl.disable(gl.BLEND);
+        gl.useProgram(disk);
+      }
     },
     dispose() {
       maps.forEach(({ texture, img }) => {
         img.onload = null;
         gl.deleteTexture(texture);
       });
+      gl.deleteProgram(flight);
       gl.deleteProgram(disk);
       gl.deleteTexture(stars);
       gl.deleteTexture(rays);

@@ -13,9 +13,7 @@ export default function About() {
         <Link className={styles.back} href="/design#about">
           <Arrow direction="right" /> Introduction
         </Link>
-        <h1>
-          Josh <em>Lowe</em>
-        </h1>
+        <h1>Josh Lowe</h1>
         <p className={styles.introduction}>
           I’m a computer science graduate student at the University of Central Florida. I work on
           machine learning and build software.

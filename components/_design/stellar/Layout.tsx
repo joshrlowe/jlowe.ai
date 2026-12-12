@@ -50,7 +50,7 @@ function Navigation({ stage }: { stage: Stage }) {
       (entries) => {
         for (const entry of entries) if (entry.isIntersecting) setActive(entry.target.id);
       },
-      { rootMargin: "-40% 0px -50% 0px" }
+      { rootMargin: "-20% 0px -79% 0px" }
     );
     document.querySelectorAll("main > section").forEach((section) => observer.observe(section));
     return () => observer.disconnect();
@@ -62,22 +62,14 @@ function Navigation({ stage }: { stage: Stage }) {
         href={stage === "home" ? "#home" : "/design#home"}
         aria-label="Josh Lowe, home"
       >
-        <svg width="38" height="38" viewBox="0 0 44 44" fill="none" aria-hidden="true">
-          <ellipse
-            cx="22"
-            cy="22"
-            rx="22"
-            ry="8.2"
-            transform="rotate(-38 22 22)"
-            stroke="currentColor"
-            strokeWidth="1.5"
-          />
+        <svg width="51" height="34" viewBox="0 0 54 36" fill="none" aria-hidden="true">
           <path
-            d="M22 2C24 18 25 20 39 22C25 24 24 26 22 42C20 26 19 24 5 22C19 20 20 18 22 2Z"
+            d="M7 4H27L20 25C18.5 29.5 16 32 11 32H1L2.6 27H11C13.4 27 14.7 26 15.5 23.6L20.3 9H5.4Z"
             fill="currentColor"
           />
+          <path d="M33 4H38L30.6 27H49L47.4 32H24Z" fill="currentColor" />
+          <path d="M44 4H52L50.4 9H42.4Z" fill="var(--accent)" />
         </svg>
-        <span>jlowe.ai</span>
       </Link>
       <nav aria-label="Main">
         {sections.map((name) => {
@@ -145,8 +137,8 @@ export function PortfolioLayout({ children }: PropsWithChildren) {
   const [reading, setReading] = useState(false);
   return (
     <div className={styles.portfolio} data-stage={stage}>
-      <Navigation stage={stage} />
       <Universe reading={reading} stage={stage} />
+      <Navigation stage={stage} />
       <ContactOpen.Provider value={setReading}>{children}</ContactOpen.Provider>
     </div>
   );

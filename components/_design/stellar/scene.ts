@@ -3,7 +3,7 @@ import { steps } from "./rays";
 
 export const lens = /* glsl */ `
     uniform vec2 uResolution, uPointer;
-    uniform float uTime, uTravel, uDepth, uClock;
+    uniform float uTime, uTravel, uDepth, uClock, uArrival, uHero;
     uniform sampler2D uDay, uNight;
     uniform bool uStacked;
     uniform sampler2D uSky;
@@ -36,12 +36,12 @@ export const lens = /* glsl */ `
 
     ${planets}
 
-    vec3 lensAt(vec2 screen, vec2 sky, float scale, float away) {
+    vec3 lensAt(vec2 screen, vec2 sky, float skyScale, float size) {
       float t=uTime;
-      float approach=1.-pow(1.-clamp(t/1.15,0.,1.),3.);
-      float zoom=mix(.76,1.,approach);
-      float angle=.268+.12*away+uPointer.x*.042+.011*sin(.14*t);
-      float tilt=.118+.032*uPointer.y+.009*sin(.23*t)+.14*(1.-approach);
+      float approach=smoothstep(1.05,2.3,uArrival);
+      float zoom=mix(.16,1.,approach);
+      float angle=.154+uPointer.x*.021+.009*sin(.15*t);
+      float tilt=.117+.021*uPointer.y+.01*sin(.26*t)+.165*(1.-approach);
       vec2 p=turn(-angle)*(screen-uPointer*.029)/zoom;
       float radius=length(p);
       float b=radius/Rs;
@@ -51,11 +51,11 @@ export const lens = /* glsl */ `
       float deflect= b>16. ? 2./b+2.945/(b*b) : hit.a;
       vec2 bend=turn(angle)*radial*(.94*zoom*deflect);
       float visible=smoothstep(critical,critical+.045,b);
-      vec3 background=texture(uSky,sky-bend*approach*scale).rgb;
-      vec3 color=background*.74*mix(1.,visible,smoothstep(0.,.35,t));
+      vec3 background=texture(uSky,sky-bend*approach*skyScale*size).rgb;
+      vec3 color=background*.73*mix(1.,visible,approach);
       vec2 orbit=normalize(vec2(radial.x*sin(phi),cos(phi)/cos(tilt)));
       float beam=-radial.x;
-      float lightUp=smoothstep(-.43,.61,t);
+      float lightUp=smoothstep(1.34,2.16,uArrival);
       vec3 disk=vec3(0.);
       if(b<12.5) {
         disk=plasma(hit.r,orbit,beam,t);
@@ -65,7 +65,7 @@ export const lens = /* glsl */ `
 
       // Narrow photon ring and broader light scattered by the hot gas.
       float delta=abs(radius-critical*Rs);
-      float ring=exp(-delta*235.);
+      float ring=exp(-delta*clamp(1.2*size*zoom,95.,235.));
       float intensity=.89-.38*radial.x;
       vec3 bloom=vec3(1.,.515,.22)*ring*1.9;
       bloom+=vec3(1.,.36,.095)*(.25*exp(-delta*22.)+.11*exp(-delta*5.2));
@@ -79,8 +79,16 @@ export const lens = /* glsl */ `
       // Keep the central shadow dark except where the near disk crosses it.
       bloom *= mix(.06,1.,smoothstep(.30,.45,radius));
       bloom += vec3(1.,.48,.11)*.42*exp(-abs(p.y+tilt*.65)*42.-abs(p.x+.48)*3.);
-      vec3 light=disk*2.74+bloom*intensity;
-      color+=lightUp*(1.-exp(-light));
+      vec3 light=disk*1.85+bloom*intensity;
+      // A thin warm core through silvery gas. Let the flare subside as the name appears.
+      float white=1.-exp(-light.r*.95);
+      float hot=1.-exp(-light.g*1.1);
+      vec3 metal=mix(vec3(.48,.65,.92),vec3(.98,.89,.72),hot);
+      float settle=smoothstep(2.06,2.91,uArrival);
+      color+=lightUp*(white*metal+vec3(.39,.34,.28)*hot)*(1.-settle*.2);
+      color+=vec3(1.,.59,.27)*lightUp*ring*.3;
+      float ray=exp(-abs(screen.y+.06)*86.-abs(screen.x)*1.12);
+      color+=lightUp*vec3(.69,.82,1.)*(ray*.38+exp(-radius*1.41)*.27)*(1.-settle);
       return color;
     }
 
@@ -90,77 +98,61 @@ export const lens = /* glsl */ `
       vec3 light=texture(uSky,drift).rgb;
       return max(vec3(0.),light-.19)*(.36+.13*cos(3.*uTime+drift.x*310.));
     }
-    float meteor(vec2 uv,float aspect) {
-      float cycle=uClock/23.;
-      float t=fract(cycle)*23.;
-      if(t>1.16)return 0.;
-      float seed=hash(vec2(floor(cycle),11.));
-      vec2 delta=uv-vec2(.27+.66*seed,.83+.1*seed);
-      vec2 path=turn(-.51)*vec2(delta.x*aspect,delta.y);
-      float tail=path.x+.39*t;
-      return smoothstep(0.,.18,t)*(1.-smoothstep(.61,1.16,t))*
-        smoothstep(-.004,.002,tail)*exp(-tail*24.-abs(path.y)*910.);
-    }
-
     void main() {
       vec2 uv=gl_FragCoord.xy/uResolution;
       float w=uResolution.x, h=uResolution.y;
-      float away=smoothstep(0.,1.,uTravel);
+      float zoom=min(1.,uDepth);
       float skyScale=.844/max(w,h);
       vec2 sky=.5+(gl_FragCoord.xy-.5*uResolution)*skyScale;
-      sky+=vec2(.009,-.023)*uTravel-.006*uPointer;
-      sky+=vec2(.013*sin(.026*uTime),.01*cos(.018*uTime));
-      vec3 foreground=nearStars(sky)+vec3(.65,.83,1.)*meteor(uv,w/h);
-      vec3 field=away>0. ? texture(uSky,sky).rgb : vec3(0.);
-      float zoom=min(1.,uDepth);
-      vec3 color=field*mix(.74,.44,away);
-      if(uTravel<1.26 && zoom<1.) {
-        vec2 origin=uStacked ? vec2(.5,.716) : vec2(.735,.476);
-        float size=uStacked ? min(.54*w,.223*h) : min(.312*w,.476*h);
-        vec2 destination=uStacked ? vec2(.16,.814) : vec2(.112,.854);
-        origin=mix(origin,destination,away);
-        origin.y+=uStacked ? .377*sin(min(uTravel,1.)*PI) : .18*sin(away*PI);
-        origin.y+=.45*max(0.,uTravel-1.);
-        size=mix(size,.058*min(w,h),away);
-        vec2 screen=(uv-origin)*uResolution/size;
-        vec3 disk=lensAt(screen,sky,size*skyScale,away);
-        foreground*=smoothstep(.8,1.42,length(screen));
-        float fade=(1.-zoom)*(1.-smoothstep(.91,1.26,uTravel));
-        color=mix(color,disk,fade*(1.-.56*away));
-        float shade=uStacked ? smoothstep(.38,.58,uv.y) : smoothstep(.30,.54,uv.x);
-        color*=1.-.51*(1.-shade)*(1.-away);
-      }
+      sky+=vec2(.005,-.018)*uTravel-.004*uPointer;
+      sky+=vec2(.011*sin(.023*uTime),.009*cos(.016*uTime));
+      float home=1.-smoothstep(.07,.66,uTravel);
+      vec3 field=texture(uSky,sky).rgb;
+      vec3 color=field*mix(.26,.72,home);
+      vec3 stars=nearStars(sky);
+      float clear=smoothstep(.66,1.64,uArrival);
 
-      color+=foreground;
-      if(uTravel>.16 && uTravel<1.94) {
-        float arrival=smoothstep(.16,1.,uTravel);
-        float departure=smoothstep(1.,1.94,uTravel);
-        float size=uStacked ? min(.36*w,.191*h) : min(.254*w,.403*h);
-        vec2 origin=uStacked ? vec2(.56,.702) : vec2(.196,.421);
-        origin+=vec2(.008*sin(.088*uClock),.009*cos(.078*uClock))+.009*uPointer;
-        size*=1.+zoom*.91;
-        origin+=zoom*(uStacked ? vec2(.59,.13) : vec2(-.37,-.01));
-        origin.y+=uStacked ? uTravel-1. : -1.05*(1.-arrival)+.91*departure;
-        origin.x-=departure*.42;
-        vec3 planet=bluePlanet((uv-origin)*uResolution/size,color);
-        float mask=uStacked ? smoothstep(.47,.585,uv.y+1.-uTravel) : 1.-smoothstep(.438,.522,uv.x);
-        planet*=1.-.4*zoom;
-        color=mix(color,planet,arrival*(1.-departure)*mask);
+      if(home>0. && uArrival>1.05) {
+        float align=smoothstep(1.37,2.65,uArrival);
+        float focal=mix(.404,uStacked?.278:.27,align);
+        vec2 center=vec2(.5,1.-(focal-uTravel)*uHero);
+        float radius=min(w*.285,h*uHero*(uStacked?.165:.173));
+        float size=radius*mix(1.63,1.,align);
+        vec2 screen=(uv-center)*uResolution/size;
+        float area=1.-smoothstep(2.5,3.8,length(screen));
+        if(area>0.){
+          color=mix(color,lensAt(screen,sky,skyScale,size),home*area);
+          stars*=smoothstep(.7,1.35,length(screen));
+        }
+        // Scattered light along the disk, dim across the reading area.
+        vec2 p=turn(-.154)*screen;
+        color+=vec3(.10,.18,.28)*exp(-abs(p.y)*3.7-abs(p.x)*.95)*home*align;
       }
+      color+=stars*mix(.32,.9,home);
+      // Let the pocket of sky behind the biography and controls settle into shadow.
+      float shade=smoothstep(.34,.63,1.-uv.y)*exp(-pow(abs(uv.x-.5)*3.,2.));
+      color*=1.-.33*shade*home*smoothstep(2.18,2.96,uArrival);
+      vec2 path=(uv-vec2(.5,.515+.08*smoothstep(.75,1.8,uArrival)))*uResolution/h;
+      color*=mix(.11,1.,clear);
+      color+=vec3(.085,.16,.31)*(1.-clear)*(.22+exp(-length(path)*4.));
+      color+=vec3(.53,.74,1.)*exp(-8.*abs(uArrival-1.15)-length(path)*11.)*.56;
 
-      if(uTravel>1.23 && uTravel<2.88) {
-        float arrival=smoothstep(1.23,2.,uTravel);
-        float departure=smoothstep(2.,2.88,uTravel);
-        float size=uStacked ? min(.264*w,.152*h) : min(.208*w,.35*h);
-        size*=1.+.67*zoom;
-        vec2 origin=uStacked ? vec2(.91,.9) : vec2(.994,.555);
-        origin+=zoom*vec2(.054,uStacked ? .002 : .27)+.012*vec2(sin(.075*uClock),cos(.101*uClock))+.013*uPointer;
-        origin.y+=uStacked ? uTravel-2. : -.6*(1.-arrival)+.76*departure;
-        origin.x+=.25*(1.-arrival);
-        vec3 planet=ringedPlanet((uv-origin)*uResolution/size,color);
-        float mask=uStacked ? smoothstep(.735,.88,uv.y+2.-uTravel) : smoothstep(.684,.84,uv.x);
-        planet*=1.-.56*zoom;
-        color=mix(color,planet,mask*arrival*(1.-departure));
+      if(uTravel>.08 && uTravel<1.96) {
+        float arrival=smoothstep(.08,.91,uTravel);
+        float departure=smoothstep(1.,1.96,uTravel);
+        // Only the limb crosses the edge of the frame, leaving room for the biography.
+        float size=max(.82*h,.57*w);
+        float limb=uStacked?.05:mix(.126,.205,zoom);
+        vec2 origin=vec2(-size/w+limb,mix(.68,.48,zoom));
+        origin.y+=(-1.42*(1.-arrival)+1.32*departure)*size/h;
+        origin.x-=.085*departure;
+        vec2 planetCoord=(uv-origin)*uResolution/size;
+        if(length(planetCoord)<1.48){
+          vec3 earth=bluePlanet(planetCoord,color);
+          float veil=uStacked?.28:.5;
+          veil*=mix(smoothstep(.26,.64,uv.y),1.,zoom);
+          color=mix(color,earth,veil*arrival*(1.-departure));
+        }
       }
 
       if(uTravel>2.2) {
@@ -169,7 +161,7 @@ export const lens = /* glsl */ `
       }
 
       float vignette=smoothstep(.0,.2,uv.y)*(1.-.61*smoothstep(.80,1.,uv.y));
-      color*=(.55+.45*vignette)*(1.-.86*max(0.,uDepth-1.));
+      color*=(.61+.39*vignette)*(1.-.7*max(0.,uDepth-1.));
       color+=(hash(gl_FragCoord.xy)-.5)*.012;
       pixelColor=vec4(color,1.);
     }

@@ -53,8 +53,8 @@ export const starField = /* glsl */ `
     float band=abs(p.y-.5*p.x-.28+(vapor-.5)*1.8);
     float haze=pow(vapor,3.)*exp(-band*1.6);
     vec3 light=vec3(.009,.013,.024) + vec3(.023,.045,.082)*vapor;
-    light+=haze*vec3(.22,.29,.54);
-    light+=stars(p,51.,.66)+stars(p+9.,20.,1.35);
+    light+=haze*vec3(.13,.22,.34);
+    light+=stars(p,38.,.52)+stars(p+9.,16.,1.16);
     // Use the spare alpha channel for a seamless, mipmapped cloud map.
     vec2 uv=gl_FragCoord.xy/1536.;
     float terrain=0., weight=.42;

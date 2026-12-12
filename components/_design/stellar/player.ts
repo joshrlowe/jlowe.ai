@@ -1,7 +1,10 @@
 import { createGraphics } from "./graphics";
 
 export type Stage = "home" | "about" | "projects" | "detail";
+export type Entry = "pending" | "flight" | "reveal" | "complete";
 export interface Player {
+  replay: () => void;
+  skip: () => void;
   focus: (stage: Stage) => void;
   pause: (value: boolean) => void;
   dispose: () => void;
@@ -11,6 +14,8 @@ export function createPlayer(
   canvas: HTMLCanvasElement,
   still: boolean,
   initial: Stage,
+  playIntro: boolean,
+  onEntry: (value: Entry) => void,
   setReady: (ready: boolean) => void
 ): Player | null {
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false });
@@ -29,7 +34,15 @@ export function createPlayer(
   let paused = still;
   let disposed = false,
     shown = false;
-  let time = initial !== "home" || still || window.scrollY > 0 ? 3 : 0;
+  let time = 0;
+  let entry = playIntro ? 0 : 3;
+  let lastEntryFrame: number | null = null;
+  function skip() {
+    if (entry === 3) return;
+    entry = 3;
+    onEntry("complete");
+    invalidate();
+  }
   let request = 0,
     last = 0,
     nextFrame = 0;
@@ -66,8 +79,8 @@ export function createPlayer(
       canvas.width = width;
       canvas.height = height;
     }
-    graphics.resize(width, height);
     stops = sections.map((el) => el.getBoundingClientRect().top + window.scrollY);
+    graphics.resize(width, height, (stops[1] || screen.height) / screen.height);
     invalidate();
   }
 
@@ -93,8 +106,21 @@ export function createPlayer(
     travel = startTravel + (position() - startTravel) * ease;
     const target = stage === "home" ? 0 : stage === "detail" ? 2 : 1;
     depth = startDepth + (target - startDepth) * ease;
-    const active = time < 1.2 || now < movingUntil || progress < 1;
-    const interval = 1000 / (active ? 60 : depth > 0 ? 12 : 24);
+    if (entry < 3) {
+      if (window.scrollY > 0 || stage !== "home" || paused) skip();
+      else {
+        // On a cold GPU the first frame can stall while the sky is baked.
+        // Start from the frames the visitor sees, then use real time.
+        const delta = lastEntryFrame === null ? 0 : (now - lastEntryFrame) / 1000;
+        lastEntryFrame = now;
+        const elapsed = Math.min(3, entry + (entry < 0.4 ? Math.min(0.1, delta) : delta));
+        if (elapsed === 3) onEntry("complete");
+        else if (entry < 2.21 && elapsed >= 2.21) onEntry("reveal");
+        entry = elapsed;
+      }
+    }
+    const active = entry < 3 || now < movingUntil || progress < 1;
+    const interval = 1000 / (active ? 60 : depth > 0 || (travel > 0.9 && travel < 2.2) ? 12 : 24);
     if (!paused && now + 1 < nextFrame) {
       schedule();
       return;
@@ -118,7 +144,7 @@ export function createPlayer(
       x += (aimX - x) * ease;
       y += (aimY - y) * ease;
     }
-    graphics.draw(time, x, y, travel, stacked, phase, depth);
+    graphics.draw(time, x, y, travel, stacked, phase, depth, entry);
     if (!shown) {
       shown = true;
       setReady(true);
@@ -139,12 +165,14 @@ export function createPlayer(
   function visibility() {
     last = nextFrame = 0;
     if (document.hidden) {
+      skip();
       cancelAnimationFrame(request);
       request = 0;
     } else schedule();
   }
   function lost(event: Event) {
     event.preventDefault();
+    skip();
     cancelAnimationFrame(request);
     request = 0;
     shown = false;
@@ -171,7 +199,19 @@ export function createPlayer(
   canvas.addEventListener("webglcontextrestored", restored);
   observePage();
   return {
+    skip,
+    replay() {
+      if (stage !== "home" || !shown) return;
+      if (location.hash) history.replaceState(history.state, "", "#home");
+      window.scrollTo({ top: 0, behavior: "instant" });
+      lastEntryFrame = null;
+      entry = 0;
+      paused = false;
+      onEntry("flight");
+      invalidate();
+    },
     focus(next) {
+      if (next !== "home") skip();
       if (next === stage) return;
       startTravel = travel;
       startDepth = depth;
@@ -183,7 +223,7 @@ export function createPlayer(
     pause(value) {
       if (value === paused) return;
       paused = value;
-      if (paused) time = Math.max(time, 1.2);
+      if (paused) skip();
       last = 0;
       invalidate();
     },

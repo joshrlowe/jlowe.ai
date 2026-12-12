@@ -69,9 +69,7 @@ export function Contact({ direct }: { direct: boolean }) {
 
   return (
     <section id="contact" aria-labelledby="hello" className={styles.contact}>
-      <h2 id="hello">
-        Get in <em>touch</em>
-      </h2>
+      <h2 id="hello">Get in touch</h2>
       <p>Have something interesting in mind?</p>
       <button
         type="button"

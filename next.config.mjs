@@ -26,8 +26,8 @@ const securityHeaders = [
   // CSP needs worker-src blob: + script nonce plumbing. Revisit with v2.
 ];
 
-// Enabled only for the paired local design servers.
-const preview = process.env.NODE_ENV === "development" && !!process.env.NEXT_PUBLIC_OTHER_PREVIEW;
+// Isolate the arrival preview from the production homepage.
+const preview = process.env.NODE_ENV === "development" && process.env.DESIGN_PREVIEW === "1";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {

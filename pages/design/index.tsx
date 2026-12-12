@@ -1,4 +1,5 @@
 import { getEmailConfig } from "@/lib/config";
+import { useEffect, useState } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import { Arrow, Profiles, PortfolioLayout } from "@/components/_design/stellar/Layout";
@@ -30,6 +31,28 @@ export function getStaticProps() {
   return { props: { direct: !!getEmailConfig() } };
 }
 
+function OrlandoClock() {
+  const [time, setTime] = useState("");
+  useEffect(() => {
+    const clock = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZoneName: "short",
+    });
+    const update = () => setTime(clock.format(new Date()));
+    update();
+    const id = window.setInterval(update, 10000);
+    return () => window.clearInterval(id);
+  }, []);
+  return (
+    <div className={styles.clock}>
+      Orlando, FL <span>{time}</span>
+    </div>
+  );
+}
+
 export default function Portfolio({ direct }: { direct: boolean }) {
   return (
     <>
@@ -39,39 +62,50 @@ export default function Portfolio({ direct }: { direct: boolean }) {
       <main className={styles.landing}>
         <section id="home" aria-labelledby="intro" className={styles.home}>
           <div className={styles.intro}>
-            <p className={styles.kicker}>Machine learning &amp; software engineering</p>
-            <h1 id="intro">
-              Josh <em>Lowe</em>
-            </h1>
-            <p className={styles.lead}>
-              I’m a computer science graduate student at UCF. I study how AI interprets cardiac MRI
-              scans and fixes bugs in software.
-            </p>
-            <a className={styles.action} href="#projects">
-              View projects <Arrow direction="right" />
-            </a>
+            <h1 id="intro">Josh Lowe</h1>
+            <p className={styles.lead}>Machine Learning &amp; Software Engineering</p>
+            <div className={styles.roles}>
+              <p>
+                M.S. in Computer Science ’27 <span>University of Central Florida</span>
+              </p>
+              <p>
+                Research Assistant <span>AI MIND Lab</span>
+              </p>
+            </div>
+            <div className={styles.actions}>
+              <a className={styles.action} href="#projects">
+                Explore work <Arrow direction="right" />
+              </a>
+              <a className={styles.secondary} href="#contact">
+                Get in touch <Arrow />
+              </a>
+            </div>
           </div>
           <div className={styles.foot}>
-            <a href="#about" className={styles.scroll}>
-              <Arrow direction="down" /> Scroll to explore
-            </a>
             <Profiles />
+            <a href="#about" aria-label="Scroll to explore" className={styles.scroll}>
+              <Arrow direction="down" />
+            </a>
+            <OrlandoClock />
           </div>
         </section>
         <section id="about" aria-labelledby="bio" className={styles.about}>
           <div className={styles.aboutBody}>
             <h2 id="bio">About me</h2>
-            <p>
-              I studied mathematics and computer science at Florida State. Now I work with cardiac
-              MRI scans at UCF’s AI MIND Lab.
-            </p>
-            <p>
-              I want to know how well a model can explain what it sees as the heart moves from one
-              frame to the next.
-            </p>
-            <Link className={styles.more} href="/design/about">
-              More about me <Arrow direction="right" />
-            </Link>
+            <div>
+              <p>
+                I train vision-language models to interpret cardiac MRI scans at UCF’s AI MIND Lab.
+                I’m interested in how a model explains what it sees as the heart moves from frame to
+                frame.
+              </p>
+              <p>
+                Before grad school, I studied mathematics and computer science at Florida State and
+                tested financial software at CSC.
+              </p>
+              <Link className={styles.more} href="/design/about">
+                More about me <Arrow direction="right" />
+              </Link>
+            </div>
           </div>
         </section>
         <section id="projects" aria-labelledby="projects-title" className={styles.projects}>
