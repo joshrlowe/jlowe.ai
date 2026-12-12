@@ -26,9 +26,13 @@ const securityHeaders = [
   // CSP needs worker-src blob: + script nonce plumbing. Revisit with v2.
 ];
 
+// Enabled only for the paired local design servers.
+const preview = process.env.NODE_ENV === "development" && !!process.env.NEXT_PUBLIC_OTHER_PREVIEW;
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  ...(preview && { devIndicators: false }),
   images: {
     // https-only. Stored project and post images are on this project's
     // Vercel Blob store (*.public.blob.vercel-storage.com).
@@ -90,6 +94,7 @@ const nextConfig = {
   },
   async redirects() {
     return [
+      ...(preview ? [{ source: "/", destination: "/design", permanent: false }] : []),
       {
         // Permanent redirect from the deprecated public article-creation
         // route to the admin-gated equivalent. The old /articles/new page

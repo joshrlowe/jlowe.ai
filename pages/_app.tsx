@@ -39,7 +39,42 @@ export default function App({
   // Combine font variables for className
   const fontVariables = `${plusJakartaSans.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} ${oldStandardTT.variable} ${bebasNeue.variable} ${manrope.variable}`;
 
-  // Register service worker for PWA and listen for intro complete
+  // Keep the production offline cache out of the live development preview.
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+
+    if (process.env.NODE_ENV === "production") {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+      return;
+    }
+
+    const clearDevelopmentCache = async () => {
+      const workerUrl = new URL("/sw.js", window.location.origin).href;
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(
+        registrations
+          .filter((registration) =>
+            [registration.active, registration.waiting, registration.installing].some(
+              (worker) => worker?.scriptURL === workerUrl
+            )
+          )
+          .map((registration) => registration.unregister())
+      );
+
+      if ("caches" in window) {
+        const cacheNames = await caches.keys();
+        await Promise.all(
+          cacheNames
+            .filter((name) => name.startsWith("jlowe-ai-"))
+            .map((name) => caches.delete(name))
+        );
+      }
+    };
+
+    clearDevelopmentCache().catch(() => {});
+  }, []);
+
+  // Listen for the intro animation to complete.
   useEffect(() => {
     setMounted(true);
 
@@ -57,12 +92,6 @@ export default function App({
     // Listen for intro animation complete event
     const handleIntroComplete = () => setIntroComplete(true);
     window.addEventListener("introAnimationComplete", handleIntroComplete);
-
-    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {
-        // Service worker registration failed - silently ignore
-      });
-    }
 
     return () => {
       window.removeEventListener("introAnimationComplete", handleIntroComplete);
