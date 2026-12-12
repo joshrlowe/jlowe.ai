@@ -13,6 +13,7 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import type { GetStaticProps } from "next";
 import { useRouter } from "next/router";
 import { gsap } from "@/lib/animations/gsap";
+import { pageLeadClass, pageTitleClass } from "@/components/chrome";
 import prisma from "../lib/prisma";
 import { transformProjectsToApiFormat } from "../lib/utils/projectTransformer";
 import {
@@ -259,10 +260,8 @@ export default function ProjectsPage({ projects: initialProjects }: ProjectsPage
         <div className="container mx-auto max-w-7xl">
           {/* Header */}
           <div ref={headerRef} className="mb-12">
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-4 font-[family-name:var(--font-oswald)]">
-              <span className="gradient-text">Projects</span>
-            </h1>
-            <p className="text-lg text-[var(--color-text-secondary)]" style={{ maxWidth: "80%" }}>
+            <h1 className={pageTitleClass}>Projects</h1>
+            <p className={pageLeadClass}>
               A collection of AI systems, web applications, and engineering solutions I've built for
               clients and personal exploration.
             </p>

@@ -2,7 +2,7 @@ import { ChangeEvent, FormEvent, KeyboardEvent, MouseEvent, useState } from "rea
 import type { GetServerSidePropsContext } from "next";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/router";
-import { toast } from "react-toastify";
+import { notify } from "@/components/admin/notice";
 import { requireAuth } from "@/lib/auth";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { MediaUpload } from "@/components/admin/shared";
@@ -98,7 +98,7 @@ export default function NewArticle() {
       const data = await response.json();
 
       if (response.ok) {
-        toast.success("Article created successfully!");
+        notify("Article created successfully!");
 
         // Trigger revalidation if published
         if (formData.status === "Published") {
@@ -116,11 +116,11 @@ export default function NewArticle() {
 
         router.push("/admin/articles");
       } else {
-        toast.error(data.message || "Failed to create article");
+        notify(data.message || "Failed to create article", "error");
       }
     } catch (error) {
       console.error("Error creating article:", error);
-      toast.error("Failed to create article");
+      notify("Failed to create article", "error");
     } finally {
       setSaving(false);
     }

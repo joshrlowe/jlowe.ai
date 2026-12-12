@@ -15,6 +15,7 @@ import TechnicalCertifications from "@/components/About/TechnicalCertifications/
 import LeadershipExperience from "@/components/About/LeadershipExperience/LeadershipExperience";
 import ProfessionalDevelopment from "@/components/About/ProfessionalDevelopment/ProfessionalDevelopment";
 import Hobbies from "@/components/About/Hobbies/Hobbies";
+import { pageTitleClass } from "@/components/chrome";
 
 // Loose shapes here: aboutData / welcomeData / contactData all come
 // from getStaticProps after `JSON` serialization, which converts Prisma
@@ -111,7 +112,7 @@ const AboutPage = ({ aboutData, welcomeData, contactData, ownerName }: AboutPage
         <div className="pt-28 pb-12 px-4 sm:px-6 lg:px-8">
           <div className="container mx-auto max-w-7xl">
             <div className="text-center py-16">
-              <h1 className="text-3xl font-bold text-[var(--color-text-primary)] mb-4">About Me</h1>
+              <h1 className={pageTitleClass}>About Me</h1>
               <p className="text-[var(--color-text-secondary)] mb-8">
                 Content is currently being updated. Please check back soon.
               </p>

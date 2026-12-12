@@ -9,6 +9,7 @@ import type { GetServerSidePropsContext } from "next";
 import { requireAuth } from "@/lib/auth";
 import AdminLayout from "@/components/admin/AdminLayout";
 import ProjectsSettingsSection from "@/components/admin/ProjectsSettingsSection";
+import { Card } from "@/components/admin/ui";
 import { useState } from "react";
 
 export async function getServerSideProps(context: GetServerSidePropsContext) {
@@ -30,19 +31,19 @@ export default function AdminProjectsPage() {
   }
 
   return (
-    <AdminLayout title="Projects">
+    <AdminLayout title="Projects" description="Create, edit, and publish the work shown on the site.">
       {error && (
-        <div className="mb-6 p-4 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 flex items-center justify-between">
+        <div className="mb-6 flex items-center justify-between rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-red-300">
           <span>{error}</span>
-          <button onClick={() => setError("")} className="text-red-400 hover:text-red-300">
-            ✕
+          <button type="button" onClick={() => setError("")} className="text-sm">
+            Dismiss
           </button>
         </div>
       )}
 
-      <div className="p-6 rounded-xl bg-[var(--color-bg-card)] border border-[var(--color-border)]">
+      <Card>
         <ProjectsSettingsSection onError={setError} />
-      </div>
+      </Card>
     </AdminLayout>
   );
 }

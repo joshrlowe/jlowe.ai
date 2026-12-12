@@ -2,7 +2,7 @@ import { ChangeEvent, FormEvent, KeyboardEvent, MouseEvent, useState, useEffect 
 import type { GetServerSidePropsContext } from "next";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/router";
-import { toast } from "react-toastify";
+import { notify } from "@/components/admin/notice";
 import { requireAuth } from "@/lib/auth";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { MediaUpload } from "@/components/admin/shared";
@@ -78,7 +78,7 @@ export default function EditArticle() {
         });
       } catch (error) {
         console.error("Error fetching article:", error);
-        toast.error("Failed to load article");
+        notify("Failed to load article", "error");
         router.push("/admin/articles");
       } finally {
         setLoading(false);
@@ -138,7 +138,7 @@ export default function EditArticle() {
       const data = await response.json();
 
       if (response.ok) {
-        toast.success("Article updated successfully!");
+        notify("Article updated successfully!");
 
         // Trigger revalidation if published
         if (formData.status === "Published") {
@@ -161,11 +161,11 @@ export default function EditArticle() {
 
         router.push("/admin/articles");
       } else {
-        toast.error(data.message || "Failed to update article");
+        notify(data.message || "Failed to update article", "error");
       }
     } catch (error) {
       console.error("Error updating article:", error);
-      toast.error("Failed to update article");
+      notify("Failed to update article", "error");
     } finally {
       setSaving(false);
     }

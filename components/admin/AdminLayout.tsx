@@ -1,23 +1,40 @@
 import type { ReactNode } from "react";
+import AdminNotice from "./AdminNotice";
 import AdminSidebar from "./AdminSidebar";
 
 interface AdminLayoutProps {
   children?: ReactNode;
   title?: string;
+  description?: string;
 }
 
-export default function AdminLayout({ children, title = "Admin" }: AdminLayoutProps) {
+export default function AdminLayout({
+  children,
+  title = "Admin",
+  description,
+}: AdminLayoutProps) {
   return (
-    <div className="flex min-h-screen bg-[var(--color-bg-dark)]">
+    <div className="min-h-screen bg-[var(--color-bg-dark)] text-[var(--color-text-primary)]">
       <AdminSidebar />
-      <main className="flex-1 p-6 md:p-8 ml-0 md:ml-64">
-        {title && (
-          <h1 className="text-3xl font-bold text-[var(--color-primary)] mb-8 font-heading">
-            {title}
-          </h1>
-        )}
-        {children}
-      </main>
+      <div className="md:pl-64">
+        <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 md:px-8">
+          {title ? (
+            <header className="mb-8">
+              <p className="text-xs font-medium uppercase tracking-[0.16em] text-[var(--color-text-muted)]">
+                Admin
+              </p>
+              <h1 className="mt-2 font-heading text-3xl font-bold tracking-tight text-[var(--color-primary)]">
+                {title}
+              </h1>
+              {description ? (
+                <p className="mt-2 max-w-2xl text-[var(--color-text-secondary)]">{description}</p>
+              ) : null}
+            </header>
+          ) : null}
+          <AdminNotice />
+          {children}
+        </div>
+      </div>
     </div>
   );
 }

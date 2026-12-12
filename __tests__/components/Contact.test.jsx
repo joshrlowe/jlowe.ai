@@ -424,7 +424,7 @@ describe("Contact Page Component", () => {
 
       await waitFor(() => {
         const heading = screen.getByRole("heading", { level: 1 });
-        expect(heading).toHaveClass("font-[family-name:var(--font-oswald)]");
+        expect(heading).toHaveClass("font-heading", "text-4xl", "sm:text-5xl");
       });
     });
   });
@@ -453,7 +453,7 @@ describe("Contact Page Component", () => {
 
       await waitFor(() => {
         const h1 = screen.getByRole("heading", { level: 1 });
-        expect(h1).toHaveClass("text-4xl", "sm:text-5xl", "lg:text-6xl");
+        expect(h1).toHaveClass("text-4xl", "sm:text-5xl");
       });
     });
   });

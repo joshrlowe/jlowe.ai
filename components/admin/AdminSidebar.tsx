@@ -3,96 +3,91 @@ import { useRouter } from "next/router";
 import { signOut } from "next-auth/react";
 import { useState } from "react";
 
+const navItems = [
+  { href: "/admin/dashboard", label: "Dashboard" },
+  { href: "/admin/projects", label: "Projects" },
+  { href: "/admin/articles", label: "Articles" },
+  { href: "/admin/comments", label: "Comments" },
+  { href: "/admin/settings", label: "Settings" },
+];
+
 export default function AdminSidebar() {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
 
-  const navItems = [
-    { href: "/admin/dashboard", label: "Dashboard" },
-    { href: "/admin/projects", label: "Projects" },
-    { href: "/admin/articles", label: "Articles" },
-    { href: "/admin/comments", label: "Comments" },
-    { href: "/admin/settings", label: "Settings" },
-  ];
-
-  const isActive = (href: string) => router.pathname === href;
+  const isActive = (href: string) =>
+    router.pathname === href || router.pathname.startsWith(`${href}/`);
 
   return (
     <>
       <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="md:hidden fixed top-4 left-4 z-50 p-2 rounded-lg bg-[var(--color-bg-card)] border border-[var(--color-border)] text-[var(--color-text-primary)]"
+        type="button"
+        onClick={() => setIsOpen((open) => !open)}
+        className="fixed left-4 top-4 z-50 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-card)] px-3 py-2 text-sm text-[var(--color-text-primary)] md:hidden"
+        aria-expanded={isOpen}
         aria-label="Toggle menu"
       >
-        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          {isOpen ? (
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M6 18L18 6M6 6l12 12"
-            />
-          ) : (
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M4 6h16M4 12h16M4 18h16"
-            />
-          )}
-        </svg>
+        Menu
       </button>
 
-      {isOpen && (
-        <div
-          className="md:hidden fixed inset-0 bg-black/50 z-40"
+      {isOpen ? (
+        <button
+          type="button"
+          className="fixed inset-0 z-40 bg-black/50 md:hidden"
+          aria-label="Close menu"
           onClick={() => setIsOpen(false)}
         />
-      )}
+      ) : null}
 
-      <div
-        className={`fixed top-0 left-0 h-full w-64 bg-[var(--color-bg-darker)] border-r border-[var(--color-border)] z-40 transform transition-transform duration-300 ${
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-[var(--color-border)] bg-[var(--color-bg-darker)] transition-transform duration-300 ${
           isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         }`}
       >
-        <div className="p-6 border-b border-[var(--color-border)]">
-          <h2 className="text-xl font-bold text-[var(--color-primary)] font-heading">
-            Admin Panel
-          </h2>
+        <div className="border-b border-[var(--color-border)] px-6 py-6">
+          <p className="text-xs font-medium uppercase tracking-[0.16em] text-[var(--color-text-muted)]">
+            jlowe.ai
+          </p>
+          <p className="mt-1 font-heading text-xl font-bold text-[var(--color-primary)]">Editor</p>
         </div>
 
-        <nav className="p-4 space-y-2">
-          {navItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={() => setIsOpen(false)}
-              className={`block px-4 py-3 rounded-lg transition-colors ${
-                isActive(item.href)
-                  ? "bg-[var(--color-primary)]/10 text-[var(--color-primary)]"
-                  : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-card)]"
-              }`}
-            >
-              {item.label}
-            </Link>
-          ))}
+        <nav className="flex-1 space-y-1 p-3" aria-label="Admin">
+          {navItems.map((item) => {
+            const active = isActive(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                onClick={() => setIsOpen(false)}
+                className={`block rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                  active
+                    ? "bg-[var(--color-primary)]/15 text-[var(--color-primary)]"
+                    : "text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-card)] hover:text-[var(--color-text-primary)]"
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
         </nav>
 
-        <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-[var(--color-border)]">
-          <button
-            onClick={() => signOut({ callbackUrl: "/admin/login" })}
-            className="w-full px-4 py-3 rounded-lg text-left text-red-400 hover:bg-red-500/10 transition-colors"
-          >
-            Logout
-          </button>
+        <div className="space-y-1 border-t border-[var(--color-border)] p-3">
           <Link
             href="/"
-            className="block mt-2 px-4 py-3 rounded-lg text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-card)] transition-colors"
+            className="block rounded-lg px-3 py-2.5 text-sm text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-card)] hover:text-[var(--color-text-primary)]"
           >
-            ← View Site
+            View site
           </Link>
+          <button
+            type="button"
+            onClick={() => signOut({ callbackUrl: "/admin/login" })}
+            className="w-full rounded-lg px-3 py-2.5 text-left text-sm text-red-300 hover:bg-red-500/10"
+          >
+            Log out
+          </button>
         </div>
-      </div>
+      </aside>
     </>
   );
 }

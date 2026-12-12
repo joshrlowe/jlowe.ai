@@ -267,7 +267,7 @@ export default function AdminCommentsPage({ initialTab }: PageProps) {
   }, []);
 
   return (
-    <AdminLayout title="Comments">
+    <AdminLayout title="Comments" description="Held comments need a decision. Approved ones are public.">
       <div className="flex gap-2 mb-8 border-b border-[var(--color-border)]">
         {TABS.map((t) => (
           <button

@@ -3,6 +3,7 @@ import type { GetServerSidePropsContext } from "next";
 import { useSession } from "next-auth/react";
 import { requireAuth } from "@/lib/auth";
 import AdminLayout from "@/components/admin/AdminLayout";
+import { Card } from "@/components/admin/ui";
 import GlobalSettingsSection from "@/components/admin/GlobalSettingsSection";
 import HomeSettingsSection from "@/components/admin/HomeSettingsSection";
 import AboutSettingsSection from "@/components/admin/AboutSettingsSection";
@@ -61,40 +62,48 @@ export default function AdminSettings() {
   }
 
   return (
-    <AdminLayout title="Site Settings">
+    <AdminLayout
+      title="Settings"
+      description="Site, home, about, and contact. Each section saves on its own."
+    >
       {error && (
-        <div className="mb-6 p-4 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 flex items-center justify-between">
+        <div className="mb-6 flex items-center justify-between rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-red-300">
           <span>{error}</span>
-          <button onClick={() => setError("")} className="text-red-400 hover:text-red-300">
-            ✕
+          <button type="button" onClick={() => setError("")} className="text-sm">
+            Dismiss
           </button>
         </div>
       )}
 
-      {/* Section tabs */}
-      <div className="flex flex-wrap gap-2 mb-6 pb-6 border-b border-[var(--color-border)]">
-        {sections.map((section) => (
-          <button
-            key={section.id}
-            onClick={() => setActiveSection(section.id)}
-            className={`px-4 py-2 rounded-lg transition-colors ${
-              activeSection === section.id
-                ? "bg-[var(--color-primary)] text-white"
-                : "bg-[var(--color-bg-card)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-card-hover)]"
-            }`}
-          >
-            {section.label}
-          </button>
-        ))}
-      </div>
+      <div className="grid gap-6 md:grid-cols-[14rem_1fr]">
+        <nav aria-label="Settings sections" className="flex flex-row gap-2 overflow-x-auto md:flex-col">
+          {sections.map((section) => {
+            const active = activeSection === section.id;
+            return (
+              <button
+                key={section.id}
+                type="button"
+                onClick={() => setActiveSection(section.id)}
+                aria-current={active ? "true" : undefined}
+                className={`whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm font-medium ${
+                  active
+                    ? "bg-[var(--color-primary)] text-white"
+                    : "bg-[var(--color-bg-card)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                }`}
+              >
+                {section.label}
+              </button>
+            );
+          })}
+        </nav>
 
-      {/* Active section content */}
-      <div className="p-6 rounded-xl bg-[var(--color-bg-card)] border border-[var(--color-border)]">
-        {sections.map((section) => {
-          if (section.id !== activeSection) return null;
-          const { Component } = section;
-          return <Component key={section.id} onError={setError} />;
-        })}
+        <Card>
+          {sections.map((section) => {
+            if (section.id !== activeSection) return null;
+            const { Component } = section;
+            return <Component key={section.id} onError={setError} />;
+          })}
+        </Card>
       </div>
     </AdminLayout>
   );

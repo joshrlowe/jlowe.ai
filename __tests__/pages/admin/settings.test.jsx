@@ -103,7 +103,7 @@ describe("AdminSettings", () => {
     it("should set correct title", () => {
       render(<AdminSettings />);
 
-      expect(screen.getByTestId("admin-layout")).toHaveAttribute("data-title", "Site Settings");
+      expect(screen.getByTestId("admin-layout")).toHaveAttribute("data-title", "Settings");
     });
 
     it("should render all section tabs", () => {

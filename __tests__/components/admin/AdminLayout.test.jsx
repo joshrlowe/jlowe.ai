@@ -45,6 +45,6 @@ describe("AdminLayout", () => {
 
   it("should use flex layout", () => {
     const { container } = render(<AdminLayout>Content</AdminLayout>);
-    expect(container.firstChild).toHaveClass("flex");
+    expect(container.firstChild).toHaveClass("min-h-screen");
   });
 });

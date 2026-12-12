@@ -1,5 +1,5 @@
 import { useState, useRef, type ChangeEvent } from "react";
-import { toast } from "react-toastify";
+import { notify } from "@/components/admin/notice";
 
 type ImageInput = string | { url?: string; src?: string };
 
@@ -33,18 +33,18 @@ export default function ImageUploader({
     if (!file) return;
 
     if (images.length >= maxImages) {
-      toast.error(`Maximum ${maxImages} images allowed`);
+      notify(`Maximum ${maxImages} images allowed`, "error");
       return;
     }
 
     if (file.size > 10 * 1024 * 1024) {
-      toast.error("File size must be less than 10MB");
+      notify("File size must be less than 10MB", "error");
       return;
     }
 
     const allowedTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
     if (!allowedTypes.includes(file.type)) {
-      toast.error("Only JPEG, PNG, GIF, and WebP images are allowed");
+      notify("Only JPEG, PNG, GIF, and WebP images are allowed", "error");
       return;
     }
 
@@ -68,13 +68,13 @@ export default function ImageUploader({
 
           if (response.ok) {
             onChange([...images, data.url]);
-            toast.success("Image uploaded successfully!");
+            notify("Image uploaded successfully!");
           } else {
-            toast.error(data.message || "Upload failed");
+            notify(data.message || "Upload failed", "error");
           }
         } catch (error) {
           console.error("Upload error:", error);
-          toast.error("Failed to upload image");
+          notify("Failed to upload image", "error");
         } finally {
           setUploading(false);
           if (fileInputRef.current) {
@@ -85,7 +85,7 @@ export default function ImageUploader({
       reader.readAsDataURL(file);
     } catch (error) {
       console.error("File read error:", error);
-      toast.error("Failed to read file");
+      notify("Failed to read file", "error");
       setUploading(false);
     }
   };

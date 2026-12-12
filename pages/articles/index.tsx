@@ -11,6 +11,7 @@ import { Pagination } from "@/components/ui";
 import { filterAndSortPosts, paginate, calculateTotalPages } from "@/lib/utils/postFilters";
 import { formatArticleDate } from "@/lib/utils/dateUtils";
 import { POSTS_PER_PAGE } from "@/lib/utils/constants";
+import { pageLeadClass, pageTitleClass } from "@/components/chrome";
 import type { Post } from "@/lib/types";
 
 interface ArticlesPageProps {
@@ -81,11 +82,11 @@ export default function ArticlesPage({ recentPosts, allTopics, allTags }: Articl
         <div className="w-full max-w-6xl mx-auto">
           {/* Page Header */}
           <div className="text-center mb-12">
-            <h1 className="text-4xl sm:text-5xl font-bold text-[var(--color-primary)] mb-4 font-[family-name:var(--font-oswald)]">
+            <h1 className={pageTitleClass}>
               Articles
             </h1>
             <p
-              className="text-lg text-[var(--color-text-secondary)] mx-auto"
+              className={`${pageLeadClass} mx-auto text-center`}
               style={{ maxWidth: "80%" }}
             >
               Latest articles, tutorials, and insights on web development and technology.

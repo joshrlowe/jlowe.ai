@@ -4,7 +4,7 @@ import { useSession } from "next-auth/react";
 import { requireAuth } from "@/lib/auth";
 import AdminLayout from "@/components/admin/AdminLayout";
 import Link from "next/link";
-import { toast } from "react-toastify";
+import { notify } from "@/components/admin/notice";
 import { formatAdminDate } from "@/lib/utils/dateUtils";
 
 interface AdminPost {
@@ -66,14 +66,14 @@ export default function AdminArticles() {
       const data = await response.json();
 
       if (response.ok) {
-        toast.success(`Post ${newStatus.toLowerCase()} successfully`);
+        notify(`Post ${newStatus.toLowerCase()} successfully`);
         fetchPosts();
       } else {
-        toast.error(data.message || "Failed to update post status");
+        notify(data.message || "Failed to update post status", "error");
       }
     } catch (err) {
       console.error("Error updating post status:", err);
-      toast.error("Failed to update post status");
+      notify("Failed to update post status", "error");
     }
   };
 
@@ -86,15 +86,15 @@ export default function AdminArticles() {
       });
 
       if (response.ok) {
-        toast.success("Post deleted successfully");
+        notify("Post deleted successfully");
         fetchPosts();
       } else {
         const data = await response.json();
-        toast.error(data.message || "Failed to delete post");
+        notify(data.message || "Failed to delete post", "error");
       }
     } catch (err) {
       console.error("Error deleting post:", err);
-      toast.error("Failed to delete post");
+      notify("Failed to delete post", "error");
     }
   };
 
@@ -109,7 +109,7 @@ export default function AdminArticles() {
   }
 
   return (
-    <AdminLayout title="Articles Management">
+    <AdminLayout title="Articles" description="Drafts and published writing.">
       {error && (
         <div className="mb-6 p-4 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 flex items-center justify-between">
           <span>{error}</span>

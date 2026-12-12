@@ -15,14 +15,10 @@ import React from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import ImageUploader from "../../../components/admin/ImageUploader";
-import { toast } from "react-toastify";
+import { notify } from "@/components/admin/notice";
 
-// Mock react-toastify
-jest.mock("react-toastify", () => ({
-  toast: {
-    error: jest.fn(),
-    success: jest.fn(),
-  },
+jest.mock("@/components/admin/notice", () => ({
+  notify: jest.fn(),
 }));
 
 // Mock fetch
@@ -225,7 +221,7 @@ describe("ImageUploader", () => {
 
       await waitFor(() => {
         expect(mockOnChange).toHaveBeenCalledWith(["https://blob.vercel-storage.com/test.jpg"]);
-        expect(toast.success).toHaveBeenCalledWith("Image uploaded successfully!");
+        expect(notify).toHaveBeenCalledWith("Image uploaded successfully!");
       });
     });
 
@@ -245,7 +241,7 @@ describe("ImageUploader", () => {
       fireEvent.change(input, { target: { files: [file] } });
 
       await waitFor(() => {
-        expect(toast.error).toHaveBeenCalledWith("Upload failed");
+        expect(notify).toHaveBeenCalledWith("Upload failed", "error");
       });
     });
 
@@ -262,7 +258,7 @@ describe("ImageUploader", () => {
       fireEvent.change(input, { target: { files: [file] } });
 
       await waitFor(() => {
-        expect(toast.error).toHaveBeenCalledWith("Failed to upload image");
+        expect(notify).toHaveBeenCalledWith("Failed to upload image", "error");
       });
     });
   });
@@ -277,7 +273,7 @@ describe("ImageUploader", () => {
 
       fireEvent.change(input, { target: { files: [file] } });
 
-      expect(toast.error).toHaveBeenCalledWith("File size must be less than 10MB");
+      expect(notify).toHaveBeenCalledWith("File size must be less than 10MB", "error");
       expect(global.fetch).not.toHaveBeenCalled();
     });
 
@@ -289,7 +285,7 @@ describe("ImageUploader", () => {
 
       fireEvent.change(input, { target: { files: [file] } });
 
-      expect(toast.error).toHaveBeenCalledWith("Only JPEG, PNG, GIF, and WebP images are allowed");
+      expect(notify).toHaveBeenCalledWith("Only JPEG, PNG, GIF, and WebP images are allowed", "error");
       expect(global.fetch).not.toHaveBeenCalled();
     });
 
@@ -380,7 +376,7 @@ describe("ImageUploader", () => {
 
       fireEvent.change(input, { target: { files: [file] } });
 
-      expect(toast.error).toHaveBeenCalledWith("Maximum 10 images allowed");
+      expect(notify).toHaveBeenCalledWith("Maximum 10 images allowed", "error");
       expect(global.fetch).not.toHaveBeenCalled();
     });
 

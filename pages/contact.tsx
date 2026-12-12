@@ -12,6 +12,7 @@
 
 import { ReactNode, useEffect, useState, useRef } from "react";
 import { gsap } from "@/lib/animations/gsap";
+import { pageLeadClass, pageTitleClass } from "@/components/chrome";
 import SEO from "@/components/SEO";
 import { trackExternalLink } from "@/lib/analytics";
 import { getPrefersReducedMotion } from "@/lib/hooks";
@@ -248,12 +249,12 @@ export default function ContactPage() {
         <div className="container mx-auto max-w-4xl">
           {/* Header */}
           <div ref={headerRef} className="text-center mb-16">
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-6 font-[family-name:var(--font-oswald)] leading-tight">
+            <h1 className={`${pageTitleClass} mb-6`}>
               <span className="block">Let&apos;s Build Something</span>
               <span className="block">{mounted && <WordCarousel words={heroWords} />}</span>
             </h1>
             <p
-              className="text-lg text-[var(--color-text-secondary)] mx-auto"
+              className={`${pageLeadClass} mx-auto text-center`}
               style={{ maxWidth: "80%" }}
             >
               {contactData?.heroSubtitle ||
