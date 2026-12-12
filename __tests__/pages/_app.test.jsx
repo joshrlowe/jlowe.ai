@@ -96,7 +96,17 @@ describe("App", () => {
     mockSessionStorage.getItem.mockReturnValue(null);
   });
 
+  it("should render the arrival portfolio without the old site chrome", () => {
+    render(<App Component={MockComponent} pageProps={{}} />);
+
+    expect(screen.getByTestId("page-content")).toBeInTheDocument();
+    expect(screen.getByTestId("analytics")).toBeInTheDocument();
+    expect(screen.queryByTestId("header")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("footer")).not.toBeInTheDocument();
+  });
+
   it("should render the default layout for non-admin pages", () => {
+    mockRouter.pathname = "/articles";
     render(<App Component={MockComponent} pageProps={{}} />);
 
     expect(screen.getByTestId("error-boundary")).toBeInTheDocument();
@@ -128,7 +138,7 @@ describe("App", () => {
   });
 
   it("should skip intro animation when not on home page", () => {
-    mockRouter.pathname = "/about";
+    mockRouter.pathname = "/articles";
     render(<App Component={MockComponent} pageProps={{}} />);
 
     // Header should be visible immediately (opacity 1)
@@ -136,33 +146,13 @@ describe("App", () => {
     expect(header).toHaveStyle({ opacity: 1 });
   });
 
-  it("should skip intro animation if session storage indicates it has played", () => {
-    mockSessionStorage.getItem.mockReturnValue("true");
-    mockRouter.pathname = "/";
-
-    render(<App Component={MockComponent} pageProps={{}} />);
-
-    const header = screen.getByTestId("header");
-    expect(header).toHaveStyle({ opacity: 1 });
-  });
-
-  it("should listen for intro animation complete event", async () => {
-    mockRouter.pathname = "/";
-    mockSessionStorage.getItem.mockReturnValue(null);
-
-    render(<App Component={MockComponent} pageProps={{}} />);
-
-    // Initially header should be hidden (intro not complete)
-    const header = screen.getByTestId("header");
-    expect(header).toHaveStyle({ opacity: 0 });
-
-    // Dispatch intro complete event
-    await act(async () => {
-      window.dispatchEvent(new Event("introAnimationComplete"));
-    });
-
-    // Header should now be visible
-    expect(header).toHaveStyle({ opacity: 1 });
+  it("should leave the old header off every portfolio route", () => {
+    for (const pathname of ["/", "/about", "/projects", "/projects/ace-service-group"]) {
+      mockRouter.pathname = pathname;
+      const { unmount } = render(<App Component={MockComponent} pageProps={{}} />);
+      expect(screen.queryByTestId("header")).not.toBeInTheDocument();
+      unmount();
+    }
   });
 
   it("should prefetch links on mouseenter", async () => {
@@ -190,6 +180,7 @@ describe("App", () => {
   });
 
   it("should render skip to content link", () => {
+    mockRouter.pathname = "/articles";
     render(<App Component={MockComponent} pageProps={{}} />);
 
     expect(screen.getByText("Skip to main content")).toBeInTheDocument();

@@ -3,7 +3,7 @@ import { useRouter } from "next/router";
 import type { PropsWithChildren } from "react";
 
 type ProjectsLinkProps = PropsWithChildren<{
-  href: "/design/projects" | "/design#projects";
+  href: "/projects" | "/#projects";
   className: string;
 }>;
 

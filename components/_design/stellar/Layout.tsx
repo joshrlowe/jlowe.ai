@@ -7,7 +7,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { palettes, defaultPalette, type Palette } from "./palettes";
+import { palettes, defaultPalette } from "./palettes";
 import { Universe } from "./Universe";
 import type { Stage } from "./player";
 import styles from "./Portfolio.module.css";
@@ -74,7 +74,7 @@ function Navigation({ stage }: { stage: Stage }) {
     <header className={styles.header} data-top={stage === "home" && atTop}>
       <HomeLink
         className={styles.brand}
-        href={stage === "home" ? "#home" : "/design#home"}
+        href={stage === "home" ? "#home" : "/#home"}
         aria-label="Josh Lowe, home"
       >
         <svg width="51" height="34" viewBox="0 0 54 36" fill="none" aria-hidden="true">
@@ -98,7 +98,7 @@ function Navigation({ stage }: { stage: Stage }) {
           return (
             <Link
               key={id}
-              href={id === "contact" ? "/design#contact" : "/design/" + id}
+              href={id === "contact" ? "/#contact" : "/" + id}
               aria-current={
                 stage === "home" && active === id
                   ? "location"
@@ -122,75 +122,6 @@ export const FeaturedProject = createContext<{
 }>({ slug: null, select: () => {} });
 
 export const ContactOpen = createContext<(open: boolean) => void>(() => {});
-
-// Only the local comparison links expose these controls. Switching colors
-// preserves the same camera, star positions and animation clock.
-const choices = Object.keys(palettes) as Palette[];
-
-function PalettePreview({
-  palette,
-  onChange,
-  onClose,
-}: {
-  palette: Palette;
-  onChange: (key: Palette) => void;
-  onClose: () => void;
-}) {
-  useEffect(() => {
-    function keydown(event: KeyboardEvent) {
-      if (
-        event.metaKey ||
-        event.altKey ||
-        event.ctrlKey ||
-        event.repeat ||
-        (event.target instanceof HTMLElement &&
-          event.target.closest("input,textarea,select,dialog,[contenteditable]"))
-      )
-        return;
-      const key = choices[Number(event.key) - 1];
-      if (key) onChange(key);
-    }
-    window.addEventListener("keydown", keydown);
-    return () => window.removeEventListener("keydown", keydown);
-  }, [onChange]);
-  return (
-    <div className={styles.picker} role="group" aria-label="Preview a color palette">
-      {choices.map((key, i) => {
-        const { name, accent, cool } = palettes[key];
-        return (
-          <button
-            key={key}
-            type="button"
-            title={name + " (" + (i + 1) + ")"}
-            aria-label={name}
-            aria-pressed={palette === key}
-            onClick={() => onChange(key)}
-          >
-            <span style={{ background: "linear-gradient(145deg," + accent + "," + cool + ")" }} />
-          </button>
-        );
-      })}
-      <output>{palettes[palette].name}</output>
-      <button
-        type="button"
-        title="Hide palette controls"
-        aria-label="Hide palette controls"
-        onClick={onClose}
-      >
-        <svg
-          aria-hidden="true"
-          width="14"
-          height="14"
-          viewBox="0 0 14 14"
-          fill="none"
-          stroke="currentColor"
-        >
-          <path d="M2 2l10 10M12 2L2 12" />
-        </svg>
-      </button>
-    </div>
-  );
-}
 
 // Retain the same canvas, orbital clock and pause state across portfolio routes.
 export function PortfolioLayout({ children }: PropsWithChildren) {
@@ -220,30 +151,16 @@ export function PortfolioLayout({ children }: PropsWithChildren) {
     };
   }, [events]);
   const stage: Stage =
-    pathname === "/design"
+    pathname === "/"
       ? "home"
-      : pathname === "/design/about"
+      : pathname === "/about"
         ? "about"
-        : pathname === "/design/projects"
+        : pathname === "/projects"
           ? "projects"
           : "detail";
   const [featured, setFeatured] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
-  const [palette, setPalette] = useState<Palette>(defaultPalette);
-  const [comparing, setComparing] = useState(false);
-  useEffect(() => {
-    if (process.env.NODE_ENV !== "development") return;
-    const choice = new URLSearchParams(location.search).get("palette");
-    if (choice === null) return;
-    setPalette(choices.find((key) => key === choice) ?? defaultPalette);
-    setComparing(true);
-  }, []);
-  function selectPalette(key: Palette) {
-    setPalette(key);
-    const url = new URL(location.href);
-    url.searchParams.set("palette", key);
-    history.replaceState(history.state, "", url);
-  }
+  const palette = defaultPalette;
   const colors = palettes[palette];
   return (
     <div
@@ -254,13 +171,6 @@ export function PortfolioLayout({ children }: PropsWithChildren) {
     >
       <Universe reading={reading} stage={stage} palette={palette} />
       <Navigation stage={stage} />
-      {process.env.NODE_ENV === "development" && comparing && (
-        <PalettePreview
-          palette={palette}
-          onChange={selectPalette}
-          onClose={() => setComparing(false)}
-        />
-      )}
       <FeaturedProject.Provider value={{ slug: featured, select: setFeatured }}>
         <ContactOpen.Provider value={setReading}>{children}</ContactOpen.Provider>
       </FeaturedProject.Provider>

@@ -39,39 +39,10 @@ export default function App({
   // Combine font variables for className
   const fontVariables = `${plusJakartaSans.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} ${oldStandardTT.variable} ${bebasNeue.variable} ${manrope.variable}`;
 
-  // Keep the production offline cache out of the live development preview.
   useEffect(() => {
-    if (!("serviceWorker" in navigator)) return;
-
-    if (process.env.NODE_ENV === "production") {
+    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
-      return;
     }
-
-    const clearDevelopmentCache = async () => {
-      const workerUrl = new URL("/sw.js", window.location.origin).href;
-      const registrations = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(
-        registrations
-          .filter((registration) =>
-            [registration.active, registration.waiting, registration.installing].some(
-              (worker) => worker?.scriptURL === workerUrl
-            )
-          )
-          .map((registration) => registration.unregister())
-      );
-
-      if ("caches" in window) {
-        const cacheNames = await caches.keys();
-        await Promise.all(
-          cacheNames
-            .filter((name) => name.startsWith("jlowe-ai-"))
-            .map((name) => caches.delete(name))
-        );
-      }
-    };
-
-    clearDevelopmentCache().catch(() => {});
   }, []);
 
   // Listen for the intro animation to complete.
@@ -126,26 +97,35 @@ export default function App({
 
   // Check if admin page
   const isAdminPage = router.pathname?.startsWith("/admin") ?? false;
+  const isPortfolioPage =
+    router.pathname === "/" ||
+    router.pathname === "/about" ||
+    router.pathname === "/projects" ||
+    router.pathname.startsWith("/projects/");
 
-  // /design/* is sandboxed comp space — render bare, no header/footer/chat.
-  const isDesignPage = router.pathname?.startsWith("/design") ?? false;
-
-  if (isDesignPage) {
+  if (isPortfolioPage) {
     const Layout = (Component as { Layout?: ComponentType<PropsWithChildren> }).Layout ?? Fragment;
     return (
-      <SessionProvider session={session}>
-        <Head>
-          <title>Design preview — jlowe.ai</title>
-          <meta name="robots" content="noindex,nofollow" />
-        </Head>
-        <div
-          className={`${fontVariables} min-h-screen w-full bg-[var(--color-bg-dark)] text-[var(--color-text-primary)]`}
-        >
-          <Layout>
-            <Component {...pageProps} />
-          </Layout>
-        </div>
-      </SessionProvider>
+      <ErrorBoundary>
+        <SessionProvider session={session}>
+          <Head>
+            <link rel="manifest" href="/manifest.json" />
+            <meta name="theme-color" content="#bb1313" />
+            <meta name="mobile-web-app-capable" content="yes" />
+            <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+          </Head>
+          <JsonLd data={websiteSchema} id="website" />
+          <JsonLd data={personSchema} id="person" />
+          <div
+            className={`${fontVariables} min-h-screen w-full bg-[var(--color-bg-dark)] text-[var(--color-text-primary)]`}
+          >
+            <Layout>
+              <Component {...pageProps} />
+            </Layout>
+          </div>
+          <Analytics />
+        </SessionProvider>
+      </ErrorBoundary>
     );
   }
 

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("the homepage intro runs once and can be replayed or skipped", async ({ page }) => {
-  await page.goto("/design", { waitUntil: "domcontentloaded" });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   const hasWebGL = await page.evaluate(
     () => !!document.createElement("canvas").getContext("webgl2")
   );
@@ -26,7 +26,7 @@ test("the homepage intro runs once and can be replayed or skipped", async ({ pag
 });
 
 test("direct section links bypass the opening", async ({ page }) => {
-  await page.goto("/design#about");
+  await page.goto("/#about");
   await expect(page.getByRole("button", { name: "Skip intro" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "About me" })).toBeInViewport();
   await expect(page.getByRole("link", { name: "About", exact: true })).toHaveAttribute(
@@ -37,7 +37,7 @@ test("direct section links bypass the opening", async ({ page }) => {
 
 test("reduced motion reveals the content with animation stopped", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/design");
+  await page.goto("/");
   await expect(page.locator("canvas")).toHaveAttribute("data-entry", "complete");
   await expect(page.getByRole("button", { name: "Pause animation" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Josh Lowe" })).toBeVisible();
@@ -51,30 +51,30 @@ test("the main navigation opens the full biography and unfiltered project list",
   await page.emulateMedia({ reducedMotion: "reduce" });
   const nav = page.getByRole("navigation", { name: "Main" });
   const home = page.getByRole("link", { name: "Josh Lowe, home" });
-  await page.goto("/design");
+  await page.goto("/");
   await nav.getByRole("link", { name: "About" }).click();
-  await expect(page).toHaveURL(/\/design\/about$/);
+  await expect(page).toHaveURL(/\/about$/);
   await expect(page.getByRole("link", { name: "Introduction" })).toBeVisible();
   await home.click();
-  await expect(page).toHaveURL(/\/design#home$/);
+  await expect(page).toHaveURL(/#home$/);
   const projects = nav.getByRole("link", { name: "Projects" });
   await projects.click();
-  await expect(page).toHaveURL(/\/design\/projects$/);
+  await expect(page).toHaveURL(/\/projects$/);
   await expect(page.getByRole("heading", { level: 1, name: "All projects" })).toBeVisible();
-  const cards = page.locator('main a[href^="/design/projects/"]');
+  const cards = page.locator('main a[href^="/projects/"]');
   const total = await cards.count();
   expect(total).toBeGreaterThan(3);
   await page.getByRole("button", { name: "Machine learning", exact: true }).click();
   await expect(cards).not.toHaveCount(total);
   await projects.click();
   await expect(cards).toHaveCount(total);
-  await expect(page).toHaveURL(/\/design\/projects$/);
+  await expect(page).toHaveURL(/\/projects$/);
 });
 
 test("the carousel wraps and retains its selection across the project archive", async ({
   page,
 }) => {
-  await page.goto("/design#projects");
+  await page.goto("/#projects");
   const section = page.locator("#projects");
   const card = section.getByRole("link", { name: /View project/ });
   const first = "Code Repair Benchmark";
@@ -91,7 +91,7 @@ test("the carousel wraps and retains its selection across the project archive", 
   await page.keyboard.press("ArrowLeft");
   await expect(card).toContainText(first);
   await section.getByRole("button", { name: "Show Ace Service Group" }).click();
-  await expect(card).toHaveAttribute("href", "/design/projects/ace-service-group");
+  await expect(card).toHaveAttribute("href", "/projects/ace-service-group");
   const before = await section.evaluate((el) => el.getBoundingClientRect().height);
   await section.getByRole("link", { name: "Explore all projects" }).click();
   await expect(page.getByRole("heading", { name: "All projects" })).toBeInViewport();

@@ -89,7 +89,7 @@ export function SelectedProjects({ projects }: { projects: Preview[] }) {
                 ref={(link) => {
                   links.current[index] = link;
                 }}
-                href={"/design/projects/" + project.slug}
+                href={"/projects/" + project.slug}
                 tabIndex={index === current ? 0 : -1}
                 aria-label={"View project, " + project.title}
               >
@@ -123,7 +123,7 @@ export function SelectedProjects({ projects }: { projects: Preview[] }) {
               ))}
             </div>
           )}
-          <ProjectsLink className={portfolio.more} href="/design/projects">
+          <ProjectsLink className={portfolio.more} href="/projects">
             Explore all projects <Arrow direction="right" />
           </ProjectsLink>
         </div>
