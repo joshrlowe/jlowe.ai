@@ -620,6 +620,28 @@ body {
   animation: word-carousel-in 500ms ease-out;
 }
 
+/* The portfolio keeps the same starfield as the project preview changes size. */
+html[data-project-transition] {
+  scroll-behavior: auto;
+}
+html[data-project-transition]::view-transition-group(*) {
+  animation-duration: 460ms;
+  animation-timing-function: cubic-bezier(0.22, 0.68, 0.25, 1);
+}
+html[data-project-transition]::view-transition-old(project-selection),
+html[data-project-transition]::view-transition-old(project-archive) {
+  animation-duration: 150ms;
+}
+html[data-project-transition]::view-transition-new(project-selection),
+html[data-project-transition]::view-transition-new(project-archive) {
+  animation-delay: 130ms;
+  animation-duration: 310ms;
+  animation-fill-mode: both;
+}
+html[data-project-transition]::view-transition-group(featured-project) {
+  z-index: 1;
+}
+
 /* ===== REDUCED MOTION ===== */
 @media (prefers-reduced-motion: reduce) {
   *,

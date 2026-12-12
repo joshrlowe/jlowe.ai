@@ -2,11 +2,13 @@
 
 Run `npm run dev:preview` and visit [the homepage](http://localhost:3003/design). The preview uses the Pages Router and keeps a single WebGL canvas mounted across the homepage, About, the project archive and project pages.
 
-The first visit to the top of the homepage in a tab opens with a three-second flight. Use Skip intro, Escape or scroll to go directly to the content. The circular arrow in the header replays the opening. Direct section links and reduced motion bypass the intro. With reduced motion, the scene stays still until the visitor presses Play. Background tabs stop drawing.
+The first visit to the top of the homepage in a tab opens with a three-second approach to the lens through a band of dust. Only the nearer stars leave short trails. Use Skip intro, Escape or scroll to go directly to the content. The circular arrow in the header replays the opening. Direct section links and reduced motion bypass the intro. With reduced motion, the scene stays still until the visitor presses Play. Background tabs stop drawing.
 
 For a [local color comparison](http://localhost:3003/design?palette=aurora), use the swatches or press 1 through 4 to switch between Aurora, Violet, Ember and Silver. Pause the animation to compare the same frame. The comparison controls appear only in development with the `palette` query parameter.
 
-The project archive reads non-draft projects from Prisma. The homepage features three handpicked slugs. The entries in `work.ts` supply short project narratives. The query in `lib/stellarProjects.ts` supplies technologies, dates, links and images.
+The header links to [About](http://localhost:3003/design/about) and [all projects](http://localhost:3003/design/projects). Explore work jumps to the [homepage carousel](http://localhost:3003/design#projects). Use the arrows, progress marks, left and right keys or a horizontal swipe to change projects. The selection stays in the layout while navigating. On browsers with View Transitions, Explore all projects carries the selected artwork into the matching card. Reduced motion skips the transition.
+
+The archive and carousel use the same non-draft projects from Prisma. The `featuredProjects` function in `work.ts` specifies the homepage selection and display order. The query in `lib/stellarProjects.ts` supplies technologies, dates, links and images.
 
 ## Contact
 

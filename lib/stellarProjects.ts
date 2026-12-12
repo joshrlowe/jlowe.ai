@@ -58,3 +58,15 @@ export async function publishedProjects(slug?: string) {
 }
 export type Project = Awaited<ReturnType<typeof publishedProjects>>[number];
 export type Preview = Omit<Project, "notes" | "repo" | "demo" | "status">;
+
+export function projectPreview({
+  slug,
+  title,
+  summary,
+  year,
+  category,
+  tools,
+  image,
+}: Project): Preview {
+  return { slug, title, summary, year, category, tools, image };
+}

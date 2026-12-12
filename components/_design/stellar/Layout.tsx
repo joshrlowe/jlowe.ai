@@ -89,7 +89,7 @@ function Navigation({ stage }: { stage: Stage }) {
       <nav aria-label="Main">
         {sections.map((name) => {
           const id = name.toLowerCase();
-          if (stage === "home")
+          if (stage === "home" && id === "contact")
             return (
               <a key={id} href={"#" + id} aria-current={active === id ? "location" : undefined}>
                 {name}
@@ -100,7 +100,11 @@ function Navigation({ stage }: { stage: Stage }) {
               key={id}
               href={id === "contact" ? "/design#contact" : "/design/" + id}
               aria-current={
-                stage === id || (stage === "detail" && id === "projects") ? "page" : undefined
+                stage === "home" && active === id
+                  ? "location"
+                  : stage === id || (stage === "detail" && id === "projects")
+                    ? "page"
+                    : undefined
               }
             >
               {name}
@@ -111,6 +115,11 @@ function Navigation({ stage }: { stage: Stage }) {
     </header>
   );
 }
+
+export const FeaturedProject = createContext<{
+  slug: string | null;
+  select: (slug: string) => void;
+}>({ slug: null, select: () => {} });
 
 export const ContactOpen = createContext<(open: boolean) => void>(() => {});
 
@@ -218,6 +227,7 @@ export function PortfolioLayout({ children }: PropsWithChildren) {
         : pathname === "/design/projects"
           ? "projects"
           : "detail";
+  const [featured, setFeatured] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
   const [palette, setPalette] = useState<Palette>(defaultPalette);
   const [comparing, setComparing] = useState(false);
@@ -251,7 +261,9 @@ export function PortfolioLayout({ children }: PropsWithChildren) {
           onClose={() => setComparing(false)}
         />
       )}
-      <ContactOpen.Provider value={setReading}>{children}</ContactOpen.Provider>
+      <FeaturedProject.Provider value={{ slug: featured, select: setFeatured }}>
+        <ContactOpen.Provider value={setReading}>{children}</ContactOpen.Provider>
+      </FeaturedProject.Provider>
     </div>
   );
 }

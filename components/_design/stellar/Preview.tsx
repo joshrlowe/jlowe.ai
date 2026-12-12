@@ -156,14 +156,19 @@ function Illustration({ slug }: { slug: string }) {
   }
 }
 
-export function ProjectPreview({ project }: { project: Preview }) {
+export function ProjectPreview({ project, featured }: { project: Preview; featured?: boolean }) {
   const [failed, setFailed] = useState(false);
   const screenshot =
     project.image &&
     new URL(project.image).hostname.endsWith(".public.blob.vercel-storage.com") &&
     project.slug !== "cross-model-apr-benchmark";
   return (
-    <div className={styles.art} data-slug={project.slug} aria-hidden="true">
+    <div
+      className={styles.art}
+      data-featured={featured}
+      data-slug={project.slug}
+      aria-hidden="true"
+    >
       {screenshot && !failed ? (
         <Image
           alt=""

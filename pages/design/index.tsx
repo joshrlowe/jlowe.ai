@@ -1,3 +1,6 @@
+import { featuredProjects } from "@/components/_design/stellar/work";
+import { SelectedProjects } from "@/components/_design/stellar/SelectedProjects";
+import { publishedProjects, projectPreview, type Preview } from "@/lib/stellarProjects";
 import { getEmailConfig } from "@/lib/config";
 import { useEffect, useState } from "react";
 import Head from "next/head";
@@ -6,29 +9,9 @@ import { Arrow, Profiles, PortfolioLayout } from "@/components/_design/stellar/L
 import { Contact } from "@/components/_design/stellar/Contact";
 import styles from "@/components/_design/stellar/Portfolio.module.css";
 
-const selected = [
-  {
-    slug: "cross-model-apr-benchmark",
-    title: "Code Repair Benchmark",
-    year: 2026,
-    note: "Can seven language models fix each other’s bugs as well as their own?",
-  },
-  {
-    slug: "ace-service-group",
-    title: "Ace Service Group",
-    year: 2025,
-    note: "A contractor’s website with a dashboard for publishing jobs and tracking quote requests.",
-  },
-  {
-    slug: "nutrillava",
-    title: "NutriLLaVA",
-    year: 2025,
-    note: "A recipe planner tested on 40 fridge photos. A model upgrade raised success from 32.5% to 77.5%.",
-  },
-];
-
-export function getStaticProps() {
-  return { props: { direct: !!getEmailConfig() } };
+export async function getStaticProps() {
+  const selected = featuredProjects(await publishedProjects()).map(projectPreview);
+  return { props: { direct: !!getEmailConfig(), selected }, revalidate: 60 };
 }
 
 function OrlandoClock() {
@@ -53,7 +36,7 @@ function OrlandoClock() {
   );
 }
 
-export default function Portfolio({ direct }: { direct: boolean }) {
+export default function Portfolio({ direct, selected }: { direct: boolean; selected: Preview[] }) {
   return (
     <>
       <Head>
@@ -108,26 +91,7 @@ export default function Portfolio({ direct }: { direct: boolean }) {
             </div>
           </div>
         </section>
-        <section id="projects" aria-labelledby="projects-title">
-          <div className={styles.list}>
-            <h2 id="projects-title">Selected projects</h2>
-            <ul>
-              {selected.map((project) => (
-                <li key={project.slug}>
-                  <Link href={"/design/projects/" + project.slug}>
-                    <span className={styles.year}>{project.year}</span>
-                    <span className={styles.name}>{project.title}</span>
-                    <span className={styles.category}>{project.note}</span>
-                    <Arrow />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <Link className={styles.more} href="/design/projects">
-              Explore all projects <Arrow direction="right" />
-            </Link>
-          </div>
-        </section>
+        <SelectedProjects projects={selected} />
         <Contact direct={direct} />
       </main>
     </>

@@ -1,31 +1,26 @@
+import { useContext } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { publishedProjects, type Preview } from "@/lib/stellarProjects";
-import { Arrow, PortfolioLayout } from "@/components/_design/stellar/Layout";
+import { projectPreview, publishedProjects, type Preview } from "@/lib/stellarProjects";
+import { featuredProjects } from "@/components/_design/stellar/work";
+import { ProjectsLink } from "@/components/_design/stellar/ProjectsLink";
+import { Arrow, FeaturedProject, PortfolioLayout } from "@/components/_design/stellar/Layout";
 import { ProjectPreview } from "@/components/_design/stellar/Preview";
 import styles from "@/components/_design/stellar/Interior.module.css";
 
 export async function getStaticProps() {
   const records = await publishedProjects();
   return {
-    props: {
-      projects: records.map(({ slug, title, summary, year, category, tools, image }) => ({
-        slug,
-        title,
-        summary,
-        year,
-        category,
-        tools,
-        image,
-      })),
-    },
+    props: { projects: records.map(projectPreview) },
     revalidate: 60,
   };
 }
 
 export default function Projects({ projects }: { projects: Preview[] }) {
   const router = useRouter();
+  const { slug } = useContext(FeaturedProject);
+  const featured = slug ?? featuredProjects(projects)[0]?.slug;
   const categories = [...new Set(projects.map((x) => x.category))];
   const tools = [...new Set(projects.flatMap((x) => x.tools))].sort((a, b) => a.localeCompare(b));
   const category = categories.find((x) => x === router.query.category) ?? "";
@@ -45,9 +40,9 @@ export default function Projects({ projects }: { projects: Preview[] }) {
       <Head>
         <title>All projects — Josh Lowe</title>
       </Head>
-      <Link href="/design#projects" className={styles.back}>
+      <ProjectsLink href="/design#projects" className={styles.back}>
         <Arrow direction="right" /> Selected projects
-      </Link>
+      </ProjectsLink>
       <h1>All projects</h1>
       <div className={styles.filters}>
         <div role="group" aria-label="Category">
@@ -93,7 +88,7 @@ export default function Projects({ projects }: { projects: Preview[] }) {
             className={styles.project}
             href={"/design/projects/" + project.slug}
           >
-            <ProjectPreview project={project} />
+            <ProjectPreview project={project} featured={project.slug === featured} />
             <small>
               {project.year} · {project.category}
             </small>

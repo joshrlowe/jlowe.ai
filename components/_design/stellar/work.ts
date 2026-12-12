@@ -1,3 +1,11 @@
+// Display order on the homepage is independent of publication date.
+export function featuredProjects<T extends { slug: string }>(projects: T[]) {
+  return ["cross-model-apr-benchmark", "ace-service-group", "nutrillava"].flatMap((slug) => {
+    const record = projects.find((project) => project.slug === slug);
+    return record ? [record] : [];
+  });
+}
+
 // Short editorial introductions accompany the published CMS records.
 export const work = [
   {

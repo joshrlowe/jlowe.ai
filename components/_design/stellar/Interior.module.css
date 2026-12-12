@@ -4,6 +4,13 @@
   min-height: 100dvh;
   animation: arrive 0.46s ease-out;
 }
+:global(html[data-project-transition]) .interior {
+  view-transition-name: project-archive;
+  animation: none;
+}
+:global(html[data-project-transition]) .art[data-featured="true"] {
+  view-transition-name: featured-project;
+}
 @keyframes arrive {
   from {
     opacity: 0;
