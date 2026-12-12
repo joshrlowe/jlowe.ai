@@ -1,3 +1,4 @@
+import { defaultPalette, type Palette } from "./palettes";
 import { createGraphics } from "./graphics";
 
 export type Stage = "home" | "about" | "projects" | "detail";
@@ -6,6 +7,7 @@ export interface Player {
   replay: () => void;
   skip: () => void;
   focus: (stage: Stage) => void;
+  setPalette: (key: Palette) => void;
   pause: (value: boolean) => void;
   dispose: () => void;
 }
@@ -21,6 +23,7 @@ export function createPlayer(
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false });
   if (!gl) return null;
   let graphics = createGraphics(gl);
+  let palette = defaultPalette;
   let stage = initial;
   let sections: HTMLElement[] = [];
   let phase = (Date.now() / 1000) % 172800;
@@ -51,7 +54,8 @@ export function createPlayer(
     x = 0,
     y = 0;
   let movingUntil = 0;
-  let budget = 1450000;
+  let budget = 1850000;
+  let pixels = 0;
   let slowFrames = 0;
 
   function schedule() {
@@ -68,17 +72,19 @@ export function createPlayer(
     const screen = canvas.getBoundingClientRect();
     if (!screen.width || !screen.height) return;
     stacked = getComputedStyle(canvas).getPropertyValue("--stacked").trim() === "1";
-    const scale = Math.min(
-      devicePixelRatio,
-      1.75,
-      Math.sqrt(budget / (screen.width * screen.height))
-    );
+    const area = screen.width * screen.height;
+    // Full Retina backing store on a 16-inch MacBook Pro, with a 4K cap.
+    const density = Math.min(devicePixelRatio, Math.sqrt(8400000 / area));
+    const displayWidth = Math.round(screen.width * density);
+    const displayHeight = Math.round(screen.height * density);
+    if (canvas.width !== displayWidth || canvas.height !== displayHeight) {
+      canvas.width = displayWidth;
+      canvas.height = displayHeight;
+    }
+    const scale = Math.min(density, Math.sqrt(budget / area));
     const width = Math.round(screen.width * scale);
     const height = Math.round(screen.height * scale);
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
-    }
+    pixels = width * height;
     stops = sections.map((el) => el.getBoundingClientRect().top + window.scrollY);
     graphics.resize(width, height, (stops[1] || screen.height) / screen.height);
     invalidate();
@@ -132,7 +138,6 @@ export function createPlayer(
       // Drop resolution only if throughput stays below the requested cadence.
       if (dt > Math.max(0.035, interval * 0.0015)) slowFrames++;
       else slowFrames = Math.max(0, slowFrames - 1);
-      const pixels = canvas.width * canvas.height;
       if (slowFrames >= 8 && pixels > 620000) {
         budget = Math.max(560000, pixels * 0.68);
         slowFrames = 0;
@@ -184,6 +189,7 @@ export function createPlayer(
   function restored() {
     if (!gl) return;
     graphics = createGraphics(gl);
+    graphics.setPalette(palette);
     resize();
   }
   const observer = new ResizeObserver(resize);
@@ -203,6 +209,12 @@ export function createPlayer(
   observePage();
   return {
     skip,
+    setPalette(key) {
+      if (palette === key) return;
+      palette = key;
+      graphics.setPalette(key);
+      invalidate();
+    },
     replay() {
       if (stage !== "home" || !shown) return;
       if (location.hash) history.replaceState(history.state, "", "#home");

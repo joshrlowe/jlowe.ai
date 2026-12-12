@@ -101,13 +101,13 @@
   gap: 24px;
   padding: 13px 23px;
   border-radius: 3px;
-  border: 1px solid #ffbf9080;
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
   margin: 32px 0 64px;
   font-size: 15px;
   color: var(--accent);
 }
 .bio .resume:hover {
-  background-color: #ffbf9014;
+  background-color: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 .filters,
 .filters div,
@@ -223,7 +223,7 @@
   object-position: top;
 }
 .project:hover .art {
-  border-color: #ffbf9085;
+  border-color: color-mix(in srgb, var(--accent) 52%, transparent);
 }
 .detail {
   max-width: 930px;

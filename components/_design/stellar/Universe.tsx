@@ -1,10 +1,19 @@
 import { useEffect, useRef, useState } from "react";
+import type { Palette } from "./palettes";
 import type { Entry, Player, Stage } from "./player";
 import styles from "./Portfolio.module.css";
 
 const introKey = "jlowe.arrival.played";
 
-export function Universe({ reading, stage }: { reading: boolean; stage: Stage }) {
+export function Universe({
+  reading,
+  stage,
+  palette,
+}: {
+  reading: boolean;
+  stage: Stage;
+  palette: Palette;
+}) {
   const initial = useRef(stage);
   const canvas = useRef<HTMLCanvasElement>(null);
   const player = useRef<Player | null>(null);
@@ -71,6 +80,7 @@ export function Universe({ reading, stage }: { reading: boolean; stage: Stage })
   }, []);
 
   useEffect(() => player.current?.pause(paused || reading), [paused, reading, ready]);
+  useEffect(() => player.current?.setPalette(palette), [palette, ready]);
   useEffect(() => player.current?.focus(stage), [stage, ready]);
   useEffect(() => {
     if (entry !== "flight" && entry !== "reveal") return;

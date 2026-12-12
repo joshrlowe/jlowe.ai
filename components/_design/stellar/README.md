@@ -4,6 +4,8 @@ Run `npm run dev:preview` and visit [the homepage](http://localhost:3003/design)
 
 The first visit to the top of the homepage in a tab opens with a three-second flight. Use Skip intro, Escape or scroll to go directly to the content. The circular arrow in the header replays the opening. Direct section links and reduced motion bypass the intro. With reduced motion, the scene stays still until the visitor presses Play. Background tabs stop drawing.
 
+For a [local color comparison](http://localhost:3003/design?palette=aurora), use the swatches or press 1 through 4 to switch between Aurora, Violet, Ember and Silver. Pause the animation to compare the same frame. The comparison controls appear only in development with the `palette` query parameter.
+
 The project archive reads non-draft projects from Prisma. The homepage features three handpicked slugs. The entries in `work.ts` supply short project narratives. The query in `lib/stellarProjects.ts` supplies technologies, dates, links and images.
 
 ## Contact
@@ -12,6 +14,6 @@ The form uses the existing Resend integration. Set `RESEND_API_KEY`, `RESEND_FRO
 
 ## Imagery
 
-The sky, flight, accretion disk and eclipse are rendered locally. The sky texture stores distant stars in the color channels and procedural noise for the dust and eclipse in the alpha channel. Stars at different depths move at different speeds as the pointer moves. On touch screens the sky drifts without requiring a gesture.
+The sky, flight, accretion disk and eclipse are rendered locally. The sky texture stores the distant stars seen through the lens and the noise used for the dust and eclipse. The first pass writes the scene and a visibility mask into an adaptive render target. A second pass draws individual stars at display resolution, capped at 8.4 million pixels. The mask keeps the stars out of the lens shadow, the eclipse and the foreground horizon. Stars at different depths move at different speeds as the pointer moves. On touch screens the sky drifts without requiring a gesture.
 
 The WebP files are stills from the shaders for browsers without WebGL 2. The project gallery uses portfolio screenshots, illustrations and charts drawn from the project descriptions.

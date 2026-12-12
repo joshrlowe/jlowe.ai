@@ -1,4 +1,6 @@
-import { flightFragment, flightVertex } from "./flight";
+import { defaultPalette, palettes, type Palette } from "./palettes";
+import { starFragment, starVertex } from "./stars";
+import { cameraAt, arrivalDuration } from "./flight";
 import { columns, steps, traceRays } from "./rays";
 import { lens } from "./scene";
 import { noise, starField } from "./sky";
@@ -41,10 +43,17 @@ ${fragment}`
 }
 
 export function createGraphics(gl: WebGL2RenderingContext) {
-  const flight = program(gl, flightFragment, flightVertex);
-  const flightSize = gl.getUniformLocation(flight, "uResolution");
-  const flightTime = gl.getUniformLocation(flight, "uArrival");
   const disk = program(gl, lens);
+  const points = program(gl, starFragment, starVertex);
+  const frameSize = gl.getUniformLocation(points, "uFrame");
+  const pointPointer = gl.getUniformLocation(points, "uPointer");
+  const pointTime = gl.getUniformLocation(points, "uTime");
+  const pointTravel = gl.getUniformLocation(points, "uTravel");
+  const pointCamera = gl.getUniformLocation(points, "uCamera");
+  const pointPrior = gl.getUniformLocation(points, "uPrior");
+  const pointCount = gl.getUniformLocation(points, "uCount");
+  gl.useProgram(points);
+  gl.uniform1i(gl.getUniformLocation(points, "uScene"), 2);
   const sky = program(gl, starField);
   const stars = gl.createTexture();
   gl.activeTexture(gl.TEXTURE0);
@@ -58,6 +67,7 @@ export function createGraphics(gl: WebGL2RenderingContext) {
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   gl.deleteFramebuffer(frame);
   gl.deleteProgram(sky);
 
@@ -79,10 +89,40 @@ export function createGraphics(gl: WebGL2RenderingContext) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
-  gl.useProgram(disk);
+  // The lens and dust share an adaptive render target. The
+  // unused alpha channel carries visibility for the full-resolution stars.
+  const scene = gl.createTexture();
+  const surface = gl.createFramebuffer();
+  gl.activeTexture(gl.TEXTURE2);
+  gl.bindTexture(gl.TEXTURE_2D, scene);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, surface);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, scene, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  let heroHeight = 1;
+  let width = 0,
+    height = 0;
+
+  function setPalette(key: Palette) {
+    const palette = palettes[key];
+    for (const shader of [disk, points]) {
+      gl.useProgram(shader);
+      for (const name of ["cool", "hot", "rim", "mist", "dust"] as const) {
+        const uniform = gl.getUniformLocation(shader, "u" + name[0].toUpperCase() + name.slice(1));
+        if (!uniform) continue;
+        const rgb = Number.parseInt(palette[name].slice(1), 16);
+        gl.uniform3f(uniform, (rgb >> 16) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255);
+      }
+    }
+    gl.useProgram(disk);
+  }
+  setPalette(defaultPalette);
   const location = (name: string) => gl.getUniformLocation(disk, name);
   gl.uniform1i(location("uSky"), 0);
   gl.uniform1i(location("uRays"), 1);
+  const camera = location("uCamera");
   const hero = location("uHero");
   const arrival = location("uArrival");
   const clock = location("uClock");
@@ -93,9 +133,25 @@ export function createGraphics(gl: WebGL2RenderingContext) {
   const stacked = location("uStacked");
   const resolution = location("uResolution");
   return {
-    resize(width: number, height: number, proportion: number) {
-      gl.viewport(0, 0, width, height);
-      gl.uniform2f(resolution, width, height);
+    setPalette,
+    resize(w: number, h: number, proportion: number) {
+      if (w !== width || h !== height) {
+        width = w;
+        height = h;
+        gl.texImage2D(
+          gl.TEXTURE_2D,
+          0,
+          gl.RGBA8,
+          width,
+          height,
+          0,
+          gl.RGBA,
+          gl.UNSIGNED_BYTE,
+          null
+        );
+        gl.uniform2f(resolution, width, height);
+      }
+      heroHeight = proportion;
       gl.uniform1f(hero, proportion);
     },
     draw(
@@ -108,6 +164,11 @@ export function createGraphics(gl: WebGL2RenderingContext) {
       zoom: number,
       entry: number
     ) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, surface);
+      gl.viewport(0, 0, width, height);
+      const targetY = 1 - (mobile ? 0.269 : 0.262) * heroHeight;
+      const pose = cameraAt(entry, targetY);
+      gl.uniform4fv(camera, pose);
       gl.uniform1f(arrival, entry);
       gl.uniform1f(time, t);
       gl.uniform1f(clock, phase);
@@ -116,23 +177,31 @@ export function createGraphics(gl: WebGL2RenderingContext) {
       gl.uniform1f(travel, position);
       gl.uniform1i(stacked, Number(mobile));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      if (entry < 1.92) {
-        gl.useProgram(flight);
-        gl.uniform2f(flightSize, gl.drawingBufferWidth, gl.drawingBufferHeight);
-        gl.uniform1f(flightTime, entry);
-        gl.enable(gl.BLEND);
-        gl.blendFunc(gl.ONE, gl.ONE);
-        const count = Math.min(
-          mobile ? 4500 : 7000,
-          Math.round(Math.max(gl.drawingBufferWidth, gl.drawingBufferHeight) * 4.5)
-        );
-        gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, count);
-        gl.disable(gl.BLEND);
-        gl.useProgram(disk);
-      }
+      const w = gl.drawingBufferWidth,
+        h = gl.drawingBufferHeight;
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+      gl.blitFramebuffer(0, 0, width, height, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.LINEAR);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+      const count = mobile ? 11500 : 19200;
+      gl.viewport(0, 0, w, h);
+      gl.useProgram(points);
+      gl.uniform2f(frameSize, w, h);
+      gl.uniform4fv(pointCamera, pose);
+      gl.uniform4fv(pointPrior, cameraAt(entry - 0.018, targetY));
+      gl.uniform1i(pointCount, count);
+      gl.uniform1f(pointTime, t);
+      gl.uniform1f(pointTravel, position);
+      gl.uniform2f(pointPointer, x, y);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      gl.drawArrays(gl.POINTS, 0, count + (entry < arrivalDuration ? (mobile ? 2800 : 5200) : 0));
+      gl.disable(gl.BLEND);
+      gl.useProgram(disk);
     },
     dispose() {
-      gl.deleteProgram(flight);
+      gl.deleteProgram(points);
+      gl.deleteFramebuffer(surface);
+      gl.deleteTexture(scene);
       gl.deleteProgram(disk);
       gl.deleteTexture(stars);
       gl.deleteTexture(rays);

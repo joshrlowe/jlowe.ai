@@ -3,7 +3,7 @@ export const eclipse = /* glsl */ `
     return textureLod(uSky,p,0.).a;
   }
 
-  vec3 eclipse(vec2 uv,vec3 sky,float distanceToContact) {
+  vec3 eclipse(vec2 uv,vec3 sky,float distanceToContact,out float transmission) {
     float aspect=uResolution.x/uResolution.y;
     float size=min(.142,.226*aspect);
     vec2 pos=vec2((uv.x-.5)*aspect,uv.y+distanceToContact);
@@ -32,8 +32,9 @@ export const eclipse = /* glsl */ `
     // Grazing light over the curved foreground horizon.
     float x=pos.x/max(1.,aspect/1.46);
     float h=pos.y-.203+x*x*.22;
+    transmission=smoothstep(1.,1.16,r)*smoothstep(.0,.034,h);
     float sun=exp(-abs(pos.x-.043*sin(.14*uClock))*4.)*(.91+.09*sin(.5*uTime));
-    vec3 air=mix(vec3(.12,.32,.74),vec3(1.,.54,.28),sun);
+    vec3 air=mix(uCool*.86,vec3(1.,.54,.28),sun);
     if(h<0.) {
       vec2 ground=vec2(pos.x+.003*uClock,2.*sqrt(-h));
       float terrain=clouds(ground*1.6)+clouds(ground*6.2)*.43;
