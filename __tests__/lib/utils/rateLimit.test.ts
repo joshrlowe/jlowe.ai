@@ -1,6 +1,7 @@
 /**
- * Tests for lib/utils/rateLimit.ts — Upstash sliding-window limiter with
- * deliberate fail-open behavior when unconfigured or erroring.
+ * Tests for lib/utils/rateLimit.ts — Upstash sliding-window limiter.
+ * Local runs allow the request when unconfigured or erroring.
+ * Vercel production and preview reject the request instead.
  */
 
 import type { NextApiRequest, NextApiResponse } from "next";
@@ -41,6 +42,7 @@ const ORIGINAL_ENV = { ...process.env };
 describe("checkRateLimit", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    delete process.env.VERCEL_ENV;
     process.env.UPSTASH_REDIS_REST_URL = "https://fake.upstash.io";
     process.env.UPSTASH_REDIS_REST_TOKEN = "token";
   });
@@ -49,13 +51,29 @@ describe("checkRateLimit", () => {
     process.env = { ...ORIGINAL_ENV };
   });
 
-  it("fails open (allows) when Upstash env vars are absent", async () => {
+  it("fails open (allows) when Upstash env vars are absent outside Vercel", async () => {
     delete process.env.UPSTASH_REDIS_REST_URL;
     delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    delete process.env.VERCEL_ENV;
 
     await expect(checkRateLimit(makeReq(), makeRes(), CONFIG)).resolves.toBe(true);
     expect(RedisMock).not.toHaveBeenCalled();
   });
+
+  it.each(["production", "preview"])(
+    "sends 429 when Upstash is absent on Vercel %s",
+    async (vercelEnv) => {
+      process.env.VERCEL_ENV = vercelEnv;
+      delete process.env.UPSTASH_REDIS_REST_URL;
+      delete process.env.UPSTASH_REDIS_REST_TOKEN;
+      const res = makeRes();
+
+      await expect(checkRateLimit(makeReq(), res, CONFIG)).resolves.toBe(false);
+
+      expect(res.statusCode).toBe(429);
+      expect(RedisMock).not.toHaveBeenCalled();
+    }
+  );
 
   it("allows the request when under the limit", async () => {
     limitMock.mockResolvedValueOnce({ success: true });
@@ -93,14 +111,28 @@ describe("checkRateLimit", () => {
     expect(RatelimitMock).toHaveBeenCalledWith(expect.objectContaining({ prefix: "ratelimit" }));
   });
 
-  it("fails open when the limiter throws", async () => {
+  it("fails open when the limiter throws outside Vercel", async () => {
     const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    delete process.env.VERCEL_ENV;
     limitMock.mockRejectedValueOnce(new Error("redis down"));
     const res = makeRes();
 
     await expect(checkRateLimit(makeReq(), res, CONFIG)).resolves.toBe(true);
 
     expect(res.statusCode).toBe(200);
+    expect(warn).toHaveBeenCalledWith("[rateLimit] check failed:", "redis down");
+    warn.mockRestore();
+  });
+
+  it("sends 429 when the limiter throws on Vercel", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    process.env.VERCEL_ENV = "preview";
+    limitMock.mockRejectedValueOnce(new Error("redis down"));
+    const res = makeRes();
+
+    await expect(checkRateLimit(makeReq(), res, CONFIG)).resolves.toBe(false);
+
+    expect(res.statusCode).toBe(429);
     expect(warn).toHaveBeenCalledWith("[rateLimit] check failed:", "redis down");
     warn.mockRestore();
   });

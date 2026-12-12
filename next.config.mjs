@@ -30,13 +30,12 @@ const securityHeaders = [
 const nextConfig = {
   reactStrictMode: true,
   images: {
-    // https-only: the plaintext-http optimizer origin was an unnecessary SSRF
-    // surface. The wildcard host still wants tightening to the known image
-    // hosts (Vercel Blob) — pending a prod DB enumeration of legacy image URLs.
+    // https-only. Stored project and post images are on this project's
+    // Vercel Blob store (*.public.blob.vercel-storage.com).
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "**",
+        hostname: "**.public.blob.vercel-storage.com",
       },
     ],
     formats: ["image/avif", "image/webp"],

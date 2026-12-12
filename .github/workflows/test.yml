@@ -99,12 +99,16 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Non-major `npm audit fix` (2026-12-12) left 5 high findings.
+      # They only clear by downgrading inngest to 0.3.0 or @vercel/blob to 2.4.0,
+      # both breaking. The previous Windows-only criticals (cross-spawn, Next.js)
+      # are not in the current audit. Next 16, React 19, and Prisma 7 stay deferred.
       - name: Run npm audit
         run: npm audit --audit-level=high
         continue-on-error: true
 
       - name: Run Snyk security scan
-        uses: snyk/actions/node@master
+        uses: snyk/actions/node@v1.0.0
         continue-on-error: true
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}

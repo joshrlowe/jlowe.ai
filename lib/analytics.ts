@@ -12,7 +12,6 @@ import { track } from "@vercel/analytics";
 
 export const ANALYTICS_EVENTS = {
   CTA_CLICK: "cta_click",
-  NEWSLETTER_SIGNUP: "newsletter_signup",
   SOCIAL_SHARE: "social_share",
   LINK_COPY: "link_copy",
   ARTICLE_LIKE: "article_like",
@@ -58,10 +57,6 @@ export function trackEvent(eventName: string, properties: EventProperties = {}):
 
 export function trackCtaClick(ctaType: string, destination: string): void {
   trackEvent(ANALYTICS_EVENTS.CTA_CLICK, { cta_type: ctaType, destination });
-}
-
-export function trackNewsletterSignup(): void {
-  trackEvent(ANALYTICS_EVENTS.NEWSLETTER_SIGNUP);
 }
 
 export function trackSocialShare(platform: string, url: string): void {

@@ -7,7 +7,6 @@ import JsonLd from "@/components/JsonLd";
 import { collectionPageSchema } from "@/lib/seo/schema";
 import Link from "next/link";
 import Image from "next/image";
-import NewsletterSubscription from "@/components/Articles/NewsletterSubscription";
 import { Pagination } from "@/components/ui";
 import { filterAndSortPosts, paginate, calculateTotalPages } from "@/lib/utils/postFilters";
 import { formatArticleDate } from "@/lib/utils/dateUtils";
@@ -235,8 +234,6 @@ export default function ArticlesPage({ recentPosts, allTopics, allTags }: Articl
             />
           </section>
 
-          {/* Newsletter */}
-          <NewsletterSubscription />
         </div>
       </div>
     </>

@@ -42,14 +42,13 @@ Personal AI consultancy portfolio built with Next.js, featuring a bold "Supernov
 
 ## Analytics
 
-User engagement tracking powered by `@vercel/analytics` with 13 custom events.
+User engagement tracking powered by `@vercel/analytics` with 12 custom events.
 
 ### Custom Events
 
 | Event               | Description                                 |
 | ------------------- | ------------------------------------------- |
 | `cta_click`         | Primary/secondary CTA button clicks         |
-| `newsletter_signup` | Successful email subscriptions              |
 | `social_share`      | Twitter, LinkedIn, Facebook shares          |
 | `link_copy`         | Article URL copied to clipboard             |
 | `article_like`      | Article like button clicks                  |

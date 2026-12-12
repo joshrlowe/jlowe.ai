@@ -9,15 +9,25 @@ interface RateLimitConfig {
 
 /**
  * Returns true if allowed, false if rate-limited (and 429 already sent).
- * Skips silently when Upstash env vars are absent (fail-open).
+ * On Vercel, a missing limiter or a limiter error rejects the request.
+ * Local `next dev` still allows the request so work can proceed without Upstash.
  */
+function deny(res: NextApiResponse): false {
+  res.status(429).json({ error: "Too many requests. Please try again later." });
+  return false;
+}
+
+function isVercelRuntime(): boolean {
+  return process.env.VERCEL_ENV === "production" || process.env.VERCEL_ENV === "preview";
+}
+
 export async function checkRateLimit(
   req: NextApiRequest,
   res: NextApiResponse,
   config: RateLimitConfig
 ): Promise<boolean> {
   if (!process.env.UPSTASH_REDIS_REST_URL || !process.env.UPSTASH_REDIS_REST_TOKEN) {
-    return true;
+    return isVercelRuntime() ? deny(res) : true;
   }
   try {
     const { Ratelimit } = await import("@upstash/ratelimit");
@@ -40,6 +50,6 @@ export async function checkRateLimit(
     return true;
   } catch (err) {
     console.warn("[rateLimit] check failed:", (err as Error).message);
-    return true;
+    return isVercelRuntime() ? deny(res) : true;
   }
 }
