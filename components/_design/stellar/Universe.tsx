@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import type { Player } from "./player";
+import type { Player, Stage } from "./player";
 import styles from "./Portfolio.module.css";
 
-export function Universe({ reading }: { reading: boolean }) {
+export function Universe({ reading, stage }: { reading: boolean; stage: Stage }) {
+  const initial = useRef(stage);
   const canvas = useRef<HTMLCanvasElement>(null);
   const player = useRef<Player | null>(null);
   const [ready, setReady] = useState<boolean | null>(null);
@@ -16,7 +17,7 @@ export function Universe({ reading }: { reading: boolean }) {
     import("./player")
       .then(({ createPlayer }) => {
         if (!disposed && canvas.current) {
-          player.current = createPlayer(canvas.current, motion.matches, setReady);
+          player.current = createPlayer(canvas.current, motion.matches, initial.current, setReady);
           if (!player.current) setReady(false);
         }
       })
@@ -34,6 +35,7 @@ export function Universe({ reading }: { reading: boolean }) {
 
   useEffect(() => player.current?.pause(paused || reading), [paused, reading, ready]);
 
+  useEffect(() => player.current?.focus(stage), [stage, ready]);
   const label = paused ? "Play animation" : "Pause animation";
   return (
     <>

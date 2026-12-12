@@ -1,6 +1,8 @@
 import { createGraphics } from "./graphics";
 
+export type Stage = "home" | "about" | "projects" | "detail";
 export interface Player {
+  focus: (stage: Stage) => void;
   pause: (value: boolean) => void;
   dispose: () => void;
 }
@@ -8,18 +10,26 @@ export interface Player {
 export function createPlayer(
   canvas: HTMLCanvasElement,
   still: boolean,
+  initial: Stage,
   setReady: (ready: boolean) => void
 ): Player | null {
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false });
   if (!gl) return null;
-  let graphics = createGraphics(gl);
-  const sections = [...document.querySelectorAll<HTMLElement>("main > section")];
+  let graphics = createGraphics(gl, invalidate);
+  let stage = initial;
+  let sections: HTMLElement[] = [];
+  let phase = (Date.now() / 1000) % 172800;
+  let travel = 0,
+    depth = 0;
+  let startTravel = 0,
+    startDepth = 0,
+    transition = -Infinity;
   let stacked = false;
   let stops: number[] = [];
   let paused = still;
   let disposed = false,
     shown = false;
-  let time = still || window.scrollY > 0 ? 3 : 0;
+  let time = initial !== "home" || still || window.scrollY > 0 ? 3 : 0;
   let request = 0,
     last = 0,
     nextFrame = 0;
@@ -64,6 +74,7 @@ export function createPlayer(
   // Only travel during the last viewport of a section. Long project lists
   // can grow without moving the next scene behind the text.
   function position() {
+    if (stage !== "home") return stage === "about" ? 1 : 2;
     const scroll = window.scrollY;
     const height = window.innerHeight;
     for (let i = 1; i < stops.length; i++) {
@@ -77,9 +88,13 @@ export function createPlayer(
 
   function draw(now: number) {
     request = 0;
-    const travel = position();
-    const active = time < 1.2 || now < movingUntil;
-    const interval = 1000 / (active ? 60 : travel < 0.85 ? 24 : 12);
+    const progress = paused ? 1 : Math.min(1, Math.max(0, (now - transition) / 680));
+    const ease = progress * progress * (3 - 2 * progress);
+    travel = startTravel + (position() - startTravel) * ease;
+    const target = stage === "home" ? 0 : stage === "detail" ? 2 : 1;
+    depth = startDepth + (target - startDepth) * ease;
+    const active = time < 1.2 || now < movingUntil || progress < 1;
+    const interval = 1000 / (active ? 60 : depth > 0 ? 12 : 24);
     if (!paused && now + 1 < nextFrame) {
       schedule();
       return;
@@ -98,11 +113,12 @@ export function createPlayer(
         resize();
       }
       time += dt;
+      phase += dt;
       const ease = 1 - Math.exp(-dt * 6);
       x += (aimX - x) * ease;
       y += (aimY - y) * ease;
     }
-    graphics.draw(time, x, y, travel, stacked);
+    graphics.draw(time, x, y, travel, stacked, phase, depth);
     if (!shown) {
       shown = true;
       setReady(true);
@@ -111,10 +127,10 @@ export function createPlayer(
   }
 
   function pointer(e: PointerEvent) {
-    if (paused || e.pointerType === "touch" || window.scrollY >= stops[1]) return;
+    if (paused || e.pointerType === "touch" || stage !== "home") return;
     aimX = (e.clientX / innerWidth) * 2 - 1;
     aimY = 1 - (e.clientY / innerHeight) * 2;
-    movingUntil = performance.now() + 600;
+    if (window.scrollY < stops[1]) movingUntil = performance.now() + 600;
   }
   function leave() {
     aimX = 0;
@@ -136,20 +152,34 @@ export function createPlayer(
   }
   function restored() {
     if (!gl) return;
-    graphics = createGraphics(gl);
+    graphics = createGraphics(gl, invalidate);
     resize();
   }
   const observer = new ResizeObserver(resize);
-  observer.observe(canvas);
-  sections.forEach((section) => observer.observe(section));
+  function observePage() {
+    observer.disconnect();
+    sections = [...document.querySelectorAll<HTMLElement>("main > section")];
+    observer.observe(canvas);
+    sections.forEach((section) => observer.observe(section));
+    resize();
+  }
   document.addEventListener("visibilitychange", visibility);
   window.addEventListener("pointermove", pointer);
   window.addEventListener("scroll", invalidate, { passive: true });
   document.documentElement.addEventListener("pointerleave", leave);
   canvas.addEventListener("webglcontextlost", lost);
   canvas.addEventListener("webglcontextrestored", restored);
-  resize();
+  observePage();
   return {
+    focus(next) {
+      if (next === stage) return;
+      startTravel = travel;
+      startDepth = depth;
+      transition = performance.now();
+      stage = next;
+      leave();
+      observePage();
+    },
     pause(value) {
       if (value === paused) return;
       paused = value;

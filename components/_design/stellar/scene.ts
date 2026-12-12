@@ -3,7 +3,8 @@ import { steps } from "./rays";
 
 export const lens = /* glsl */ `
     uniform vec2 uResolution, uPointer;
-    uniform float uTime, uTravel;
+    uniform float uTime, uTravel, uDepth, uClock;
+    uniform sampler2D uDay, uNight;
     uniform bool uStacked;
     uniform sampler2D uSky;
     uniform sampler2D uRays;
@@ -19,13 +20,14 @@ export const lens = /* glsl */ `
       if(radius>12. || radius<2.95) return vec3(0.);
       float w=pow(3./radius,1.5);
       vec2 loc=turn(-age*.81*w)*orbit;
-      float coil=radius+.095*noise(loc*5.)+.047*noise(loc*13.+radius);
+      float eddy=noise(loc*5.+vec2(0.,.29*age));
+      float coil=radius+.13*eddy+.053*noise(loc*13.+radius+.11*age);
       float streak=mix(noise(vec2(coil*30.,loc.x*7.+loc.y*6.)),.5,smoothstep(.015,.09,pixel));
       float fuel=noise(vec2(coil*6.,2.5*loc.y+loc.x*3.2));
       float detail=mix(noise(vec2(coil*97.,loc.y*13.)),.5,smoothstep(.006,.03,pixel));
       float depth=.19+.94*fuel*fuel+1.08*streak*streak+.28*detail;
       float edge=smoothstep(2.99,3.19,radius)*(1.-smoothstep(7.,11.8,radius));
-      float heat=depth*edge*pow(3.24/radius,2.75);
+      float heat=depth*(1.+1.08*smoothstep(.72,.94,eddy))*edge*pow(3.24/radius,2.75);
       float doppler=pow(1.-.33*beam*sqrt(3./radius),-2.1);
       vec3 hue=mix(vec3(1.,.205,.041),vec3(1.,.7,.36),smoothstep(.15,1.,heat));
       hue=mix(hue,vec3(.94,.93,1.),.42*smoothstep(.4,1.25,heat*doppler));
@@ -82,6 +84,24 @@ export const lens = /* glsl */ `
       return color;
     }
 
+    // Moving foreground stars are independent of the more distant dust.
+    vec3 nearStars(vec2 sky) {
+      vec2 drift=sky*.73-uPointer*.009+vec2(.014*sin(.073*uTime),-.034*uTravel);
+      vec3 light=texture(uSky,drift).rgb;
+      return max(vec3(0.),light-.19)*(.36+.13*cos(3.*uTime+drift.x*310.));
+    }
+    float meteor(vec2 uv,float aspect) {
+      float cycle=uClock/23.;
+      float t=fract(cycle)*23.;
+      if(t>1.16)return 0.;
+      float seed=hash(vec2(floor(cycle),11.));
+      vec2 delta=uv-vec2(.27+.66*seed,.83+.1*seed);
+      vec2 path=turn(-.51)*vec2(delta.x*aspect,delta.y);
+      float tail=path.x+.39*t;
+      return smoothstep(0.,.18,t)*(1.-smoothstep(.61,1.16,t))*
+        smoothstep(-.004,.002,tail)*exp(-tail*24.-abs(path.y)*910.);
+    }
+
     void main() {
       vec2 uv=gl_FragCoord.xy/uResolution;
       float w=uResolution.x, h=uResolution.y;
@@ -90,45 +110,56 @@ export const lens = /* glsl */ `
       vec2 sky=.5+(gl_FragCoord.xy-.5*uResolution)*skyScale;
       sky+=vec2(.009,-.023)*uTravel-.006*uPointer;
       sky+=vec2(.013*sin(.026*uTime),.01*cos(.018*uTime));
+      vec3 foreground=nearStars(sky)+vec3(.65,.83,1.)*meteor(uv,w/h);
       vec3 field=away>0. ? texture(uSky,sky).rgb : vec3(0.);
+      float zoom=min(1.,uDepth);
       vec3 color=field*mix(.74,.44,away);
-      if(uTravel<1.26) {
+      if(uTravel<1.26 && zoom<1.) {
         vec2 origin=uStacked ? vec2(.5,.716) : vec2(.735,.476);
         float size=uStacked ? min(.54*w,.223*h) : min(.312*w,.476*h);
-        vec2 destination=uStacked ? vec2(.19,.804) : vec2(.167,.763);
+        vec2 destination=uStacked ? vec2(.16,.814) : vec2(.112,.854);
         origin=mix(origin,destination,away);
         origin.y+=uStacked ? .377*sin(min(uTravel,1.)*PI) : .18*sin(away*PI);
         origin.y+=.45*max(0.,uTravel-1.);
         size=mix(size,.058*min(w,h),away);
         vec2 screen=(uv-origin)*uResolution/size;
         vec3 disk=lensAt(screen,sky,size*skyScale,away);
-        float fade=1.-smoothstep(.91,1.26,uTravel);
+        foreground*=smoothstep(.8,1.42,length(screen));
+        float fade=(1.-zoom)*(1.-smoothstep(.91,1.26,uTravel));
         color=mix(color,disk,fade*(1.-.56*away));
         float shade=uStacked ? smoothstep(.38,.58,uv.y) : smoothstep(.30,.54,uv.x);
         color*=1.-.51*(1.-shade)*(1.-away);
       }
 
+      color+=foreground;
       if(uTravel>.16 && uTravel<1.94) {
         float arrival=smoothstep(.16,1.,uTravel);
         float departure=smoothstep(1.,1.94,uTravel);
-        float size=uStacked ? min(.8*w,.52*h) : min(.53*w,.77*h);
-        vec2 origin=uStacked ? vec2(1.145,.835-size/h) : vec2(-.131,-.019);
-        origin.y+=(-1.2*(1.-arrival)+1.42*departure)*size/h;
+        float size=uStacked ? min(.36*w,.191*h) : min(.254*w,.403*h);
+        vec2 origin=uStacked ? vec2(.56,.702) : vec2(.196,.421);
+        origin+=vec2(.008*sin(.088*uClock),.009*cos(.078*uClock))+.009*uPointer;
+        size*=1.+zoom*.91;
+        origin+=zoom*(uStacked ? vec2(.59,.13) : vec2(-.37,-.01));
+        origin.y+=uStacked ? uTravel-1. : -1.05*(1.-arrival)+.91*departure;
         origin.x-=departure*.42;
         vec3 planet=bluePlanet((uv-origin)*uResolution/size,color);
-        float mask=uStacked ? .07+.93*smoothstep(.685,.84,uv.y)*smoothstep(.48,.79,uv.x) : 1.;
+        float mask=uStacked ? smoothstep(.47,.585,uv.y+1.-uTravel) : 1.-smoothstep(.438,.522,uv.x);
+        planet*=1.-.4*zoom;
         color=mix(color,planet,arrival*(1.-departure)*mask);
       }
 
       if(uTravel>1.23 && uTravel<2.88) {
         float arrival=smoothstep(1.23,2.,uTravel);
         float departure=smoothstep(2.,2.88,uTravel);
-        float size=uStacked ? min(.256*w,.179*h) : min(.216*w,.365*h);
-        vec2 origin=uStacked ? vec2(.928,.914) : vec2(1.034,.575);
-        origin.y+=-.6*(1.-arrival)+.76*departure;
+        float size=uStacked ? min(.264*w,.152*h) : min(.208*w,.35*h);
+        size*=1.+.67*zoom;
+        vec2 origin=uStacked ? vec2(.91,.9) : vec2(.994,.555);
+        origin+=zoom*vec2(.054,uStacked ? .002 : .27)+.012*vec2(sin(.075*uClock),cos(.101*uClock))+.013*uPointer;
+        origin.y+=uStacked ? uTravel-2. : -.6*(1.-arrival)+.76*departure;
         origin.x+=.25*(1.-arrival);
         vec3 planet=ringedPlanet((uv-origin)*uResolution/size,color);
-        float mask=uStacked ? smoothstep(.77,.905,uv.y) : smoothstep(.675,.858,uv.x);
+        float mask=uStacked ? smoothstep(.735,.88,uv.y+2.-uTravel) : smoothstep(.684,.84,uv.x);
+        planet*=1.-.56*zoom;
         color=mix(color,planet,mask*arrival*(1.-departure));
       }
 
@@ -138,7 +169,7 @@ export const lens = /* glsl */ `
       }
 
       float vignette=smoothstep(.0,.2,uv.y)*(1.-.61*smoothstep(.80,1.,uv.y));
-      color*=.55+.45*vignette;
+      color*=(.55+.45*vignette)*(1.-.86*max(0.,uDepth-1.));
       color+=(hash(gl_FragCoord.xy)-.5)*.012;
       pixelColor=vec4(color,1.);
     }

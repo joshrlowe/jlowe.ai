@@ -62,7 +62,7 @@
 }
 /* The same WebGL scenes rendered to stills for browsers without WebGL 2.
    Only the fallback requests these assets. */
-.sky[data-static="true"] ~ main section::before {
+.sky[data-static="true"] ~ .landing section::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -153,7 +153,7 @@
 .pause:hover {
   border-color: var(--accent);
 }
-.portfolio section {
+.landing > section {
   min-height: 100svh;
   position: relative;
   display: flex;
@@ -169,8 +169,7 @@
   width: 47%;
 }
 .kicker,
-.year,
-.timeline dd:last-child {
+.year {
   font: 500 clamp(11px, 0.85vw, 14px)/1.6 var(--mono);
   color: var(--accent);
 }
@@ -250,40 +249,15 @@
   color: var(--accent);
 }
 .aboutBody {
-  width: min(49%, 680px);
+  width: min(46%, 640px);
   margin-left: auto;
 }
 .aboutBody p {
-  font-size: clamp(16px, 1.28vw, 23px);
+  font-size: clamp(17px, 1.48vw, 25px);
   line-height: 1.7;
   color: var(--soft);
   margin-top: 1em;
   text-wrap: pretty;
-}
-.timeline {
-  margin-top: clamp(26px, 4.5svh, 58px);
-}
-.timeline div {
-  border-top: 1px solid #e0ecff36;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  padding: 1.2em 0;
-  gap: 3px 12px;
-  font-size: clamp(14px, 1.08vw, 19px);
-}
-.timeline dt {
-  font-size: 1.14em;
-  font-weight: 600;
-  letter-spacing: -0.025em;
-}
-.timeline dd {
-  color: var(--soft);
-  grid-row: 2;
-}
-.timeline dd:last-child {
-  color: #afcee9;
-  grid-area: 1/2;
-  align-self: center;
 }
 .list {
   width: min(75%, 1060px);
@@ -292,9 +266,9 @@
   margin: clamp(32px, 6svh, 85px) 0 24px;
   border-bottom: 1px solid #fff3;
 }
-.list button {
+.list li a {
   display: grid;
-  grid-template-columns: 8% 1fr 29% auto;
+  grid-template-columns: 8% 38% 1fr auto;
   width: 100%;
   text-align: left;
   border-top: 1px solid #fff3;
@@ -311,43 +285,85 @@
   font-size: clamp(13px, 1vw, 17px);
   color: var(--soft);
 }
-.list button svg {
+.list li a svg {
   width: 21px;
   height: 21px;
   transition: transform 0.25s;
 }
-.list button:hover svg {
+.list li a:hover svg {
   transform: translate(2px, -2px);
 }
 .more {
   width: fit-content;
-  color: var(--soft);
+  font-size: 16px;
+  color: var(--accent);
+  margin-top: 30px;
+  gap: 15px;
+  border-bottom: 1px solid #ffbf9055;
+}
+.more:hover {
+  border-color: currentColor;
 }
 .portfolio .contact {
   min-height: 100dvh;
   align-items: center;
   justify-content: flex-start;
   text-align: center;
-  padding-top: max(115px, 24svh);
+  padding-top: max(var(--header), 13.6svh);
   padding-bottom: max(200px, 42svh);
 }
-.contact h2 {
-  font-size: min(8.2vw, 13svh, 145px);
+.contact > h2 {
+  font-size: min(7.6vw, 11.5svh, 140px);
 }
-.email {
-  font-size: clamp(18px, 1.6vw, 30px);
-  letter-spacing: -0.024em;
-  margin-top: 1em;
-  gap: 14px;
+.contact > p {
+  margin-top: 1.3svh;
   color: var(--soft);
-  padding: 0.4em 0;
-  border-bottom: 1px solid #fff5;
+  font-size: clamp(16px, 1.3vw, 22px);
 }
-.email svg {
-  width: 1em;
-  height: 1em;
+.contact .action {
+  margin-top: 2.5svh;
+  height: clamp(44px, 6.1svh, 56px);
+  gap: 20px;
 }
-
+.contact .foot {
+  font-size: 14px;
+}
+.methods,
+.methods > div {
+  display: flex;
+  align-items: center;
+}
+.methods {
+  margin-top: 1.65svh;
+  gap: 28px;
+  font-size: 15px;
+  position: relative;
+}
+.methods :is(button, a) {
+  height: 42px;
+  gap: 6px;
+}
+.methods svg {
+  width: 15px;
+}
+.methods button {
+  width: 32px;
+  justify-content: center;
+  color: var(--soft);
+}
+.methods span {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translateX(-50%);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.methods span:not(:empty) {
+  background: #0b0e15;
+  padding: 6px 14px;
+  border-radius: 15px;
+}
 :global(html):has(.reader[open]) {
   overflow: hidden;
 }
@@ -357,18 +373,19 @@
   padding: 0;
   border: 1px solid #fff2;
   border-radius: 18px;
-  background: #0b0e15;
+  background: #0b0e15ed;
   color: var(--ink);
-  width: min(660px, 92vw);
+  width: min(550px, 92vw);
+  text-align: left;
   max-height: 88dvh;
   overscroll-behavior: contain;
 }
 .reader::backdrop {
-  background: #02040ac9;
-  backdrop-filter: blur(10px);
+  background: #02040a96;
+  backdrop-filter: blur(6px);
 }
 .reader > div {
-  padding: clamp(25px, 5vw, 56px);
+  padding: clamp(24px, 5vw, 40px);
 }
 .reader .close {
   position: sticky;
@@ -383,33 +400,55 @@
   border-radius: 50%;
 }
 .reader h2 {
-  margin: 28px 0 22px;
-  font-size: clamp(34px, 3vw, 50px);
+  margin: 0 0 0.85em;
+  font-size: clamp(24px, 6.6vw, 38px);
 }
 .reader p:not(.kicker) {
   color: var(--soft);
   margin-top: 1em;
   line-height: 1.7;
 }
-.reader p.abstract {
-  font-size: 1.13em;
-  color: var(--ink);
+
+.reader .close {
+  font-size: 27px;
 }
-.reader p.tools {
-  font: 13px/1.6 var(--mono);
-  padding-top: 20px;
-  border-top: 1px solid #fff2;
-}
-.reader .profiles:not(:empty) {
+
+.reader label:not([hidden]) {
+  display: block;
   margin-top: 14px;
+  color: var(--soft);
+  font-size: 14px;
+}
+.reader :is(input, textarea) {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid #ffffff36;
+  background: #03060c80;
+  color: var(--ink);
+  font-size: 16px;
+  margin-top: 7px;
+  padding: 10px 14px;
+}
+.reader .action {
+  margin: 20px 0 0;
+}
+.reader form p {
+  font-size: 14px;
+}
+.reader form a {
+  display: inline;
   color: var(--accent);
+}
+.reader form button:disabled {
+  opacity: 0.55;
 }
 @media (max-width: 1080px) {
   .portfolio {
     --inset: 6vw;
   }
   .aboutBody {
-    width: 54%;
+    width: 49%;
   }
   .intro {
     width: 52%;
@@ -417,8 +456,8 @@
   .intro h1 {
     font-size: 8.5vw;
   }
-  .list button {
-    grid-template-columns: 7% 1fr 26% auto;
+  .list li a {
+    grid-template-columns: 8% 37% 1fr auto;
   }
   .lead {
     max-width: 36vw;
@@ -510,48 +549,44 @@
     margin: auto;
   }
   .portfolio .about {
-    padding-top: max(24svh, 140px);
+    padding-top: max(50svh, 270px);
   }
   .aboutBody p {
     font-size: 16px;
   }
-  .timeline div {
-    font-size: 14px;
-  }
+
   .portfolio .projects {
-    padding-top: max(22svh, 132px);
+    padding-top: max(26svh, 155px);
   }
-  .list button {
-    padding-block: 18px;
-  }
+
   .list ul {
     margin-block: 34px 15px;
   }
-  .list button {
-    grid-template-columns: 1fr auto;
-    gap: 5px 16px;
+  .list li a {
+    grid-template-columns: auto 1fr auto;
+    padding-block: 18px;
+    gap: 7px 13px;
   }
-  .list button svg {
-    grid-area: 1/2/3/3;
+  .list li a svg {
+    grid-area: 1/3;
   }
   .name {
-    grid-area: 1/1;
-    font-size: 22px;
+    grid-area: 1/2;
+    font-size: clamp(17px, 4vw, 22px);
   }
   .year {
-    grid-area: 2/1;
-    font-size: 12px;
+    grid-area: 1/1;
+    font-size: 11px;
   }
   .category {
-    grid-area: 2/1;
-    padding-left: 50px;
-    font-size: 13px;
+    grid-area: 2/1/3/-1;
+    font-size: 14px;
   }
-  .contact h2 {
-    font-size: min(14vw, 100px);
+  .contact > h2 {
+    font-size: min(14vw, 9svh, 100px);
   }
   .portfolio .contact {
-    padding-top: 28svh;
+    padding-top: max(16svh, 89px);
   }
   .foot {
     bottom: clamp(16px, 3.8svh, 40px);
@@ -584,14 +619,21 @@
   .home .profiles {
     display: none;
   }
-  .timeline dd:nth-child(2) {
-    grid-column: span 2;
+  .methods {
+    gap: 15px;
+    font-size: 14px;
   }
-  .timeline dt {
+  .contact .foot {
+    font-size: 12px;
+  }
+  .contact > p {
     font-size: 15px;
   }
-  .timeline dd:last-child {
-    font-size: 10px;
+  .contact .action {
+    margin: 2.8svh 0 0;
+  }
+  .more {
+    margin-inline: 0;
   }
   .reader p:not(.kicker) {
     font-size: 15px;
@@ -650,26 +692,61 @@
     margin-top: 14px;
   }
   .portfolio .contact {
-    padding: 18svh var(--inset) 40svh;
+    padding: var(--header) var(--inset) 40svh;
   }
-  .contact h2 {
-    font-size: 12.5svh;
+  .contact > h2 {
+    font-size: 10svh;
   }
-  .email {
-    font-size: 16px;
-    margin-top: 0.4em;
+  .contact > p {
+    display: none;
+  }
+  .contact .action {
+    margin-top: 1.6svh;
+    height: 36px;
+    font-size: 13px;
+  }
+  .methods {
+    margin: 0;
+    gap: 16px;
+    font-size: 13px;
   }
   .foot {
     bottom: 6px;
   }
   .scroll,
-  .profiles {
+  .profiles,
+  .contact .foot {
     font-size: 12px;
   }
-  .list button {
-    grid-template-columns: 10% auto 22px;
+}
+@media (max-height: 670px) and (max-width: 599px) {
+  .portfolio .contact {
+    padding-top: 15svh;
   }
-  .category {
-    display: none;
+  .contact > p {
+    font-size: 14px;
   }
+  .methods {
+    margin-top: 0;
+  }
+}
+
+/* Keep the fallback compositions at their native aspect ratio. */
+@media (max-width: 799px) and (min-height: 601px), (max-aspect-ratio: 1/1), (max-width: 599px) {
+  .sky[data-static="true"] ~ .landing :is(.about, .projects)::before {
+    background-size: auto 100svh;
+  }
+}
+.portfolio[data-stage="about"] .sky[data-static="true"] ~ main::before,
+.portfolio[data-stage="projects"] .sky[data-static="true"] ~ main::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: left top / cover no-repeat url("/images/stellar-about.webp");
+  opacity: 0.32;
+}
+.portfolio[data-stage="projects"] .sky[data-static="true"] ~ main::before {
+  background-image: url("/images/stellar-projects.webp");
+  background-position: right top;
 }

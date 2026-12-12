@@ -1,21 +1,22 @@
 /**
  * Resend wrapper. Lazy-imports the SDK so the dependency is only loaded
- * when the funnel is configured. Fails open on missing config or send error.
+ * when the email is configured. Fails open on missing config or send error.
  */
 
-import { getConfig } from "@/lib/config";
+import { getEmailConfig } from "@/lib/config";
 
 interface SendEmailParams {
   to: string;
   subject: string;
-  html: string;
+  html?: string;
+  replyTo?: string;
   text: string;
 }
 
 export async function sendEmail(params: SendEmailParams): Promise<boolean> {
-  const cfg = getConfig().funnel;
+  const cfg = getEmailConfig();
   if (!cfg) {
-    console.warn("[email] funnel config missing; skipping send");
+    console.warn("[email] email config missing; skipping send");
     return false;
   }
   try {
@@ -26,6 +27,7 @@ export async function sendEmail(params: SendEmailParams): Promise<boolean> {
       to: params.to,
       subject: params.subject,
       html: params.html,
+      replyTo: params.replyTo,
       text: params.text,
     });
     if (result.error) {

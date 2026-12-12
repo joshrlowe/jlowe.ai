@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type ComponentType, type PropsWithChildren, Fragment, useEffect, useState } from "react";
 import Head from "next/head";
 import { SessionProvider } from "next-auth/react";
 import { useRouter } from "next/router";
@@ -131,6 +131,7 @@ export default function App({
   const isDesignPage = router.pathname?.startsWith("/design") ?? false;
 
   if (isDesignPage) {
+    const Layout = (Component as { Layout?: ComponentType<PropsWithChildren> }).Layout ?? Fragment;
     return (
       <SessionProvider session={session}>
         <Head>
@@ -140,7 +141,9 @@ export default function App({
         <div
           className={`${fontVariables} min-h-screen w-full bg-[var(--color-bg-dark)] text-[var(--color-text-primary)]`}
         >
-          <Component {...pageProps} />
+          <Layout>
+            <Component {...pageProps} />
+          </Layout>
         </div>
       </SessionProvider>
     );

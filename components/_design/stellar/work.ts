@@ -1,10 +1,9 @@
+// Short editorial introductions accompany the published CMS records.
 export const work = [
   {
     name: "Code Repair Benchmark",
-    tools: "Python, OpenAI, Anthropic, Gemini",
     slug: "cross-model-apr-benchmark",
-    category: "Model evaluation",
-    year: "2026",
+    category: "Machine learning",
     summary:
       "I’m testing seven language models on bugs written by people, by other models, and by the models themselves.",
     notes: [
@@ -16,11 +15,7 @@ export const work = [
   {
     name: "Ace Service Group",
     slug: "ace-service-group",
-    category: "Web development",
-    year: "2025",
-    tools: "Next.js, TypeScript, Prisma, PostgreSQL",
-    github: "https://github.com/joshrlowe/ace-service-group",
-    demo: "https://www.aceservice.group",
+    category: "Web & apps",
     summary:
       "I built a website and content management system for a construction company in Lansdale, Pennsylvania.",
     notes: [
@@ -31,11 +26,8 @@ export const work = [
   },
   {
     name: "Privacy in Federated Learning",
-    tools: "Python, PyTorch, Flower, Opacus",
-    github: "https://github.com/joshrlowe/MIA-Mitigation-in-Fed-Learning",
     slug: "mia-mitigation-in-fed-learning",
-    category: "Machine learning privacy",
-    year: "2025",
+    category: "Machine learning",
     summary:
       "In one overfit model, adding noise made it easier to tell which examples the model had trained on.",
     notes: [
@@ -46,11 +38,8 @@ export const work = [
   },
   {
     name: "NutriLLaVA",
-    tools: "PyTorch, LLaVA, Gradio",
-    github: "https://github.com/joshrlowe/NutriLLaVA",
     slug: "nutrillava",
-    category: "Computer vision",
-    year: "2025",
+    category: "Machine learning",
     summary:
       "I tested two vision models on 40 kitchen scenes to see whether they could plan meals using only what they saw.",
     notes: [
@@ -61,16 +50,63 @@ export const work = [
   },
   {
     name: "Barstool Scheduler",
-    tools: "C, Linux kernel, procfs",
     slug: "barstool-scheduler",
-    category: "Operating systems",
-    year: "2023",
+    category: "Systems",
     summary:
       "I wrote a Linux kernel module that seats guests, assigns waiters, and keeps a crowded bar moving.",
     notes: [
       "Every table has eight seats. Parties arrive while waiters are still serving other guests, and a table has to be cleaned before another party can use it.",
       "I used kernel threads to model the waiters and a linked list for the queue. Shared state needed locking so two waiters couldn’t claim the same seats.",
       "I exposed the simulation through /proc so I could watch the queue, table occupancy, and waiter activity as the scheduler ran.",
+    ],
+  },
+
+  {
+    name: "jlowe.ai",
+    slug: "jlowe-ai",
+    category: "Web & apps",
+    summary:
+      "My portfolio doubles as a place to experiment with interactive graphics and publishing tools.",
+    notes: [
+      "I wanted to change the content without redeploying the site. A dashboard lets me edit projects, manage images and preview changes.",
+      "The site uses Next.js with Prisma and PostgreSQL. Project pages are generated from the same records as the project index, so a change to a project can appear in both places.",
+      "In this version I render the sky once, then sample it through a WebGL shader. That lets the stars bend around the lens as the camera moves. Browsers without WebGL load stills of the same scenes.",
+    ],
+  },
+  {
+    name: "SWESphere",
+    slug: "swesphere",
+    category: "Web & apps",
+    summary:
+      "A social platform with 140-character posts, live notifications and clients for web and mobile.",
+    notes: [
+      "A notification needs to reach someone whether they have a browser open or use the mobile app. The clients share an API for accounts, posts and social activity.",
+      "The project pairs a SvelteKit web app with Flutter on mobile. The backend includes Flask and an asynchronous FastAPI service, with Celery handling background jobs.",
+      "WebSockets push updates to connected clients. The interface also supports more than twelve languages.",
+    ],
+  },
+  {
+    name: "C Shell",
+    slug: "c-shell",
+    category: "Systems",
+    summary:
+      "A Unix shell built with Jacob Nemeth, from parsing a command to starting and connecting its processes.",
+    notes: [
+      "We split input into tokens, expanded environment variables and home directories, then searched PATH for the executable.",
+      "Built-ins such as cd need to change the state of the shell itself. External commands run in child processes, with file descriptors redirected for input, output and pipes.",
+      "The shell connects up to three commands in one pipeline. It also tracks background jobs and shows the last three valid commands on exit.",
+    ],
+  },
+  {
+    name: "Hacked News",
+    slug: "hacked-news",
+    category: "Web & apps",
+    summary:
+      "A Flask news reader that collects Hacker News stories in the background and lets readers vote on them.",
+    notes: [
+      "A scheduled task fetches new stories from the Hacker News API. Keeping that work outside the request lets a reader open the feed without waiting for the upstream service.",
+      "Flask renders the feed with Jinja templates and stores application data in SQLite. Auth0 handles sign-in, and the app distinguishes readers from administrators.",
+      "The application runs on an Ubuntu server with Nginx in front of Gunicorn. Certbot manages the HTTPS certificates.",
     ],
   },
 ];
