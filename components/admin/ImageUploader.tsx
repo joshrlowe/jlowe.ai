@@ -108,7 +108,7 @@ export default function ImageUploader({
             onClick={() => setInputMode("upload")}
             className={`px-3 py-1 text-xs rounded-lg transition-colors ${
               inputMode === "upload"
-                ? "bg-[var(--color-primary)] text-white"
+                ? "bg-[var(--color-primary)] text-[#03060c]"
                 : "bg-[var(--color-bg-darker)] text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
             }`}
           >
@@ -119,7 +119,7 @@ export default function ImageUploader({
             onClick={() => setInputMode("url")}
             className={`px-3 py-1 text-xs rounded-lg transition-colors ${
               inputMode === "url"
-                ? "bg-[var(--color-primary)] text-white"
+                ? "bg-[var(--color-primary)] text-[#03060c]"
                 : "bg-[var(--color-bg-darker)] text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
             }`}
           >
@@ -197,7 +197,7 @@ export default function ImageUploader({
             type="button"
             onClick={addImageFromUrl}
             disabled={isMaxReached || !newUrl.trim()}
-            className="px-4 py-2 rounded-lg border border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-white disabled:opacity-50 transition-colors"
+            className="px-4 py-2 rounded-lg border border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-[#03060c] disabled:opacity-50 transition-colors"
           >
             Add
           </button>

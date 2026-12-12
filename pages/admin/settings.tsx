@@ -87,7 +87,7 @@ export default function AdminSettings() {
                 aria-current={active ? "true" : undefined}
                 className={`whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm font-medium ${
                   active
-                    ? "bg-[var(--color-primary)] text-white"
+                    ? "bg-[var(--color-primary)] text-[#03060c]"
                     : "bg-[var(--color-bg-card)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                 }`}
               >

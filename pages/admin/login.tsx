@@ -6,6 +6,12 @@ import { Button, Card, Field, TextInput } from "@/components/admin/ui";
 export default function AdminLogin() {
   const router = useRouter();
   const { status } = useSession();
+  const nextPath =
+    typeof router.query?.callbackUrl === "string" &&
+    router.query.callbackUrl.startsWith("/") &&
+    !router.query.callbackUrl.startsWith("//")
+      ? router.query.callbackUrl
+      : "/admin/dashboard";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -14,9 +20,9 @@ export default function AdminLogin() {
   // Redirect to dashboard if already authenticated
   useEffect(() => {
     if (status === "authenticated") {
-      router.replace("/admin/dashboard");
+      router.replace(nextPath);
     }
-  }, [status, router]);
+  }, [status, router, nextPath]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -33,7 +39,7 @@ export default function AdminLogin() {
       if (result?.error) {
         setError(result.error);
       } else {
-        router.push("/admin/dashboard");
+        router.push(nextPath);
       }
     } catch (_err) {
       setError("An error occurred. Please try again.");
@@ -45,17 +51,17 @@ export default function AdminLogin() {
   // Show loading while checking session
   if (status === "loading" || status === "authenticated") {
     return (
-      <div className="min-h-screen bg-[var(--color-bg-dark)] flex items-center justify-center p-4">
+      <div className="admin-aurora min-h-screen bg-[var(--color-bg-dark)] flex items-center justify-center p-4">
         <div className="w-8 h-8 border-4 border-[var(--color-primary)] border-t-transparent rounded-full animate-spin"></div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[var(--color-bg-dark)] flex items-center justify-center p-4">
+    <div className="admin-aurora min-h-screen bg-[var(--color-bg-dark)] flex items-center justify-center p-4 font-[family-name:var(--font-manrope)]">
       <div className="w-full max-w-[28rem]">
         <Card className="p-8 sm:p-10">
-          <h1 className="mb-8 text-center font-heading text-3xl font-bold text-[var(--color-primary)] sm:text-4xl">
+          <h1 className="mb-8 text-center font-heading text-3xl tracking-[-0.035em] text-[var(--color-primary)] sm:text-4xl">
             Admin login
           </h1>
 

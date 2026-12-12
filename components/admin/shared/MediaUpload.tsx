@@ -96,7 +96,7 @@ export default function MediaUpload({
             onClick={() => setInputMode("upload")}
             className={`px-3 py-1 text-xs rounded-lg transition-colors ${
               inputMode === "upload"
-                ? "bg-[var(--color-primary)] text-white"
+                ? "bg-[var(--color-primary)] text-[#03060c]"
                 : "bg-[var(--color-bg-darker)] text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
             }`}
           >
@@ -107,7 +107,7 @@ export default function MediaUpload({
             onClick={() => setInputMode("url")}
             className={`px-3 py-1 text-xs rounded-lg transition-colors ${
               inputMode === "url"
-                ? "bg-[var(--color-primary)] text-white"
+                ? "bg-[var(--color-primary)] text-[#03060c]"
                 : "bg-[var(--color-bg-darker)] text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
             }`}
           >

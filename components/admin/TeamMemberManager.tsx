@@ -52,7 +52,7 @@ export default function TeamMemberManager({ teamMembers = [], onChange }: TeamMe
           type="button"
           onClick={addMember}
           disabled={!newMember.name.trim()}
-          className="px-4 py-2 rounded-lg border border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-white disabled:opacity-50 transition-colors"
+          className="px-4 py-2 rounded-lg border border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-[#03060c] disabled:opacity-50 transition-colors"
         >
           Add
         </button>

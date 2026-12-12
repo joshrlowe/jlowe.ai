@@ -47,7 +47,7 @@ export default function ProjectListItem({
       <div className="flex gap-2">
         <button
           onClick={() => onEdit(project)}
-          className="px-3 py-1 text-sm rounded-lg border border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-white transition-colors"
+          className="px-3 py-1 text-sm rounded-lg border border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-[#03060c] transition-colors"
         >
           Edit
         </button>

@@ -102,10 +102,7 @@ export default function AdminDashboard() {
             Quick actions
           </h2>
           <div className="flex flex-wrap gap-3">
-            <Link href="/admin/articles/new" className={adminStyles.buttonPrimary}>
-              New article
-            </Link>
-            <Link href="/admin/projects" className={adminStyles.buttonOutline}>
+            <Link href="/admin/projects" className={adminStyles.buttonPrimary}>
               Projects
             </Link>
             <Link href="/admin/settings" className={adminStyles.buttonSecondary}>

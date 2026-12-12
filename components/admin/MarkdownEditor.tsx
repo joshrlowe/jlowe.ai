@@ -32,7 +32,7 @@ export default function MarkdownEditor({
             onClick={() => setIsPreview(false)}
             className={`px-3 py-1 text-sm rounded-l-lg transition-colors ${
               !isPreview
-                ? "bg-[var(--color-primary)] text-white"
+                ? "bg-[var(--color-primary)] text-[#03060c]"
                 : "bg-[var(--color-bg-darker)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
             }`}
           >
@@ -43,7 +43,7 @@ export default function MarkdownEditor({
             onClick={() => setIsPreview(true)}
             className={`px-3 py-1 text-sm rounded-r-lg transition-colors ${
               isPreview
-                ? "bg-[var(--color-primary)] text-white"
+                ? "bg-[var(--color-primary)] text-[#03060c]"
                 : "bg-[var(--color-bg-darker)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
             }`}
           >

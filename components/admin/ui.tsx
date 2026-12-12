@@ -12,11 +12,11 @@ export const adminStyles = {
   cardHover:
     "rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-6 transition-colors hover:border-[var(--color-primary)]",
   buttonPrimary:
-    "inline-flex items-center justify-center rounded-lg bg-[var(--color-primary)] px-5 py-2.5 font-semibold text-white transition-colors hover:bg-[var(--color-primary-dark)] disabled:cursor-not-allowed disabled:opacity-50",
+    "inline-flex items-center justify-center rounded-lg bg-[var(--color-primary)] px-5 py-2.5 font-semibold text-[#03060c] transition-colors hover:bg-[var(--color-primary-light)] disabled:cursor-not-allowed disabled:opacity-50",
   buttonSecondary:
     "inline-flex items-center justify-center rounded-lg border border-[var(--color-border)] px-5 py-2.5 text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] disabled:cursor-not-allowed disabled:opacity-50",
   buttonOutline:
-    "inline-flex items-center justify-center rounded-lg border border-[var(--color-primary)] px-4 py-2 text-[var(--color-primary)] transition-colors hover:bg-[var(--color-primary)] hover:text-white disabled:cursor-not-allowed disabled:opacity-50",
+    "inline-flex items-center justify-center rounded-lg border border-[var(--color-primary)] px-4 py-2 text-[var(--color-primary)] transition-colors hover:bg-[var(--color-primary)] hover:text-[#03060c] disabled:cursor-not-allowed disabled:opacity-50",
   buttonDanger:
     "inline-flex items-center justify-center rounded-lg bg-red-500/15 px-3 py-2 text-red-300 transition-colors hover:bg-red-500/25",
   buttonDangerOutline:
@@ -25,7 +25,7 @@ export const adminStyles = {
   flexCenter: "flex items-center justify-center",
   spacingY4: "space-y-4",
   spacingY6: "space-y-6",
-  tabActive: "rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-medium text-white",
+  tabActive: "rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-medium text-[#03060c]",
   tabInactive:
     "rounded-lg bg-[var(--color-bg-darker)] px-4 py-2 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]",
 } as const;

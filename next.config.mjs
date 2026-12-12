@@ -102,8 +102,28 @@ const nextConfig = {
         // client-side useSession redirect inside useEffect, briefly
         // exposing the form to unauthenticated visitors.
         source: "/articles/new",
-        destination: "/admin/articles/new",
+        destination: "/admin/dashboard",
         permanent: true,
+      },
+      {
+        source: "/admin/articles",
+        destination: "/admin/dashboard",
+        permanent: false,
+      },
+      {
+        source: "/admin/articles/:path*",
+        destination: "/admin/dashboard",
+        permanent: false,
+      },
+      {
+        source: "/admin/comments",
+        destination: "/admin/dashboard",
+        permanent: false,
+      },
+      {
+        source: "/admin/comments/:path*",
+        destination: "/admin/dashboard",
+        permanent: false,
       },
       // The apex served the Velocity (v2) site from 2026-07-27 to 2026-10,
       // so search engines indexed its project URLs. Map the ones v1 also
