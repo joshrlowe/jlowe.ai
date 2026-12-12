@@ -44,8 +44,12 @@ const sections = ["About", "Projects", "Contact"];
 
 function Navigation({ stage }: { stage: Stage }) {
   const [active, setActive] = useState("home");
+  const [atTop, setAtTop] = useState(true);
   useEffect(() => {
     if (stage !== "home") return;
+    const updateHeader = () => setAtTop(window.scrollY < 12);
+    updateHeader();
+    window.addEventListener("scroll", updateHeader, { passive: true });
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) if (entry.isIntersecting) setActive(entry.target.id);
@@ -53,10 +57,13 @@ function Navigation({ stage }: { stage: Stage }) {
       { rootMargin: "-20% 0px -79% 0px" }
     );
     document.querySelectorAll("main > section").forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", updateHeader);
+    };
   }, [stage]);
   return (
-    <header className={styles.header}>
+    <header className={styles.header} data-top={stage === "home" && atTop}>
       <Link
         className={styles.brand}
         href={stage === "home" ? "#home" : "/design#home"}

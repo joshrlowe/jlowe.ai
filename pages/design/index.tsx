@@ -89,7 +89,7 @@ export default function Portfolio({ direct }: { direct: boolean }) {
             <OrlandoClock />
           </div>
         </section>
-        <section id="about" aria-labelledby="bio" className={styles.about}>
+        <section id="about" aria-labelledby="bio">
           <div className={styles.aboutBody}>
             <h2 id="bio">About me</h2>
             <div>
@@ -108,7 +108,7 @@ export default function Portfolio({ direct }: { direct: boolean }) {
             </div>
           </div>
         </section>
-        <section id="projects" aria-labelledby="projects-title" className={styles.projects}>
+        <section id="projects" aria-labelledby="projects-title">
           <div className={styles.list}>
             <h2 id="projects-title">Selected projects</h2>
             <ul>

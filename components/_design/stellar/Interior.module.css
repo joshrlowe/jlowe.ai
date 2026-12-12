@@ -53,8 +53,7 @@
 }
 .bio {
   max-width: 750px;
-  margin-left: auto;
-  width: 67%;
+  margin-inline: auto;
 }
 .bio section {
   padding: 44px 0;
@@ -291,10 +290,6 @@
   .grid {
     gap: 45px 24px;
   }
-  .bio {
-    width: 75%;
-    background: linear-gradient(90deg, #03060c5e, transparent);
-  }
 }
 @media (max-width: 799px), (max-aspect-ratio: 1/1) {
   .interior {
@@ -303,10 +298,6 @@
   }
   .interior .back {
     margin-bottom: 32px;
-  }
-  .bio {
-    width: 100%;
-    background: none;
   }
   .filters {
     margin: 28px 0;

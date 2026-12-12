@@ -20,7 +20,7 @@ export function createPlayer(
 ): Player | null {
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false });
   if (!gl) return null;
-  let graphics = createGraphics(gl, invalidate);
+  let graphics = createGraphics(gl);
   let stage = initial;
   let sections: HTMLElement[] = [];
   let phase = (Date.now() / 1000) % 172800;
@@ -140,7 +140,7 @@ export function createPlayer(
       }
       time += dt;
       phase += dt;
-      const ease = 1 - Math.exp(-dt * 6);
+      const ease = 1 - Math.exp(-dt * 8);
       x += (aimX - x) * ease;
       y += (aimY - y) * ease;
     }
@@ -153,12 +153,15 @@ export function createPlayer(
   }
 
   function pointer(e: PointerEvent) {
-    if (paused || e.pointerType === "touch" || stage !== "home") return;
+    if (paused || e.pointerType === "touch") return;
     aimX = (e.clientX / innerWidth) * 2 - 1;
     aimY = 1 - (e.clientY / innerHeight) * 2;
-    if (window.scrollY < stops[1]) movingUntil = performance.now() + 600;
+    // Keep the response smooth even on the quieter, lower frame-rate pages.
+    movingUntil = performance.now() + 650;
+    if (nextFrame > performance.now() + 17) invalidate();
   }
   function leave() {
+    if (!paused && (aimX || aimY)) movingUntil = performance.now() + 650;
     aimX = 0;
     aimY = 0;
   }
@@ -180,7 +183,7 @@ export function createPlayer(
   }
   function restored() {
     if (!gl) return;
-    graphics = createGraphics(gl, invalidate);
+    graphics = createGraphics(gl);
     resize();
   }
   const observer = new ResizeObserver(resize);

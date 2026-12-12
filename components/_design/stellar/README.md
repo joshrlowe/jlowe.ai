@@ -12,6 +12,6 @@ The form uses the existing Resend integration. Set `RESEND_API_KEY`, `RESEND_FRO
 
 ## Imagery
 
-The day texture uses NASA Earth Observatory’s [Blue Marble Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/), August 2004, with topography and bathymetry. The lights use the [2016 Black Marble](https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/). Both are 2048 × 1024 JPEG maps from NASA’s image service. The star trails, gravitational lens, planet shading, clouds, atmosphere and eclipse are rendered locally. The animation compresses time and distance for visual effect.
+The sky, flight, accretion disk and eclipse are rendered locally. The sky texture stores distant stars in the color channels and procedural noise for the dust and eclipse in the alpha channel. Stars at different depths move at different speeds as the pointer moves. On touch screens the sky drifts without requiring a gesture.
 
 The WebP files are stills from the shaders for browsers without WebGL 2. The project gallery uses portfolio screenshots, illustrations and charts drawn from the project descriptions.

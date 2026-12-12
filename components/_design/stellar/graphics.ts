@@ -40,7 +40,7 @@ ${fragment}`
   return result;
 }
 
-export function createGraphics(gl: WebGL2RenderingContext, invalidate: () => void) {
+export function createGraphics(gl: WebGL2RenderingContext) {
   const flight = program(gl, flightFragment, flightVertex);
   const flightSize = gl.getUniformLocation(flight, "uResolution");
   const flightTime = gl.getUniformLocation(flight, "uArrival");
@@ -83,36 +83,6 @@ export function createGraphics(gl: WebGL2RenderingContext, invalidate: () => voi
   const location = (name: string) => gl.getUniformLocation(disk, name);
   gl.uniform1i(location("uSky"), 0);
   gl.uniform1i(location("uRays"), 1);
-  // Keep the first frame independent of network requests for the Earth maps.
-  const maps = ["earth-day", "earth-night"].map((name, i) => {
-    const texture = gl.createTexture();
-    gl.activeTexture(gl.TEXTURE2 + i);
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.texImage2D(
-      gl.TEXTURE_2D,
-      0,
-      gl.RGBA,
-      1,
-      1,
-      0,
-      gl.RGBA,
-      gl.UNSIGNED_BYTE,
-      new Uint8Array([10, 33, 68, 255])
-    );
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    gl.uniform1i(location(i === 0 ? "uDay" : "uNight"), 2 + i);
-    const img = new Image();
-    img.onload = () => {
-      gl.activeTexture(gl.TEXTURE2 + i);
-      gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-      gl.generateMipmap(gl.TEXTURE_2D);
-      invalidate();
-    };
-    img.src = "/images/" + name + ".jpg";
-    return { texture, img };
-  });
   const hero = location("uHero");
   const arrival = location("uArrival");
   const clock = location("uClock");
@@ -162,10 +132,6 @@ export function createGraphics(gl: WebGL2RenderingContext, invalidate: () => voi
       }
     },
     dispose() {
-      maps.forEach(({ texture, img }) => {
-        img.onload = null;
-        gl.deleteTexture(texture);
-      });
       gl.deleteProgram(flight);
       gl.deleteProgram(disk);
       gl.deleteTexture(stars);
