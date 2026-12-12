@@ -60,6 +60,16 @@ describe("checkRateLimit", () => {
     expect(RedisMock).not.toHaveBeenCalled();
   });
 
+  it("allows login when Upstash is absent on Vercel", async () => {
+    process.env.VERCEL_ENV = "preview";
+    delete process.env.UPSTASH_REDIS_REST_URL;
+    delete process.env.UPSTASH_REDIS_REST_TOKEN;
+
+    await expect(
+      checkRateLimit(makeReq(), makeRes(), { ...CONFIG, allowWhenUnconfigured: true })
+    ).resolves.toBe(true);
+  });
+
   it.each(["production", "preview"])(
     "sends 429 when Upstash is absent on Vercel %s",
     async (vercelEnv) => {

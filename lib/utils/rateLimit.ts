@@ -5,6 +5,8 @@ interface RateLimitConfig {
   maxRequests: number;
   windowSeconds: number;
   keyPrefix?: string;
+  /** Login is the only door into the locked dev site, so it proceeds when Upstash is unset. */
+  allowWhenUnconfigured?: boolean;
 }
 
 /**
@@ -27,7 +29,8 @@ export async function checkRateLimit(
   config: RateLimitConfig
 ): Promise<boolean> {
   if (!process.env.UPSTASH_REDIS_REST_URL || !process.env.UPSTASH_REDIS_REST_TOKEN) {
-    return isVercelRuntime() ? deny(res) : true;
+    if (config.allowWhenUnconfigured || !isVercelRuntime()) return true;
+    return deny(res);
   }
   try {
     const { Ratelimit } = await import("@upstash/ratelimit");

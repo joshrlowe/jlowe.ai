@@ -102,6 +102,7 @@ export default async function auth(req: NextApiRequest, res: NextApiResponse): P
       maxRequests: 5,
       windowSeconds: 60,
       keyPrefix: "login",
+      allowWhenUnconfigured: true,
     });
     if (!allowed) return; // checkRateLimit already sent the 429
   }
