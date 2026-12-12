@@ -1,4 +1,5 @@
 import { defaultPalette, type Palette } from "./palettes";
+import { flightEnd, flightStart, revealAt } from "./flight";
 import { createGraphics } from "./graphics";
 
 export type Stage = "home" | "about" | "projects" | "detail";
@@ -38,11 +39,11 @@ export function createPlayer(
   let disposed = false,
     shown = false;
   let time = 0;
-  let entry = playIntro ? 0 : 3;
+  let entry = playIntro ? flightStart : flightEnd;
   let lastEntryFrame: number | null = null;
   function skip() {
-    if (entry === 3) return;
-    entry = 3;
+    if (entry === flightEnd) return;
+    entry = flightEnd;
     onEntry("complete");
     invalidate();
   }
@@ -112,20 +113,23 @@ export function createPlayer(
     travel = startTravel + (position() - startTravel) * ease;
     const target = stage === "home" ? 0 : stage === "detail" ? 2 : 1;
     depth = startDepth + (target - startDepth) * ease;
-    if (entry < 3) {
+    if (entry < flightEnd) {
       if (window.scrollY > 0 || stage !== "home" || paused) skip();
       else {
         // On a cold GPU the first frame can stall while the sky is baked.
         // Start from the frames the visitor sees, then use real time.
         const delta = lastEntryFrame === null ? 0 : (now - lastEntryFrame) / 1000;
         lastEntryFrame = now;
-        const elapsed = Math.min(3, entry + (entry < 0.4 ? Math.min(0.1, delta) : delta));
-        if (elapsed === 3) onEntry("complete");
-        else if (entry < 2.21 && elapsed >= 2.21) onEntry("reveal");
+        const elapsed = Math.min(
+          flightEnd,
+          entry + (entry < flightStart + 0.4 ? Math.min(0.1, delta) : delta)
+        );
+        if (elapsed === flightEnd) onEntry("complete");
+        else if (entry < revealAt && elapsed >= revealAt) onEntry("reveal");
         entry = elapsed;
       }
     }
-    const active = entry < 3 || now < movingUntil || progress < 1;
+    const active = entry < flightEnd || now < movingUntil || progress < 1;
     const interval = 1000 / (active ? 60 : depth > 0 || (travel > 0.9 && travel < 2.2) ? 12 : 24);
     if (!paused && now + 1 < nextFrame) {
       schedule();
@@ -220,7 +224,7 @@ export function createPlayer(
       if (location.hash) history.replaceState(history.state, "", "#home");
       window.scrollTo({ top: 0, behavior: "instant" });
       lastEntryFrame = null;
-      entry = 0;
+      entry = flightStart;
       paused = false;
       onEntry("flight");
       invalidate();

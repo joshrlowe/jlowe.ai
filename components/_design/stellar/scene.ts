@@ -1,9 +1,11 @@
+import { revealAt, flightEnd } from "./flight";
 import { eclipse } from "./eclipse";
 import { steps } from "./rays";
 
 export const lens = /* glsl */ `
     uniform vec2 uResolution, uPointer;
     uniform vec4 uCamera;
+    uniform vec3 uFlight;
     uniform vec3 uCool, uHot, uRim, uMist, uDust;
     uniform float uTime, uTravel, uDepth, uClock, uArrival, uHero;
     uniform bool uStacked;
@@ -123,10 +125,16 @@ export const lens = /* glsl */ `
       return dust*light;
     }
 
+    // Keep the parallax of nearby particles readable while the distant
+    // system goes from a few pixels across to filling the hero.
+    float lensDistance() {
+      return uCamera.z*(1.+.92*uCamera.z);
+    }
+
     // Backlit dust in two depth planes. The dark foreground wisps occlude
     // the more distant, glowing band as the camera passes through it.
     vec3 nebula(vec2 ray, out float starlight) {
-      float z=uCamera.z;
+      float z=lensDistance();
       vec2 p=turn(-.39)*ray;
       vec2 far=p*(1.+.10*z)+vec2(.54,.29);
       float haze=clouds(far*.76);
@@ -146,6 +154,39 @@ export const lens = /* glsl */ `
       float density=scatter*(.36+.8*grain)*(.65+.64*grainFine)*(1.-.95*extinction);
       vec3 cluster=textureLod(uSky,far*1.46,0.).rgb;
       return density*(gas*.385+max(vec3(0.),cluster-.04)*.68);
+    }
+
+    // Project the sightline through sheets of illuminated gas. The distance
+    // along a ray to each sheet is inversely proportional to its angular
+    // radius. Nearby wisps pass the camera first as the aperture opens.
+    vec3 wake(vec2 ray) {
+      float r=max(.001,length(ray));
+      vec2 dir=ray/r;
+      float a=atan(dir.y,dir.x+1e-6)/(2.*PI);
+      float z=.39/(r+.035)-uFlight.x;
+      vec2 uv=vec2(a,.052*z);
+      float ridge=textureLod(uSky,uv+vec2(.34,.51),2.).a;
+      float flow=textureLod(uSky,uv*vec2(3.,.62)+.11*ridge,2.).a;
+      float folds=a+.039*(ridge-.5)+.01*(flow-.5);
+      float strands=textureLod(uSky,vec2(9.*folds,.016*z)+.24*flow,2.8).a;
+      float threads=textureLod(uSky,vec2(39.*folds,.006*z)+.16*strands,4.).a;
+      float lamp=pow(abs(dot(dir,vec2(.92,.39))),5.);
+      float density=max(0.,.59*flow+.41*ridge+.31*strands+.25*threads-.666);
+      float depth=.48+1.52*lamp+.98*strands;
+      float energy=density*density*depth;
+      // A wider, cooler sheet nearer the viewer moves independently.
+      vec2 pos=vec2(4.*a,.035*(.94/(r+.045)-uFlight.x));
+      float veil=textureLod(uSky,pos+vec2(.025*flow,.4),2.5).a;
+      float lace=textureLod(uSky,pos*vec2(6.,.48)+.15*veil,3.7).a;
+      float fog=smoothstep(.48,.94,veil+.42*(lace-.5));
+      vec3 tone=mix(uMist,uCool,.18+.6*strands);
+      tone=mix(tone,mix(uHot,vec3(.9,.96,1.),.66),smoothstep(.03,.56,energy));
+      vec3 light=tone*(.03+1.55*energy)+mix(uCool,uRim,.22)*(.16+.25*lamp)*fog;
+      // A brief lift in scattered light as the last filaments sweep past.
+      float lift=4.*uFlight.z*(1.-uFlight.z);
+      float open=.018+.26*(1.-uFlight.z)*(1.-uFlight.z);
+      float gate=smoothstep(open*.45,open+.06,r);
+      return light*gate*(1.+1.42*lift)*uFlight.z;
     }
 
     // Occasional short trails pass between the camera and the distant dust.
@@ -187,7 +228,7 @@ export const lens = /* glsl */ `
         float starlight;
         vec2 ray=(uv-vec2(.5,uCamera.w)-uCamera.xy)*uResolution/max(w,h);
         // Weak deflection outside the ring bends the luminous dust lane too.
-        float angularSize=min(w*.397,h*uHero*(uStacked?.205:.248))/((1.+uCamera.z)*max(w,h));
+        float angularSize=min(w*.397,h*uHero*(uStacked?.205:.248))/((1.+lensDistance())*max(w,h));
         ray*=1.-.36*angularSize*angularSize/max(.46*angularSize*angularSize,dot(ray,ray));
         vec3 band=nebula(ray,starlight);
         dust=dust*(1.-.66*passage)+band*passage;
@@ -197,7 +238,7 @@ export const lens = /* glsl */ `
       if(home>0.) {
         vec2 center=vec2(.5,uCamera.w+uTravel*uHero)+uCamera.xy;
         float radius=min(w*.397,h*uHero*(uStacked?.205:.248));
-        float size=radius/(1.+uCamera.z);
+        float size=radius/(1.+lensDistance());
         vec2 screen=(uv-center)*uResolution/size-uPointer*vec2(.081,.035)*(1.-passage);
         float area=1.-smoothstep(2.5,3.8,length(screen));
         if(area>0.){
@@ -207,10 +248,20 @@ export const lens = /* glsl */ `
           visibility*=mix(1.,outside,home);
         }
       }
+      if(uFlight.z>0.) {
+        vec2 ray=(uv-vec2(.5,uCamera.w)-uCamera.xy)*uResolution/max(w,h);
+        float r=length(ray);
+        float speed=uFlight.z;
+        dust*=1.-.89*speed;
+        color+=wake(ray);
+        float scatter=4.*speed*(1.-speed);
+        vec3 bloom=mix(uCool,vec3(.78,.88,1.),.29);
+        color+=bloom*scatter*.34*exp(-r*8.);
+      }
       color+=dust;
       // Let the pocket of sky behind the biography and controls settle into shadow.
       float shade=smoothstep(.34,.63,1.-uv.y)*exp(-pow(abs(uv.x-.5)*3.,2.));
-      float contrast=1.-.39*shade*home*smoothstep(2.18,2.96,uArrival);
+      float contrast=1.-.39*shade*home*smoothstep(${revealAt},${flightEnd},uArrival);
       color*=contrast;
       visibility*=contrast*(1.-.42*(1.-passage)*home*smoothstep(.34,.57,1.-uv.y)*(1.-edges));
       if(uTravel>2.2) {

@@ -1,6 +1,6 @@
 import { defaultPalette, palettes, type Palette } from "./palettes";
 import { starFragment, starVertex } from "./stars";
-import { cameraAt, arrivalDuration } from "./flight";
+import { cameraAt, arrivalDuration, exposureSeconds, hyperspaceAt } from "./flight";
 import { columns, steps, traceRays } from "./rays";
 import { lens } from "./scene";
 import { noise, starField } from "./sky";
@@ -51,6 +51,7 @@ export function createGraphics(gl: WebGL2RenderingContext) {
   const pointTravel = gl.getUniformLocation(points, "uTravel");
   const pointCamera = gl.getUniformLocation(points, "uCamera");
   const pointPrior = gl.getUniformLocation(points, "uPrior");
+  const pointFlight = gl.getUniformLocation(points, "uFlight");
   const pointCount = gl.getUniformLocation(points, "uCount");
   gl.useProgram(points);
   gl.uniform1i(gl.getUniformLocation(points, "uScene"), 2);
@@ -123,6 +124,7 @@ export function createGraphics(gl: WebGL2RenderingContext) {
   gl.uniform1i(location("uSky"), 0);
   gl.uniform1i(location("uRays"), 1);
   const camera = location("uCamera");
+  const flight = location("uFlight");
   const hero = location("uHero");
   const arrival = location("uArrival");
   const clock = location("uClock");
@@ -168,6 +170,8 @@ export function createGraphics(gl: WebGL2RenderingContext) {
       gl.viewport(0, 0, width, height);
       const targetY = 1 - (mobile ? 0.269 : 0.262) * heroHeight;
       const pose = cameraAt(entry, targetY);
+      const motion = hyperspaceAt(entry);
+      gl.uniform3fv(flight, motion);
       gl.uniform4fv(camera, pose);
       gl.uniform1f(arrival, entry);
       gl.uniform1f(time, t);
@@ -186,15 +190,20 @@ export function createGraphics(gl: WebGL2RenderingContext) {
       gl.viewport(0, 0, w, h);
       gl.useProgram(points);
       gl.uniform2f(frameSize, w, h);
+      gl.uniform3fv(pointFlight, motion);
       gl.uniform4fv(pointCamera, pose);
-      gl.uniform4fv(pointPrior, cameraAt(entry - 0.018, targetY));
+      gl.uniform4fv(pointPrior, cameraAt(entry - exposureSeconds, targetY));
       gl.uniform1i(pointCount, count);
       gl.uniform1f(pointTime, t);
       gl.uniform1f(pointTravel, position);
       gl.uniform2f(pointPointer, x, y);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE);
-      gl.drawArrays(gl.POINTS, 0, count + (entry < arrivalDuration ? (mobile ? 2800 : 5200) : 0));
+      const total = count + (entry < arrivalDuration ? (mobile ? 2800 : 5200) : 0);
+      // Long trails use narrow oriented quads, avoiding hardware point-size
+      // limits and shading hundreds of empty pixels on either side of a line.
+      if (motion[2] > 0) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, total);
+      else gl.drawArrays(gl.POINTS, 0, total);
       gl.disable(gl.BLEND);
       gl.useProgram(disk);
     },
