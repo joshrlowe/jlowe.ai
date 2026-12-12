@@ -40,31 +40,7 @@
   --color-fuchsia-dark: #b5179e;
   --color-fuchsia-light: #ff69b4;
 
-  /* Admin uses the arrival aurora palette. Public pages keep the ember tokens. */
-.admin-aurora {
-  --color-primary: #85edff;
-  --color-primary-dark: #3970eb;
-  --color-primary-light: #a3f8ff;
-  --color-primary-glow: rgba(133, 237, 255, 0.35);
-  --color-bg-dark: #03060c;
-  --color-bg-darker: #070b14;
-  --color-bg-card: rgba(16, 21, 31, 0.92);
-  --color-bg-card-solid: #10151f;
-  --color-text-primary: #f0f5fc;
-  --color-text-secondary: #c2c7d2;
-  --color-text-muted: #8b93a7;
-  --color-text-accent: #85edff;
-  --color-border: rgba(240, 245, 252, 0.14);
-  --color-border-light: rgba(133, 237, 255, 0.28);
-  font-family: var(--font-manrope), Arial, sans-serif;
-}
-.admin-aurora :is(h1, h2) {
-  font-family: var(--font-heading), Arial, sans-serif;
-  font-weight: 400;
-  letter-spacing: -0.035em;
-}
-
-/* Neutral - Abyss Black */
+  /* Neutral - Abyss Black */
   --color-bg-space: #000000;
   --color-bg-dark: #000000;
   --color-bg-darker: #000000;
@@ -167,6 +143,30 @@
   --text-folio: clamp(12rem, 28vw, 24rem); /* Project numeral */
   --text-display-xl: clamp(4rem, 12vw, 9.5rem); /* Hero headline */
   --text-pullquote: clamp(2.25rem, 6.5vw, 4.75rem); /* Pull quote */
+}
+
+/* Admin uses the arrival aurora palette. Public pages keep the ember tokens. */
+.admin-aurora {
+  --color-primary: #85edff;
+  --color-primary-dark: #3970eb;
+  --color-primary-light: #a3f8ff;
+  --color-primary-glow: rgba(133, 237, 255, 0.35);
+  --color-bg-dark: #03060c;
+  --color-bg-darker: #070b14;
+  --color-bg-card: rgba(16, 21, 31, 0.92);
+  --color-bg-card-solid: #10151f;
+  --color-text-primary: #f0f5fc;
+  --color-text-secondary: #c2c7d2;
+  --color-text-muted: #8b93a7;
+  --color-text-accent: #85edff;
+  --color-border: rgba(240, 245, 252, 0.14);
+  --color-border-light: rgba(133, 237, 255, 0.28);
+  font-family: var(--font-manrope), Arial, sans-serif;
+}
+.admin-aurora :is(h1, h2) {
+  font-family: var(--font-heading), Arial, sans-serif;
+  font-weight: 400;
+  letter-spacing: -0.035em;
 }
 
 /* ===== BASE STYLES ===== */
