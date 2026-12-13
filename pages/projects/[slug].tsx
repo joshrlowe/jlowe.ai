@@ -81,10 +81,12 @@ export default function ProjectPage({
               <p key={i}>{text}</p>
             ))}
           </div>
-          <aside>
-            <h2>Technologies</h2>
-            <p>{project.tools.join(", ")}</p>
-          </aside>
+          {project.tools.length > 0 && (
+            <aside>
+              <h2>Technologies</h2>
+              <p>{project.tools.join(", ")}</p>
+            </aside>
+          )}
         </div>
       </article>
       <div className={styles.end}>

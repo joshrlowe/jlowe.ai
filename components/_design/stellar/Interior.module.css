@@ -251,6 +251,9 @@
   grid-template-columns: 2.65fr 1fr;
   gap: 7%;
 }
+.body > div:only-child {
+  grid-column: 1 / -1;
+}
 .body p + p {
   margin-top: 22px;
 }

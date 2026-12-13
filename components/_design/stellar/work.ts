@@ -82,6 +82,53 @@ export const work = [
     ],
   },
   {
+    name: "DoorKey",
+    slug: "doorkey-ppo",
+    category: "Machine learning",
+    summary: "I tested whether masking useless actions makes PPO reliable on MiniGrid DoorKey.",
+    notes: [
+      "Unmasked PPO on the 8×8 grid succeeds on 7.0%, 1.5%, and 67.0% of layouts across three seeds. Disabling the drop action solves every layout on all three seeds, in about 18 steps.",
+      "Disabling done, an action that does not undo progress, does not. The same static mask on 16×16 raises mean success from 0.0% to 11.8%, and one seed still never reaches the goal.",
+      "The mask changes how often the agent finds the goal. On the larger grid those successes stay too rare for PPO to turn into a reliable policy.",
+    ],
+  },
+  {
+    name: "PowerInfer",
+    slug: "powerinfer",
+    category: "Machine learning",
+    summary:
+      "With three classmates, I reproduced PowerInfer’s activation locality and compared its throughput with llama.cpp on a consumer CPU.",
+    notes: [
+      "PowerInfer keeps frequently used neurons on the GPU and computes the rest on the CPU. We profiled ReluLLaMA at 7B and 13B and found heavy-tailed activations, with the skew across layers forming a U.",
+      "On an Apple M4 Max, llama.cpp held about 15–18 tokens per second. PowerInfer ranged from 0.77 to 20.59, matching llama.cpp on some prompts and falling behind on others.",
+      "Hot neurons overlapped across prompt types, with Jaccard similarity from 0.749 to 0.834 at 7B. I wrote the pipeline and the local llama.cpp baselines.",
+    ],
+  },
+  {
+    name: "Visual Prompt Injections",
+    slug: "visual-prompt-injections",
+    category: "Literature review",
+    summary:
+      "With Jackson Gates, I reviewed how images can carry instructions that text-only safety checks miss.",
+    notes: [
+      "The review covers typographic attacks, semantic obfuscation, and cross-modal attacks, including FigStep, HADES, MM-SafetyBench, ImgTrojan, and multi-modal linkage.",
+      "Typographic attacks reach an 82.5% success rate on open-source models, and simple changes get around OCR defenses. Semantic obfuscation, which layers typography with generated images and noise, passes 90%.",
+      "Cross-modal attacks are the least defended. One chain-of-thought method reaches 99.4% on GPT-4o. Safety is applied to text, not to the vision encoder or to image and text together.",
+    ],
+  },
+  {
+    name: "World Models",
+    slug: "world-models",
+    category: "Literature review",
+    summary:
+      "With three classmates, I reviewed when decision-time search still helps after a world model has already been trained.",
+    notes: [
+      "A learned world model can predict what an action will do. That prediction does not, by itself, show that searching over those predictions at decision time is worth the cost.",
+      "The review looks at fourteen studies and separates prediction learned during training from search used after the model is fixed. MuZero and continuous-control experiments show search helping in some settings and hurting in others.",
+      "We argue for using online planning only when the comparison holds the trained model fixed, so the search itself is what changes.",
+    ],
+  },
+  {
     name: "Barstool Scheduler",
     slug: "barstool-scheduler",
     category: "Systems",
