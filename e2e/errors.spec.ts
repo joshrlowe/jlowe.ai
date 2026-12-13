@@ -238,20 +238,21 @@ test.describe("Error Handling - Missing Resources", () => {
     await page.goto("/");
     await page.waitForLoadState("load");
 
-    // Check the optimizer directly, including the slides hidden by the carousel.
-    const covers = await page.locator("#projects img").evaluateAll((images: HTMLImageElement[]) =>
-      images.map((image) => {
-        const medium = image.srcset.split(",").find((option) => option.trim().endsWith(" 640w"));
-        return medium?.trim().split(" ")[0] || image.src;
-      })
-    );
-    expect(covers).toHaveLength(3);
+    // Check every slide, including the ones hidden by the carousel.
+    const covers = await page
+      .locator("#projects img")
+      .evaluateAll((images: HTMLImageElement[]) =>
+        images.map((image) => new URL(image.src).pathname)
+      );
+    expect(covers).toEqual([
+      "/images/projects/pitch-recognition.webp",
+      "/images/projects/cinemr.webp",
+      "/images/projects/cross-model-apr-benchmark.webp",
+    ]);
     for (const url of covers) {
-      const response = await page.request.get(url, {
-        headers: { Accept: "image/avif,image/webp" },
-      });
+      const response = await page.request.get(url);
       expect(response.status()).toBe(200);
-      expect(response.headers()["content-type"]).toMatch(/^image\//);
+      expect(response.headers()["content-type"]).toMatch(/^image\/webp/);
     }
     expect(errors).toEqual([]);
   });

@@ -29,6 +29,9 @@ export function ProjectPreview({ project, featured }: { project: Preview; featur
   const src =
     (project.image && !failed.includes(project.image) ? project.image : null) ||
     (!failed.includes(fallback) ? fallback : "/images/arrival-stars.webp");
+  // The bundled covers are already compressed WebP assets. Serve them directly
+  // so navigation never waits on an on-demand conversion of the same file.
+  const bundledCover = src === cover && Boolean(descriptions[project.slug]);
   const alt =
     (src === project.image && project.imageAlt) ||
     (src === cover ? descriptions[project.slug] : "") ||
@@ -39,8 +42,9 @@ export function ProjectPreview({ project, featured }: { project: Preview; featur
         alt={featured === undefined ? alt : ""}
         style={{ objectPosition: project.position || "center" }}
         unoptimized={
-          src.startsWith("https:") &&
-          !new URL(src).hostname.endsWith(".public.blob.vercel-storage.com")
+          bundledCover ||
+          (src.startsWith("https:") &&
+            !new URL(src).hostname.endsWith(".public.blob.vercel-storage.com"))
         }
         fill
         sizes={
