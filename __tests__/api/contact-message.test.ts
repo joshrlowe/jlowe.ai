@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import message from "@/pages/api/contact/message";
+import { sendContactMessage } from "@/lib/email/contact";
 import { allowContact } from "@/lib/email/contactLimit";
 import { SESv2Client } from "@aws-sdk/client-sesv2";
 
@@ -32,7 +33,14 @@ async function post(body: unknown) {
 
 describe("contact message", () => {
   beforeEach(() => {
-    process.env = { ...env, VERCEL: "1", CONTACT_AWS_ROLE_ARN: "preview-role" };
+    process.env = {
+      ...env,
+      VERCEL: "1",
+      VERCEL_ENV: "preview",
+      CONTACT_AWS_ROLE_ARN: "preview-role",
+    };
+    delete process.env.DISABLE_CONTACT_DELIVERY;
+    delete process.env.ENABLE_LOCAL_CONTACT_DELIVERY;
     jest.clearAllMocks();
     jest.mocked(allowContact).mockResolvedValue(true);
     jest.mocked(SESv2Client).mockImplementation(() => ({ send }) as unknown as SESv2Client);
@@ -41,21 +49,52 @@ describe("contact message", () => {
   afterEach(() => {
     process.env = env;
   });
-  it("sends plain text only to the configured owner", async () => {
-    const res = await post({ ...example, to: "other@example.com", from: "other@example.com" });
-    expect(send).toHaveBeenCalledWith({
-      FromEmailAddress: "Josh Lowe Portfolio <contact@jlowe.ai>",
-      Destination: { ToAddresses: ["joshlowe.cs@gmail.com"] },
-      ReplyToAddresses: ["visitor@example.com"],
-      Content: {
-        Simple: {
-          Subject: { Charset: "UTF-8", Data: "New message from jlowe.ai" },
-          Body: { Text: { Charset: "UTF-8", Data: "Example <visitor@example.com>\n\nHello!" } },
-        },
-      },
-    });
-    expect(res.status).toHaveBeenCalledWith(200);
+  it("blocks local delivery by default even with provider credentials", async () => {
+    delete process.env.VERCEL;
+    delete process.env.VERCEL_ENV;
+    const res = await post(example);
+    expect(res.status).toHaveBeenCalledWith(503);
+    expect(allowContact).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
   });
+  it("allows explicitly enabled local delivery", async () => {
+    delete process.env.VERCEL;
+    delete process.env.VERCEL_ENV;
+    delete process.env.CONTACT_AWS_ROLE_ARN;
+    delete process.env.RESEND_API_KEY;
+    process.env.ENABLE_LOCAL_CONTACT_DELIVERY = "true";
+    const res = await post(example);
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+  it("blocks browser test servers even if delivery is explicitly enabled", async () => {
+    process.env.DISABLE_CONTACT_DELIVERY = "1";
+    process.env.ENABLE_LOCAL_CONTACT_DELIVERY = "true";
+    const res = await post(example);
+    expect(res.status).toHaveBeenCalledWith(503);
+    expect(allowContact).not.toHaveBeenCalled();
+    await expect(sendContactMessage("Test", "test@example.com", "Hello")).resolves.toBe(false);
+    expect(send).not.toHaveBeenCalled();
+  });
+  it.each(["preview", "production"])(
+    "sends plain text only to the configured owner in %s",
+    async (environment) => {
+      process.env.VERCEL_ENV = environment;
+      const res = await post({ ...example, to: "other@example.com", from: "other@example.com" });
+      expect(send).toHaveBeenCalledWith({
+        FromEmailAddress: "Josh Lowe Portfolio <contact@jlowe.ai>",
+        Destination: { ToAddresses: ["joshlowe.cs@gmail.com"] },
+        ReplyToAddresses: ["visitor@example.com"],
+        Content: {
+          Simple: {
+            Subject: { Charset: "UTF-8", Data: "New message from jlowe.ai" },
+            Body: { Text: { Charset: "UTF-8", Data: "Example <visitor@example.com>\n\nHello!" } },
+          },
+        },
+      });
+      expect(res.status).toHaveBeenCalledWith(200);
+    }
+  );
   it.each([
     {},
     { email: "invalid" },

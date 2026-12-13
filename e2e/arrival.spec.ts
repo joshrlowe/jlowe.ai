@@ -4,16 +4,21 @@ test("the homepage intro runs once and can be replayed without skip or pause con
   page,
 }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" });
-  const hasWebGL = await page.evaluate(
-    () => !!document.createElement("canvas").getContext("webgl2")
-  );
-  test.skip(!hasWebGL, "The animation needs WebGL 2");
-
   const skip = page.getByRole("button", { name: "Skip intro" });
   const replay = page.getByRole("button", { name: "Replay intro" });
   await expect(skip).toHaveCount(0);
   await expect(page.locator("canvas")).toHaveAttribute("data-entry", "complete");
   await expect(page.getByRole("heading", { name: "Josh Lowe" })).toBeVisible();
+
+  if ((await page.locator("canvas").getAttribute("data-static")) === "true") {
+    await expect(replay).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Explore work" })).toBeVisible();
+    const poster = await page
+      .locator("#home")
+      .evaluate((home) => getComputedStyle(home, "::before").backgroundImage);
+    expect(poster).toContain("arrival");
+    return;
+  }
 
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(replay).toBeVisible();

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { linkTab } from "./fixtures/keyboard";
 import AxeBuilder from "@axe-core/playwright";
 
 /**
@@ -106,23 +107,23 @@ test.describe("Accessibility - Keyboard Navigation", () => {
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
   });
-  test("reaches the main destinations with Tab", async ({ page }) => {
+  test("reaches the main destinations with Tab", async ({ page, browserName }) => {
     await page.goto("/");
     await expect(page.locator("canvas")).toHaveAttribute("data-entry", "complete");
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(linkTab(browserName));
     await expect(page.getByRole("link", { name: "Josh Lowe, home" })).toBeFocused();
     for (const name of ["About", "Projects", "Contact"]) {
-      await page.keyboard.press("Tab");
+      await page.keyboard.press(linkTab(browserName));
       await expect(
         page.getByRole("navigation", { name: "Main" }).getByRole("link", { name })
       ).toBeFocused();
     }
   });
-  test("moves backwards with Shift+Tab", async ({ page }) => {
+  test("moves backwards with Shift+Tab", async ({ page, browserName }) => {
     await page.goto("/#home");
     const nav = page.getByRole("navigation", { name: "Main" });
     await nav.getByRole("link", { name: "Projects" }).focus();
-    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press(linkTab(browserName, true));
     await expect(nav.getByRole("link", { name: "About" })).toBeFocused();
   });
   test("activates the About link with Enter", async ({ page }) => {
@@ -145,19 +146,19 @@ test.describe("Accessibility - Keyboard Navigation", () => {
     await expect(button).toBeFocused();
   });
 
-  test("keeps focus in the message form while it is open", async ({ page }) => {
+  test("keeps focus in the message form while it is open", async ({ page, browserName }) => {
     await page.goto("/#contact");
     await page.getByRole("button", { name: "Send a message" }).click();
     await page.getByRole("textbox", { name: "Your name" }).focus();
     for (const name of ["Email address", "Message", "Send message"]) {
-      await page.keyboard.press("Tab");
+      await page.keyboard.press(linkTab(browserName));
       await expect(
         page
           .getByRole("dialog")
           .getByRole(name === "Send message" ? "button" : "textbox", { name, exact: true })
       ).toBeFocused();
     }
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(linkTab(browserName));
     await expect(page.locator("main a:focus, header a:focus")).toHaveCount(0);
   });
 });

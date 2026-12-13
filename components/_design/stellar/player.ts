@@ -22,6 +22,16 @@ export function createPlayer(
 ): Player | null {
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false });
   if (!gl) return null;
+  // A software renderer can expose WebGL 2 but take seconds per frame.
+  // Use the existing stills before compiling the full-screen shaders.
+  const debug = gl.getExtension("WEBGL_debug_renderer_info");
+  if (
+    debug &&
+    /swiftshader|llvmpipe|softpipe|software rasterizer/i.test(
+      gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)
+    )
+  )
+    return null;
   let graphics = createGraphics(gl);
   let palette = defaultPalette;
   let stage = initial;

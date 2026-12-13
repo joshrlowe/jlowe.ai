@@ -2,6 +2,10 @@ import { test, expect } from "@playwright/test";
 
 test.describe("Home Page", () => {
   test.beforeEach(async ({ page }) => {
+    // Vercel serves this script at the edge, outside the local Next.js server.
+    await page.route("**/_vercel/insights/script.js", (route) =>
+      route.fulfill({ contentType: "application/javascript", body: "" })
+    );
     await page.goto("/");
   });
 
@@ -46,16 +50,10 @@ test.describe("Home Page", () => {
     );
   });
   test("should have no console errors on load", async ({ page }) => {
-    const consoleErrors: string[] = [];
-
-    page.on("console", (msg) => {
-      if (msg.type() === "error") {
-        consoleErrors.push(msg.text());
-      }
-    });
-
-    await page.goto("/");
-    await page.waitForLoadState("load");
+    await expect(page.locator("canvas")).toHaveAttribute("data-entry", "complete");
+    const consoleErrors = (await page.consoleMessages())
+      .filter((msg) => msg.type() === "error")
+      .map((msg) => msg.text());
 
     // Filter out known warnings/errors that are acceptable in CI/test environment
     const criticalErrors = consoleErrors.filter((error) => {
@@ -106,14 +104,8 @@ test.describe("Home Page", () => {
   });
 
   test("should load without JavaScript errors", async ({ page }) => {
-    const errors: Error[] = [];
-
-    page.on("pageerror", (error) => {
-      errors.push(error);
-    });
-
-    await page.goto("/");
-    await page.waitForLoadState("load");
+    await expect(page.locator("canvas")).toHaveAttribute("data-entry", "complete");
+    const errors = await page.pageErrors();
 
     // Filter out WebGL errors (expected in Firefox CI)
     const criticalErrors = errors.filter(

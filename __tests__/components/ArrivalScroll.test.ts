@@ -38,7 +38,9 @@ describe("Arrival scroll camera", () => {
     }
     const canvas = document.createElement("canvas");
     canvas.getBoundingClientRect = () => new DOMRect(0, 0, 800, 1000);
-    canvas.getContext = jest.fn().mockReturnValue({ isContextLost: () => false });
+    canvas.getContext = jest
+      .fn()
+      .mockReturnValue({ isContextLost: () => false, getExtension: () => null });
     jest.mocked(createGraphics).mockReturnValue({
       draw,
       resize: jest.fn(),
@@ -56,6 +58,20 @@ describe("Arrival scroll camera", () => {
     scroll(originalScroll);
     draw.mockClear();
   });
+
+  it.each(["ANGLE (Google, SwiftShader)", "llvmpipe (LLVM)"])(
+    "uses the static scene on %s without compiling shaders",
+    (renderer) => {
+      const canvas = document.createElement("canvas");
+      canvas.getContext = jest.fn().mockReturnValue({
+        getExtension: () => ({ UNMASKED_RENDERER_WEBGL: 37446 }),
+        getParameter: () => renderer,
+      });
+      jest.mocked(createGraphics).mockClear();
+      expect(createPlayer(canvas, false, "home", true, jest.fn(), jest.fn())).toBeNull();
+      expect(createGraphics).not.toHaveBeenCalled();
+    }
+  );
 
   it.each([60, 120])("interpolates sparse input at %i Hz and returns to idle", (hz) => {
     const ms = 1000 / hz;

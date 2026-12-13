@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { linkTab } from "./fixtures/keyboard";
 
 const destinations = [
   { name: "About", href: "/about", heading: "Josh Lowe" },
@@ -55,10 +56,10 @@ for (const width of [1280, 375]) {
       await expect(header).toHaveAttribute("data-top", "false");
       await expect(header).toBeInViewport();
     });
-    test("can be traversed using the keyboard", async ({ page }) => {
+    test("can be traversed using the keyboard", async ({ page, browserName }) => {
       await page.getByRole("link", { name: "Josh Lowe, home" }).focus();
       for (const { name } of destinations) {
-        await page.keyboard.press("Tab");
+        await page.keyboard.press(linkTab(browserName));
         await expect(
           page.getByRole("navigation", { name: "Main" }).getByRole("link", { name })
         ).toBeFocused();

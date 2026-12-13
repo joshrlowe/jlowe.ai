@@ -204,15 +204,14 @@ test.describe("Error Handling - Console Errors", () => {
       errors.push(error.message);
     });
 
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
-    await page.waitForLoadState("load");
-
-    // Navigate to other pages using consistent page.goto()
-    await page.goto("/about");
-    await page.waitForLoadState("load");
-
-    await page.goto("/projects");
-    await page.waitForLoadState("load");
+    await expect(page.locator("canvas")).toHaveAttribute("data-entry", "complete");
+    const nav = page.getByRole("navigation", { name: "Main" });
+    await nav.getByRole("link", { name: "About" }).click();
+    await expect(page).toHaveURL("/about");
+    await nav.getByRole("link", { name: "Projects" }).click();
+    await expect(page).toHaveURL("/projects");
 
     // Filter out expected errors (WebGL, ChunkLoadError, etc.)
     const criticalErrors = errors.filter(
@@ -370,18 +369,14 @@ test.describe("Error Handling - Browser Compatibility", () => {
       errors.push(error.message);
     });
 
-    // Use page.goto() for all navigation to avoid interruption
-    await page.goto("/");
-    await page.waitForLoadState("load");
-
-    await page.goto("/about");
-    await page.waitForLoadState("load");
-
-    await page.goto("/projects");
-    await page.waitForLoadState("load");
-
-    await page.goto("/contact");
-    await page.waitForLoadState("load");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const path of ["/", "/about", "/projects", "/contact"]) {
+      // Let the hydration requests finish before replacing the document.
+      const session = page.waitForResponse("**/api/auth/session");
+      await page.goto(path);
+      await (await session).finished();
+      await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+    }
 
     // Filter out expected errors (WebGL, ChunkLoadError, etc.)
     const criticalErrors = errors.filter(

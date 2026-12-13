@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { allowContact } from "@/lib/email/contactLimit";
-import { sendContactMessage } from "@/lib/email/contact";
+import { contactDeliveryEnabled, sendContactMessage } from "@/lib/email/contact";
 import { validateEmail } from "@/lib/utils/validators";
 
 export const config = { api: { bodyParser: { sizeLimit: "16kb" } } };
@@ -32,6 +32,7 @@ export default async function message(req: NextApiRequest, res: NextApiResponse)
   ) {
     return res.status(400).json({ error: "Please check your name, email and message." });
   }
+  if (!contactDeliveryEnabled()) return res.status(503).json({ error: "Delivery disabled." });
   if (!(await allowContact(req, res))) return;
   const sent = await sendContactMessage(name, email, body);
   if (!sent) return res.status(502).json({ error: "Delivery failed." });

@@ -429,27 +429,9 @@ test.describe("Performance - Mobile Performance", () => {
     await page.goto("/");
     await page.waitForLoadState("load");
 
-    // Check if page is tall enough to scroll
-    const scrollHeight = await page.evaluate(() => document.body.scrollHeight);
-    const viewportHeight = 667;
-
-    if (scrollHeight <= viewportHeight + 100) {
-      console.log("Page not tall enough to test scrolling");
-      return;
-    }
-
-    // Scroll down
-    await page.evaluate(() => {
-      window.scrollTo({ top: 1000, behavior: "smooth" });
-    });
-
-    await page.waitForTimeout(1000);
-
-    // Check scroll position - should have scrolled some amount
-    const scrollY = await page.evaluate(() => window.scrollY);
-
-    // Flexible threshold - just ensure scrolling worked
-    expect(scrollY).toBeGreaterThan(0);
+    await expect(page.locator("canvas")).toHaveAttribute("data-entry", "complete");
+    await page.evaluate(() => window.scrollTo({ top: 1000, behavior: "smooth" }));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   });
 });
 

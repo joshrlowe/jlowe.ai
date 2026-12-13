@@ -6,7 +6,16 @@ import { sendEmail } from "./resend";
 const inbox = "joshlowe.cs@gmail.com";
 const subject = "New message from jlowe.ai";
 
+export function contactDeliveryEnabled() {
+  if (process.env.DISABLE_CONTACT_DELIVERY === "1") return false;
+  const hosted =
+    process.env.VERCEL === "1" &&
+    (process.env.VERCEL_ENV === "preview" || process.env.VERCEL_ENV === "production");
+  return hosted || process.env.ENABLE_LOCAL_CONTACT_DELIVERY === "true";
+}
+
 export async function sendContactMessage(name: string, email: string, message: string) {
+  if (!contactDeliveryEnabled()) return false;
   const text = name + " <" + email + ">\n\n" + message;
   const roleArn = process.env.CONTACT_AWS_ROLE_ARN;
   if (!roleArn && getEmailConfig()) {

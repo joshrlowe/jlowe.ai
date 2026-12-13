@@ -20,7 +20,9 @@ Configure the server’s `BLOB_READ_WRITE_TOKEN` for a public Vercel Blob store.
 
 ## Contact
 
-The form posts to `/api/contact/message`. Amazon SES in us-east-1 sends plain text from `contact@jlowe.ai` to the configured portfolio inbox with the visitor in Reply-To. On Vercel the dev branch uses `CONTACT_AWS_ROLE_ARN`, a preview-only OIDC role limited to this sender and recipient. Local development can use the AWS SDK credential chain. The existing Resend configuration remains available for environments without the contact role.
+The form posts to `/api/contact/message`. Amazon SES in us-east-1 sends plain text from `contact@jlowe.ai` to the configured portfolio inbox with the visitor in Reply-To. Configure `CONTACT_AWS_ROLE_ARN` separately for Vercel preview and production with each OIDC role limited to its environment, sender and recipient. The existing Resend configuration remains available for environments without the contact role.
+
+Local delivery is disabled by default. Set `ENABLE_LOCAL_CONTACT_DELIVERY=true` only when intentionally sending real messages with local credentials. Playwright starts a dedicated server with `DISABLE_CONTACT_DELIVERY=1`, which overrides both local and hosted delivery.
 
 The endpoint limits valid submissions to five per IP per hour. It uses Upstash when configured and otherwise reserves attempts in PostgreSQL using a hashed IP. The request body and email address stay out of the activity log. Tests mock delivery.
 
@@ -28,4 +30,4 @@ The endpoint limits valid submissions to five per IP per hour. It uses Upstash w
 
 The sky, flight, accretion disk and eclipse are rendered locally. The sky texture stores the distant stars seen through the lens and the noise used for the dust and eclipse. The first pass writes the scene and a visibility mask into an adaptive render target. A second pass draws individual stars at display resolution, capped at 8.4 million pixels. The mask keeps the stars out of the lens shadow, the eclipse and the foreground horizon. During the exit, each star spans its projected positions at shutter open and close. The same stars render as points once the camera slows. Stars at different depths move at different speeds as the pointer moves. On touch screens the sky drifts without requiring a gesture.
 
-The WebP files are stills from the shaders for browsers without WebGL 2. See the [project covers and prompts](../../../docs/project-covers.md) for the gallery assets.
+The WebP files are stills from the shaders for browsers without WebGL 2 and for software rasterizers such as SwiftShader. See the [project covers and prompts](../../../docs/project-covers.md) for the gallery assets.
