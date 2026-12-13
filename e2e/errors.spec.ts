@@ -238,7 +238,21 @@ test.describe("Error Handling - Missing Resources", () => {
     await page.goto("/");
     await page.waitForLoadState("load");
 
-    // Should not have missing images
+    // Check the optimizer directly, including the slides hidden by the carousel.
+    const covers = await page.locator("#projects img").evaluateAll((images: HTMLImageElement[]) =>
+      images.map((image) => {
+        const medium = image.srcset.split(",").find((option) => option.trim().endsWith(" 640w"));
+        return medium?.trim().split(" ")[0] || image.src;
+      })
+    );
+    expect(covers).toHaveLength(3);
+    for (const url of covers) {
+      const response = await page.request.get(url, {
+        headers: { Accept: "image/avif,image/webp" },
+      });
+      expect(response.status()).toBe(200);
+      expect(response.headers()["content-type"]).toMatch(/^image\//);
+    }
     expect(errors).toEqual([]);
   });
 
@@ -359,9 +373,8 @@ test.describe("Error Handling - Offline Support", () => {
 
     // Graceful = the app recovers cleanly once connectivity returns.
     await context.setOffline(false);
-    await page.goto("/");
-    await page.waitForLoadState("domcontentloaded");
-    await expect(page.locator("body")).toBeVisible();
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("heading", { name: "Josh Lowe", exact: true })).toBeVisible();
   });
 });
 
@@ -377,7 +390,7 @@ test.describe("Error Handling - Browser Compatibility", () => {
     for (const path of ["/", "/about", "/projects", "/contact"]) {
       // Let the hydration requests finish before replacing the document.
       const session = page.waitForResponse("**/api/auth/session");
-      await page.goto(path);
+      await page.goto(path, { waitUntil: "domcontentloaded" });
       await (await session).finished();
       await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
     }
@@ -391,24 +404,26 @@ test.describe("Error Handling - Browser Compatibility", () => {
 });
 
 test.describe("Error Handling - Graceful Degradation", () => {
-  test("should work without JavaScript (basic content)", async ({ browser }) => {
-    // Create a new context with JavaScript disabled
-    const context = await browser.newContext({ javaScriptEnabled: false });
-    const page = await context.newPage();
+  test.describe("Without JavaScript", () => {
+    test.use({ javaScriptEnabled: false });
 
-    try {
-      await page.goto("/");
-
-      // Basic content should still be visible (may show noscript content)
-      const hasContent = await page.locator("body").isVisible();
-      expect(hasContent).toBeTruthy();
-
-      // Links should still be present (or noscript message)
-      const links = await page.locator("a").count();
-      expect(links).toBeGreaterThanOrEqual(0);
-    } finally {
-      await context.close();
-    }
+    test("exposes the introduction and working navigation before images finish", async ({
+      page,
+    }) => {
+      // Without JS, Firefox fetches even offscreen slides before firing load.
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("heading", { name: "Josh Lowe", exact: true })).toBeVisible();
+      const nav = page.getByRole("navigation", { name: "Main" });
+      for (const [name, href] of [
+        ["About", "/about"],
+        ["Projects", "/projects"],
+        ["Contact", "#contact"],
+      ]) {
+        const link = nav.getByRole("link", { name });
+        await expect(link).toBeVisible();
+        await expect(link).toHaveAttribute("href", href);
+      }
+    });
   });
 
   test("should handle CSS loading failure", async ({ page }) => {
