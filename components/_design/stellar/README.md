@@ -6,7 +6,7 @@ The first visit to the top of the homepage in a tab opens with a three-second ap
 
 The carousel supports buttons, arrow keys and horizontal swipes. The layout remembers the selection. On browsers with View Transitions, Explore all projects carries the selected artwork into the matching card. Back to top and the homepage logo move through the scenes in reverse. Reduced motion skips both transitions.
 
-The portfolio reads published projects from Prisma. The Featured Project checkbox controls carousel membership. Homepage order sorts the selection by ascending number, followed by unnumbered projects in archive order. The archive can filter by technology. Each date label uses the UTC start and release years, showing Present for ongoing work without a release date.
+The portfolio reads published projects from Prisma. In Projects Admin, use **Edit selection** to add, remove, or reorder published projects. **Restore defaults** selects Pitch Vision, CineMR, and Code Repair Benchmark in that order. **Save selection** updates the carousel in one transaction. An empty selection keeps the archive link. The individual project’s Featured Project checkbox and Homepage order field edit the same settings. Unnumbered projects follow numbered ones in archive order. The archive can filter by technology. Each date label uses the UTC start and release years, showing Present for ongoing work without a release date.
 
 ## Project editor
 

@@ -3,26 +3,19 @@ import { useToast } from "./ToastProvider";
 import { LoadingSpinner, Modal, adminStyles, PROJECT_STATUSES } from "./shared";
 import type { ProjectFormData as FormDataState } from "./projects/ProjectForm";
 import { resources } from "@/lib/projectContent";
+import { ProjectSelection, type SelectionProject } from "./projects/ProjectSelection";
 import { ProjectForm, ProjectListItem } from "./projects";
 import { parseJsonField } from "@/lib/utils/jsonUtils";
 
-interface ProjectRow {
-  id: string;
-  title: string;
-  slug?: string;
-  status?: string;
+interface ProjectRow extends SelectionProject {
   shortDescription?: string;
   longDescription?: string;
-  startDate?: string | Date | null;
   releaseDate?: string | Date | null;
-  featured?: boolean;
   category?: string | null;
   tags?: unknown;
   techStack?: unknown;
   links?: unknown;
-  images?: unknown;
   papers?: unknown;
-  backgroundImage?: string | null;
   teamMembers?: { name: string; email?: string | null }[];
 }
 
@@ -69,6 +62,7 @@ export default function ProjectsSettingsSection({ onError }: ProjectsSettingsSec
     try {
       setLoading(true);
       const res = await fetch("/api/admin/projects");
+      if (!res.ok) throw new Error("Failed to load projects");
       const data = await res.json();
       setProjects(data);
     } catch (_error) {
@@ -256,6 +250,7 @@ export default function ProjectsSettingsSection({ onError }: ProjectsSettingsSec
 
   return (
     <div className="space-y-6">
+      <ProjectSelection projects={projects} onSaved={fetchProjects} />
       <div className="flex flex-wrap gap-4">
         <input
           type="text"

@@ -1,7 +1,7 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import { ProjectStory } from "@/components/_design/stellar/ProjectStory";
-import { featuredProjects } from "@/components/_design/stellar/work";
+import { featuredProjects } from "@/lib/projectSelection";
 import { publishedProjects, projectPreview } from "@/lib/stellarProjects";
 import prisma from "@/lib/prisma";
 

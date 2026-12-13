@@ -82,21 +82,21 @@ test("the carousel wraps and retains its selection across the project archive", 
   await page.goto("/#projects");
   const section = page.locator("#projects");
   const card = section.getByRole("link", { name: /View project/ });
-  const first = "CineMR";
+  const first = "Pitch Vision";
   await expect(card).toHaveCount(1);
   await expect(card).toContainText(first);
   await section.getByRole("button", { name: "Previous project" }).click();
-  await expect(card).toContainText("NutriLLaVA");
+  await expect(card).toContainText("Code Repair Benchmark");
   await section.getByRole("button", { name: "Next project" }).click();
   await expect(card).toContainText(first);
   await card.focus();
   await page.keyboard.press("ArrowRight");
-  await expect(card).toContainText("Code Repair Benchmark");
+  await expect(card).toContainText("CineMR");
   await expect(card).toBeFocused();
   await page.keyboard.press("ArrowLeft");
   await expect(card).toContainText(first);
-  await section.getByRole("button", { name: "Show NutriLLaVA" }).click();
-  await expect(card).toHaveAttribute("href", "/projects/nutrillava");
+  await section.getByRole("button", { name: "Show Code Repair Benchmark" }).click();
+  await expect(card).toHaveAttribute("href", "/projects/cross-model-apr-benchmark");
   const before = await section.evaluate((el) => el.getBoundingClientRect().height);
   await section.getByRole("link", { name: "Explore all projects" }).click();
   await expect(page.getByRole("heading", { name: "All projects" })).toBeInViewport();
@@ -104,14 +104,16 @@ test("the carousel wraps and retains its selection across the project archive", 
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await page.getByRole("link", { name: "Selected projects" }).click();
   await expect(card).toBeInViewport();
-  await expect(card).toContainText("NutriLLaVA");
+  await expect(card).toContainText("Code Repair Benchmark");
   await expect(page.locator("html")).not.toHaveAttribute("data-project-transition", "");
   expect(await section.evaluate((el) => el.getBoundingClientRect().height)).toBe(before);
   await card.click();
-  await expect(page.getByRole("heading", { level: 1, name: "NutriLLaVA" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Code Repair Benchmark" })
+  ).toBeVisible();
   await page.goBack();
   await expect(card).toBeInViewport();
-  await expect(card).toContainText("NutriLLaVA");
+  await expect(card).toContainText("Code Repair Benchmark");
 });
 
 test("the home page leads with Leidos and returns through the scene", async ({ page }) => {

@@ -1,12 +1,3 @@
-// Publication dates order the archive. The homepage has its own editorial order.
-export function featuredProjects<T extends { featured: boolean; featuredOrder: number | null }>(
-  projects: T[]
-) {
-  return projects
-    .filter((project) => project.featured)
-    .sort((a, b) => (a.featuredOrder ?? Infinity) - (b.featuredOrder ?? Infinity));
-}
-
 // Short editorial introductions accompany the published CMS records.
 export const work = [
   {

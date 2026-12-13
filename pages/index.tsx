@@ -1,4 +1,4 @@
-import { featuredProjects } from "@/components/_design/stellar/work";
+import { featuredProjects } from "@/lib/projectSelection";
 import { SelectedProjects } from "@/components/_design/stellar/SelectedProjects";
 import { publishedProjects, projectPreview, type Preview } from "@/lib/stellarProjects";
 import {

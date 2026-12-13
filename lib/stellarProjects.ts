@@ -13,7 +13,7 @@ import {
 export async function publishedProjects(slug?: string) {
   const rows = await prisma.project.findMany({
     where: { status: { not: "Draft" }, slug: slug ?? { not: null } },
-    orderBy: { startDate: "desc" },
+    orderBy: [{ startDate: "desc" }, { id: "asc" }],
     select: {
       slug: true,
       title: true,

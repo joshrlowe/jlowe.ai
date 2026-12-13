@@ -7,7 +7,7 @@ export const siteDefaults = {
   homeLabel: "Josh Lowe, home",
   seoTitle: "Josh Lowe — Machine Learning & Software Engineering",
   seoDescription:
-    "I’m Josh Lowe, a software engineer at Leidos building computer vision systems for satellite imagery. Explore my work in machine learning and software engineering.",
+    "I’m Josh Lowe, a software engineer at Leidos. Explore my work in computer vision, machine learning infrastructure, and software engineering.",
 };
 
 export const landingDefaults = {
@@ -21,9 +21,9 @@ export const landingDefaults = {
   secondaryCta: "Let’s talk",
   aboutHeading: "About me",
   aboutFirst:
-    "At Leidos, I build software that helps analysts spot changes in satellite imagery. One of the hardest parts is telling a real change on the ground from a shift in the camera angle.",
+    "I’m a software engineer at Leidos, where I develop computer vision models and build the infrastructure that runs them.",
   aboutSecond:
-    "I work on both sides of that problem. I develop computer vision models to compare images and build the Kubernetes platform that runs them. I’m also finishing my master’s in computer science at UCF.",
+    "I’m also finishing my master’s in computer science at UCF. In my own projects, I’ve explored how well AI can recognize a pitch from a baseball broadcast and fix bugs in code.",
   aboutMore: "More about me",
   contactHeading: "Let’s talk",
   contactPrompt: "Tell me what you’re building or ask me about a project.",
@@ -34,13 +34,13 @@ export const landingDefaults = {
 export const aboutDefaults = {
   seoTitle: "About Josh Lowe",
   seoDescription:
-    "How I build ML systems for satellite imagery at Leidos, my work on cardiac MRI at UCF, and my background in computer science and mathematics.",
+    "My work in computer vision and machine learning infrastructure at Leidos, cardiac MRI research at UCF, and background in computer science and mathematics.",
   backLabel: "Introduction",
   name: "Josh Lowe",
   introduction:
-    "I’m a software engineer at Leidos. I work on a question that sounds simple until you put two satellite images side by side. What actually changed on the ground?",
+    "I’m a software engineer at Leidos working on computer vision and machine learning infrastructure.",
   second:
-    "A different viewing angle can make the same building look like it moved. I’m developing a way to bring both images into a common overhead view, then identify individual objects and compare them over time. I also design the infrastructure that runs those models.",
+    "I like working on the questions that come up when people start using a model. How well does it handle data it hasn’t seen before? How do we keep it running reliably as demand grows?",
   resumeLabel: "Download résumé",
   resumeHref: "/josh-lowe-resume.pdf",
   experienceHeading: "Experience",
@@ -49,13 +49,13 @@ export const aboutDefaults = {
       org: "Leidos",
       dates: "Sep 2026 – Present",
       role: "Software Engineer",
-      body: "I’m building a highly available ML platform on RKE2 Kubernetes. KEDA scales workloads as jobs arrive, and HAMi lets them share GPUs. I use Helm and Skaffold to deploy the platform. On the vision side, I work on instance segmentation and use multi-view geometry and diffusion models to align satellite images.",
+      body: "I develop models that help computers interpret images. I also build and maintain a Kubernetes platform that scales machine learning workloads and lets multiple jobs share GPUs.",
     },
     {
       org: "Leidos",
       dates: "May 2026 – Sep 2026",
       role: "AI Data Science Intern",
-      body: "I built a conversational assistant that lets geospatial analysts find an area, retrieve satellite imagery and run change detection in one exchange. I also built a pipeline to convert simulation data to the OGC CDB 1.2 standard and validate the results.",
+      body: "I built a conversational assistant that helped analysts find and work with data. I also automated the conversion and validation of datasets used in simulations.",
     },
     {
       org: "AI MIND Lab, UCF",

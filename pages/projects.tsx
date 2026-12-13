@@ -2,7 +2,7 @@ import { useContext } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { projectPreview, publishedProjects, type Preview } from "@/lib/stellarProjects";
-import { featuredProjects } from "@/components/_design/stellar/work";
+import { featuredProjects } from "@/lib/projectSelection";
 import { ProjectsLink } from "@/components/_design/stellar/ProjectsLink";
 import { Arrow, FeaturedProject, PortfolioLayout } from "@/components/_design/stellar/Layout";
 import { ProjectPreview } from "@/components/_design/stellar/Preview";
