@@ -102,7 +102,8 @@ export default defineConfig({
 
   /* Run your local dev server before starting the tests */
   webServer: {
-    command: "npm run dev",
+    command: process.env.PLAYWRIGHT_USE_BUILD ? "npm start" : "npm run dev",
+    env: process.env.PLAYWRIGHT_USE_BUILD ? { NODE_ENV: "production" } : {},
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,
     timeout: 120 * 1000,

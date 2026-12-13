@@ -36,6 +36,7 @@ concurrency:
 # =============================================================================
 env:
   NODE_VERSION: "24"
+  PLAYWRIGHT_USE_BUILD: "1"
   DATABASE_URL: postgresql://postgres:postgres@localhost:5432/test_db
   NEXTAUTH_SECRET: test-secret-for-ci
   NEXTAUTH_URL: http://localhost:3000
@@ -124,6 +125,23 @@ jobs:
     runs-on: ubuntu-latest
     needs: lint
 
+    services:
+      postgres:
+        # pgvector image: the schema declares a vector(1024) column, so plain
+        # postgres:15 fails `prisma db push` with `type "vector" does not exist`.
+        image: pgvector/pgvector:pg15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: test_db
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -139,6 +157,11 @@ jobs:
 
       - name: Generate Prisma client
         run: npx prisma generate
+
+      - name: Prepare database for static rendering
+        run: |
+          npx prisma migrate deploy
+          npx tsx scripts/seed-portfolio-ci.ts
 
       - name: Build Next.js application
         run: npm run build
@@ -175,7 +198,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: nextjs-build
-          path: .next/
+          path: |
+            .next/
+            !.next/cache/
+          include-hidden-files: true
           retention-days: 1
 
   # ===========================================================================
@@ -367,6 +393,9 @@ jobs:
           DATABASE_URL: ${{ env.DATABASE_URL }}
         continue-on-error: true
 
+      - name: Seed portfolio fixtures
+        run: npx tsx scripts/seed-portfolio-ci.ts
+
       - name: Build Next.js application
         run: npm run build
         env:
@@ -460,6 +489,15 @@ jobs:
         env:
           DATABASE_URL: ${{ env.DATABASE_URL }}
         continue-on-error: true
+
+      - name: Seed portfolio fixtures
+        run: npx tsx scripts/seed-portfolio-ci.ts
+
+      - name: Use the verified production build
+        uses: actions/download-artifact@v4
+        with:
+          name: nextjs-build
+          path: .next
 
       - name: Cache Playwright browsers
         uses: actions/cache@v6
@@ -607,6 +645,15 @@ jobs:
           DATABASE_URL: ${{ env.DATABASE_URL }}
         continue-on-error: true
 
+      - name: Seed portfolio fixtures
+        run: npx tsx scripts/seed-portfolio-ci.ts
+
+      - name: Use the verified production build
+        uses: actions/download-artifact@v4
+        with:
+          name: nextjs-build
+          path: .next
+
       - name: Cache Playwright browsers
         uses: actions/cache@v6
         with:
@@ -696,6 +743,15 @@ jobs:
           DATABASE_URL: ${{ env.DATABASE_URL }}
         continue-on-error: true
 
+      - name: Seed portfolio fixtures
+        run: npx tsx scripts/seed-portfolio-ci.ts
+
+      - name: Use the verified production build
+        uses: actions/download-artifact@v4
+        with:
+          name: nextjs-build
+          path: .next
+
       - name: Cache Playwright browsers
         uses: actions/cache@v6
         with:
@@ -784,6 +840,15 @@ jobs:
         env:
           DATABASE_URL: ${{ env.DATABASE_URL }}
         continue-on-error: true
+
+      - name: Seed portfolio fixtures
+        run: npx tsx scripts/seed-portfolio-ci.ts
+
+      - name: Use the verified production build
+        uses: actions/download-artifact@v4
+        with:
+          name: nextjs-build
+          path: .next
 
       - name: Cache Playwright browsers
         uses: actions/cache@v6

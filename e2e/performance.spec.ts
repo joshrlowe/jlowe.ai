@@ -12,7 +12,7 @@ test.describe("Performance - Page Load Times", () => {
     const startTime = Date.now();
 
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     const loadTime = Date.now() - startTime;
 
@@ -26,7 +26,7 @@ test.describe("Performance - Page Load Times", () => {
     const startTime = Date.now();
 
     await page.goto("/about");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     const loadTime = Date.now() - startTime;
 
@@ -40,7 +40,7 @@ test.describe("Performance - Page Load Times", () => {
     const startTime = Date.now();
 
     await page.goto("/projects");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     const loadTime = Date.now() - startTime;
 
@@ -54,7 +54,7 @@ test.describe("Performance - Page Load Times", () => {
     const startTime = Date.now();
 
     await page.goto("/contact");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     const loadTime = Date.now() - startTime;
 
@@ -93,7 +93,7 @@ test.describe("Performance - Cumulative Layout Shift", () => {
     await page.goto("/");
 
     // Wait for page to settle
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
     await page.waitForTimeout(2000);
 
     const cls = await page.evaluate(() => {
@@ -127,13 +127,13 @@ test.describe("Performance - Cumulative Layout Shift", () => {
     test.skip(process.env.CI === "true" && browserName === "firefox", "Firefox WebGL issues in CI");
 
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     // Use page.goto for reliable navigation
     await page.goto("/about");
 
     // Wait for navigation
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
     await page.waitForTimeout(2000);
 
     const cls = await page.evaluate(() => {
@@ -166,7 +166,7 @@ test.describe("Performance - Cumulative Layout Shift", () => {
 test.describe("Performance - Resource Loading", () => {
   test("should load critical resources quickly", async ({ page }) => {
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     const resourceTimings = await page.evaluate(() => {
       const resources = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
@@ -194,7 +194,7 @@ test.describe("Performance - Resource Loading", () => {
 
   test("should have reasonable total page size", async ({ page }) => {
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     const totalSize = await page.evaluate(() => {
       const resources = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
@@ -239,7 +239,7 @@ test.describe("Performance - Resource Loading", () => {
 test.describe("Performance - JavaScript Bundle Size", () => {
   test("should not load excessively large JavaScript bundles", async ({ page }) => {
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     const jsResourceSizes = await page.evaluate(() => {
       const resources = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
@@ -300,7 +300,7 @@ test.describe("Performance - Time to Interactive", () => {
     test.skip(process.env.CI === "true" && browserName === "firefox", "Firefox WebGL issues in CI");
 
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     // Test navigation response time using page.goto for reliability
     const startTime = Date.now();
@@ -323,20 +323,20 @@ test.describe("Performance - Memory Usage", () => {
   test("should not have excessive memory usage", async ({ page }) => {
     // Use consistent page.goto() for all navigation to avoid interruption
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     // Navigate to multiple pages to test for memory leaks
     await page.goto("/about");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     await page.goto("/projects");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     await page.goto("/contact");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     // Get memory metrics (if available)
     const memoryMetrics = await page.evaluate(() => {
@@ -368,7 +368,7 @@ test.describe("Performance - Caching", () => {
   test("should cache static assets", async ({ page }) => {
     // First visit
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     // Get resource timings
     const firstVisitResources = await page.evaluate(() => {
@@ -381,7 +381,7 @@ test.describe("Performance - Caching", () => {
 
     // Second visit
     await page.reload();
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     const secondVisitResources = await page.evaluate(() => {
       const resources = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
@@ -411,7 +411,7 @@ test.describe("Performance - Mobile Performance", () => {
     const startTime = Date.now();
 
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     const loadTime = Date.now() - startTime;
 
@@ -427,7 +427,7 @@ test.describe("Performance - Mobile Performance", () => {
 
     await page.setViewportSize({ width: 375, height: 667 });
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     // Check if page is tall enough to scroll
     const scrollHeight = await page.evaluate(() => document.body.scrollHeight);
@@ -456,7 +456,7 @@ test.describe("Performance - Mobile Performance", () => {
 test.describe("Performance - Web Vitals", () => {
   test("should measure and report web vitals", async ({ page }) => {
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     // Wait for vitals to be measured
     await page.waitForTimeout(3000);

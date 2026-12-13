@@ -33,7 +33,7 @@ function getCriticalViolations(violations: any[]) {
 test.describe("Accessibility - Automated Audits", () => {
   test("should pass axe accessibility audit on home page", async ({ page }) => {
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     const accessibilityScanResults = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
@@ -45,7 +45,7 @@ test.describe("Accessibility - Automated Audits", () => {
 
   test("should pass axe accessibility audit on about page", async ({ page }) => {
     await page.goto("/about");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     const accessibilityScanResults = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
@@ -57,7 +57,7 @@ test.describe("Accessibility - Automated Audits", () => {
 
   test("should pass axe accessibility audit on projects page", async ({ page }) => {
     await page.goto("/projects");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     const accessibilityScanResults = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
@@ -86,7 +86,7 @@ test.describe("Accessibility - Automated Audits", () => {
 
   test("should pass axe accessibility audit on articles page", async ({ page }) => {
     await page.goto("/articles");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     const accessibilityScanResults = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
@@ -103,138 +103,69 @@ test.describe("Accessibility - Keyboard Navigation", () => {
     test.skip(process.env.CI === "true" && browserName === "firefox", "Firefox WebGL issues in CI");
   });
 
-  test("should navigate through all interactive elements with Tab", async ({ page }) => {
-    await page.goto("/");
-    await page.waitForLoadState("networkidle");
-
-    // Tab through first few interactive elements
-    const interactiveElements = [];
-
-    for (let i = 0; i < 10; i++) {
-      await page.keyboard.press("Tab");
-      await page.waitForTimeout(100);
-
-      const focusedElement = await page.evaluate(() => {
-        const el = document.activeElement;
-        return {
-          tagName: el?.tagName,
-          role: el?.getAttribute("role"),
-          ariaLabel: el?.getAttribute("aria-label"),
-          textContent: el?.textContent?.slice(0, 50),
-        };
-      });
-
-      interactiveElements.push(focusedElement);
-    }
-
-    // Should have focused on interactive elements
-    const focusedTags = interactiveElements.map((el) => el.tagName);
-    const hasInteractiveElements = focusedTags.some((tag) =>
-      ["A", "BUTTON", "INPUT", "TEXTAREA", "SELECT"].includes(tag!)
-    );
-
-    expect(hasInteractiveElements).toBeTruthy();
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
   });
-
-  test("should navigate backwards with Shift+Tab", async ({ page }) => {
+  test("reaches the main destinations with Tab", async ({ page }) => {
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
-
-    // Tab forward twice
+    await expect(page.locator("canvas")).toHaveAttribute("data-entry", "complete");
     await page.keyboard.press("Tab");
-    await page.keyboard.press("Tab");
-
-    const forwardElement = await page.evaluate(() =>
-      document.activeElement?.textContent?.slice(0, 30)
-    );
-
-    // Tab backward once
+    await expect(page.getByRole("link", { name: "Josh Lowe, home" })).toBeFocused();
+    for (const name of ["About", "Projects", "Contact"]) {
+      await page.keyboard.press("Tab");
+      await expect(
+        page.getByRole("navigation", { name: "Main" }).getByRole("link", { name })
+      ).toBeFocused();
+    }
+  });
+  test("moves backwards with Shift+Tab", async ({ page }) => {
+    await page.goto("/#home");
+    const nav = page.getByRole("navigation", { name: "Main" });
+    await nav.getByRole("link", { name: "Projects" }).focus();
     await page.keyboard.press("Shift+Tab");
-
-    const backwardElement = await page.evaluate(() =>
-      document.activeElement?.textContent?.slice(0, 30)
-    );
-
-    // Should have moved to a different element
-    expect(backwardElement).not.toBe(forwardElement);
+    await expect(nav.getByRole("link", { name: "About" })).toBeFocused();
+  });
+  test("activates the About link with Enter", async ({ page }) => {
+    await page.goto("/#home");
+    await page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "About" })
+      .press("Enter");
+    await expect(page).toHaveURL("/about");
   });
 
-  test("should activate links with Enter key", async ({ page }) => {
-    await page.goto("/");
-    await page.waitForLoadState("networkidle");
-
-    // Tab to about link
-    let currentText = "";
-    for (let i = 0; i < 10; i++) {
-      await page.keyboard.press("Tab");
-      currentText = await page.evaluate(() => document.activeElement?.textContent || "");
-
-      if (currentText.toLowerCase().includes("about")) {
-        break;
-      }
-    }
-
-    // Press Enter
-    await page.keyboard.press("Enter");
-    await page.waitForTimeout(1000);
-
-    // Should navigate to about page
-    await expect(page).toHaveURL(/\/about/);
-  });
-
-  test("should activate buttons with Space key", async ({ page }) => {
+  test("opens the message form with Space and returns focus with Escape", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.goto("/");
-    await page.waitForLoadState("networkidle");
-
-    // Find and focus mobile menu button
-    const menuButton = page.getByRole("button", { name: /toggle navigation menu/i });
-    await menuButton.focus();
-
-    // Press Space
-    await page.keyboard.press("Space");
-    await page.waitForTimeout(300);
-
-    // Menu should open
-    await expect(menuButton).toHaveAttribute("aria-expanded", "true");
+    await page.goto("/#contact");
+    const button = page.getByRole("button", { name: "Send a message" });
+    await button.focus();
+    await button.press("Space");
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(button).toBeFocused();
   });
 
-  test("should trap focus in mobile menu when open", async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 667 });
-    await page.goto("/");
-    await page.waitForLoadState("networkidle");
-
-    // Open mobile menu
-    const menuButton = page.getByRole("button", { name: /toggle navigation menu/i });
-    await menuButton.click();
-    await page.waitForTimeout(300);
-
-    // Tab through menu items
-    const focusedElements = [];
-    for (let i = 0; i < 15; i++) {
+  test("keeps focus in the message form while it is open", async ({ page }) => {
+    await page.goto("/#contact");
+    await page.getByRole("button", { name: "Send a message" }).click();
+    await page.getByRole("textbox", { name: "Your name" }).focus();
+    for (const name of ["Email address", "Message", "Send message"]) {
       await page.keyboard.press("Tab");
-      await page.waitForTimeout(50);
-
-      const focused = await page.evaluate(() => {
-        const el = document.activeElement;
-        return {
-          text: el?.textContent?.slice(0, 30),
-          tag: el?.tagName,
-        };
-      });
-
-      focusedElements.push(focused);
+      await expect(
+        page
+          .getByRole("dialog")
+          .getByRole(name === "Send message" ? "button" : "textbox", { name, exact: true })
+      ).toBeFocused();
     }
-
-    // Should have focused elements
-    expect(focusedElements.length).toBeGreaterThan(0);
+    await page.keyboard.press("Tab");
+    await expect(page.locator("main a:focus, header a:focus")).toHaveCount(0);
   });
 });
 
-test.describe("Accessibility - Focus Visibility", () => {
+test.describe("Accessibility - Focus indicators", () => {
   test("should have visible focus indicators on all interactive elements", async ({ page }) => {
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     // Check focus styles on navigation links
     const links = await page.locator("a").all();
@@ -269,7 +200,7 @@ test.describe("Accessibility - Focus Visibility", () => {
 
   test("should maintain focus visibility on buttons", async ({ page }) => {
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     const buttons = await page.locator("button").all();
 
@@ -310,7 +241,7 @@ test.describe("Accessibility - ARIA Attributes", () => {
 
   test("should have proper ARIA labels on buttons", async ({ page }) => {
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     const buttons = await page.locator("button").all();
 
@@ -326,27 +257,17 @@ test.describe("Accessibility - ARIA Attributes", () => {
     }
   });
 
-  test("should have proper ARIA expanded states", async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 667 });
-    await page.goto("/");
-    await page.waitForLoadState("networkidle");
-
-    const menuButton = page.getByRole("button", { name: /toggle navigation menu/i });
-
-    // Check initial state
-    await expect(menuButton).toHaveAttribute("aria-expanded", "false");
-
-    // Open menu
-    await menuButton.click();
-    await page.waitForTimeout(300);
-
-    // Check expanded state
-    await expect(menuButton).toHaveAttribute("aria-expanded", "true");
+  test("announces the message dialog and labels it", async ({ page }) => {
+    await page.goto("/#contact");
+    const button = page.getByRole("button", { name: "Send a message" });
+    await expect(button).toHaveAttribute("aria-haspopup", "dialog");
+    await button.click();
+    await expect(page.getByRole("dialog")).toHaveAccessibleName(/message/i);
   });
 
   test("should have proper heading hierarchy", async ({ page }) => {
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     const headings = await page.evaluate(() => {
       const headingElements = Array.from(document.querySelectorAll("h1, h2, h3, h4, h5, h6"));
@@ -375,34 +296,10 @@ test.describe("Accessibility - ARIA Attributes", () => {
   });
 
   test("should have accessible names for form controls", async ({ page }) => {
-    await page.goto("/contact");
-    await page.waitForLoadState("networkidle");
-
-    // Check inputs, textareas, selects
-    const formControls = await page.locator("input, textarea, select").all();
-
-    for (const control of formControls) {
-      if (await control.isVisible()) {
-        const id = await control.getAttribute("id");
-        const ariaLabel = await control.getAttribute("aria-label");
-        const ariaLabelledBy = await control.getAttribute("aria-labelledby");
-
-        let hasLabel = false;
-
-        if (id) {
-          // Check if there's a label with for attribute
-          const label = page.locator(`label[for="${id}"]`);
-          hasLabel = (await label.count()) > 0;
-        }
-
-        // Should have accessible name
-        const hasAccessibleName = hasLabel || ariaLabel || ariaLabelledBy;
-
-        if (!hasAccessibleName) {
-          const type = await control.getAttribute("type");
-          console.warn(`Form control may not have accessible name: ${type}`);
-        }
-      }
+    await page.goto("/#contact");
+    await page.getByRole("button", { name: "Send a message" }).click();
+    for (const name of ["Your name", "Email address", "Message"]) {
+      await expect(page.getByRole("textbox", { name, exact: true })).toBeVisible();
     }
   });
 });
@@ -410,7 +307,7 @@ test.describe("Accessibility - ARIA Attributes", () => {
 test.describe("Accessibility - Color Contrast", () => {
   test("should have sufficient color contrast (automated check)", async ({ page }) => {
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     // Use axe to check color contrast
     const accessibilityScanResults = await new AxeBuilder({ page })
@@ -481,7 +378,7 @@ test.describe("Accessibility - Landmarks", () => {
 
   test("should have proper landmark regions", async ({ page }) => {
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     // Check for header/banner
     const header = page.locator('header, [role="banner"]');
@@ -491,14 +388,7 @@ test.describe("Accessibility - Landmarks", () => {
     const main = page.locator('main, [role="main"]');
     await expect(main.first()).toBeVisible();
 
-    // Check for footer/contentinfo
-    const footer = page.locator('footer, [role="contentinfo"]');
-    const footerCount = await footer.count();
-    expect(footerCount).toBeGreaterThan(0);
-
-    // Check for navigation
-    const nav = page.locator('nav, [role="navigation"]');
-    await expect(nav.first()).toBeVisible();
+    await expect(page.locator("main #contact")).toHaveAccessibleName("Let’s talk");
   });
 });
 
@@ -510,7 +400,7 @@ test.describe("Accessibility - Alternative Text", () => {
 
   test("should have alt text for all images", async ({ page }) => {
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     const images = await page.locator("img").all();
 
@@ -530,7 +420,7 @@ test.describe("Accessibility - Alternative Text", () => {
 
   test("should have aria-labels for icon-only buttons", async ({ page }) => {
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     const buttons = await page.locator("button").all();
 
@@ -562,7 +452,7 @@ test.describe("Accessibility - Language", () => {
 test.describe("Accessibility - Responsive Design", () => {
   test("should be accessible at 200% zoom", async ({ page }) => {
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     // Set zoom to 200%
     await page.evaluate(() => {

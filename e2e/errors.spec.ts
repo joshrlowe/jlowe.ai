@@ -21,7 +21,7 @@ test.describe("Error Handling - 404 Page", () => {
 
   test("should have link back to home from 404 page", async ({ page }) => {
     await page.goto("/non-existent-page");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     // Look for home link (use .first() as there may be multiple)
     const homeLink = page.getByRole("link", { name: /home|go back|back to home/i }).first();
@@ -37,7 +37,7 @@ test.describe("Error Handling - 404 Page", () => {
 
   test("should maintain header and footer on 404 page", async ({ page }) => {
     await page.goto("/non-existent-route");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     // Header should be visible
     await expect(page.locator("header").first()).toBeVisible();
@@ -93,128 +93,31 @@ test.describe("Error Handling - 404 Page", () => {
 });
 
 test.describe("Error Handling - API Failures", () => {
-  test("should handle failed contact form submission gracefully", async ({ page }) => {
-    await page.goto("/contact");
-    await page.waitForLoadState("networkidle");
-
-    // Check if form exists with expected selectors
-    const nameInput = page
-      .locator('input[name="name"], input[placeholder*="name" i], #name')
-      .first();
-    const hasForm = (await nameInput.count()) > 0;
-
-    if (!hasForm) {
-      // Skip test if form structure doesn't match expected selectors
-      console.log("Contact form not found with expected selectors, skipping test");
-      return;
-    }
-
-    // Mock API to return error
-    await page.route("**/api/contact", (route) => {
-      route.fulfill({
-        status: 500,
-        contentType: "application/json",
-        body: JSON.stringify({ error: "Internal Server Error" }),
+  for (const failure of ["server", "timeout", "invalid JSON"] as const) {
+    test("recovers from a contact " + failure + " error", async ({ page }) => {
+      let calls = 0;
+      await page.route("**/api/contact/message", (route) => {
+        if (++calls > 1) return route.fulfill({ json: { ok: true } });
+        if (failure === "timeout") return route.abort("timedout");
+        if (failure === "invalid JSON") return route.fulfill({ status: 200, body: "not JSON" });
+        return route.fulfill({ status: 500, json: { ok: false } });
       });
+      await page.goto("/#contact");
+      await page.getByRole("button", { name: "Send a message" }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByLabel("Your name").fill("Test");
+      await dialog.getByLabel("Email address", { exact: true }).fill("visitor@example.org");
+      const message = dialog.getByRole("textbox", { name: "Message", exact: true });
+      await message.fill("Please keep my text.");
+      const submit = dialog.getByRole("button", { name: "Send message" });
+      await submit.click();
+      await expect(dialog.getByRole("alert")).toBeVisible();
+      await expect(message).toHaveValue("Please keep my text.");
+      await submit.click();
+      await expect(dialog.getByRole("heading")).toHaveText("Message sent");
+      expect(calls).toBe(2);
     });
-
-    // Fill form using flexible selectors
-    const emailInput = page.locator('input[name="email"], input[type="email"], #email').first();
-    const messageInput = page.locator('textarea[name="message"], textarea, #message').first();
-
-    await nameInput.fill("Test User");
-    await emailInput.fill("test@example.com");
-    await messageInput.fill("This is a test message");
-
-    // Submit
-    const submitButton = page.locator('button[type="submit"], input[type="submit"]').first();
-    await submitButton.click();
-
-    // Should show error message or handle gracefully
-    await page.waitForTimeout(1000);
-    // Just verify page didn't crash
-    const pageTitle = await page.title();
-    expect(pageTitle).toBeTruthy();
-  });
-
-  test("should handle network timeout gracefully", async ({ page }) => {
-    await page.goto("/contact");
-    await page.waitForLoadState("networkidle");
-
-    // Check if form exists
-    const nameInput = page
-      .locator('input[name="name"], input[placeholder*="name" i], #name')
-      .first();
-    if ((await nameInput.count()) === 0) {
-      console.log("Contact form not found, skipping test");
-      return;
-    }
-
-    // Mock API to timeout
-    await page.route("**/api/contact", async (route) => {
-      await new Promise(() => {}); // Never resolve
-    });
-
-    // Fill form using flexible selectors
-    const emailInput = page.locator('input[name="email"], input[type="email"], #email').first();
-    const messageInput = page.locator('textarea[name="message"], textarea, #message').first();
-
-    await nameInput.fill("Test User");
-    await emailInput.fill("test@example.com");
-    await messageInput.fill("This is a test message");
-
-    // Submit
-    const submitButton = page.locator('button[type="submit"], input[type="submit"]').first();
-    if ((await submitButton.count()) > 0) {
-      await submitButton.click().catch(() => {});
-    }
-
-    // Just verify page is still functional
-    const pageTitle = await page.title();
-    expect(pageTitle).toBeTruthy();
-  });
-
-  test("should handle malformed API responses", async ({ page }) => {
-    await page.goto("/contact");
-    await page.waitForLoadState("networkidle");
-
-    // Check if form exists
-    const nameInput = page
-      .locator('input[name="name"], input[placeholder*="name" i], #name')
-      .first();
-    if ((await nameInput.count()) === 0) {
-      console.log("Contact form not found, skipping test");
-      return;
-    }
-
-    // Mock API to return invalid JSON
-    await page.route("**/api/contact", (route) => {
-      route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: "This is not valid JSON",
-      });
-    });
-
-    // Fill form using flexible selectors
-    const emailInput = page.locator('input[name="email"], input[type="email"], #email').first();
-    const messageInput = page.locator('textarea[name="message"], textarea, #message').first();
-
-    await nameInput.fill("Test User");
-    await emailInput.fill("test@example.com");
-    await messageInput.fill("This is a test message");
-
-    // Submit
-    const submitButton = page.locator('button[type="submit"], input[type="submit"]').first();
-    if ((await submitButton.count()) > 0) {
-      await submitButton.click().catch(() => {});
-    }
-
-    // Just verify page is still functional
-    await page.waitForTimeout(1000);
-    const pageTitle = await page.title();
-    expect(pageTitle).toBeTruthy();
-  });
+  }
 });
 
 test.describe("Error Handling - Console Errors", () => {
@@ -231,7 +134,7 @@ test.describe("Error Handling - Console Errors", () => {
     });
 
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     // Filter out known/expected errors in CI/test environment
     const criticalErrors = errors.filter((error) => {
@@ -289,7 +192,7 @@ test.describe("Error Handling - Console Errors", () => {
     });
 
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     expect(errors).toEqual([]);
   });
@@ -302,14 +205,14 @@ test.describe("Error Handling - Console Errors", () => {
     });
 
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     // Navigate to other pages using consistent page.goto()
     await page.goto("/about");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     await page.goto("/projects");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     // Filter out expected errors (WebGL, ChunkLoadError, etc.)
     const criticalErrors = errors.filter(
@@ -330,7 +233,7 @@ test.describe("Error Handling - Missing Resources", () => {
     });
 
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     // Should not have missing images
     expect(errors).toEqual([]);
@@ -346,7 +249,7 @@ test.describe("Error Handling - Missing Resources", () => {
     });
 
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     // Should not have missing fonts
     expect(errors).toEqual([]);
@@ -367,11 +270,11 @@ test.describe("Error Handling - JavaScript Errors", () => {
     });
 
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     // Use goto for reliable navigation instead of click
     await page.goto("/about");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     expect(errors).toEqual([]);
   });
@@ -386,152 +289,58 @@ test.describe("Error Handling - JavaScript Errors", () => {
     });
 
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     expect(errors).toEqual([]);
   });
 });
 
 test.describe("Error Handling - Form Validation", () => {
-  test("should show validation errors for empty form", async ({ page }) => {
-    await page.goto("/contact");
-    await page.waitForLoadState("networkidle");
-
-    // Check if submit button exists
-    const submitButton = page.locator('button[type="submit"], input[type="submit"]').first();
-    if ((await submitButton.count()) === 0) {
-      console.log("Submit button not found, skipping test");
-      return;
-    }
-
-    // Submit empty form
-    await submitButton.click();
-
-    // Page should still be functional (validation may or may not show)
-    await page.waitForTimeout(500);
-    const pageTitle = await page.title();
-    expect(pageTitle).toBeTruthy();
+  test.beforeEach(async ({ page }) => {
+    await page.route("**/api/contact/message", (route) =>
+      route.fulfill({ status: 400, json: { ok: false } })
+    );
+    await page.goto("/#contact");
+    await page.getByRole("button", { name: "Send a message" }).click();
   });
-
-  test("should show validation error for invalid email", async ({ page }) => {
-    await page.goto("/contact");
-    await page.waitForLoadState("networkidle");
-
-    // Check if form exists
-    const nameInput = page
-      .locator('input[name="name"], input[placeholder*="name" i], #name')
-      .first();
-    if ((await nameInput.count()) === 0) {
-      console.log("Contact form not found, skipping test");
-      return;
-    }
-
-    // Fill form with invalid email using flexible selectors
-    const emailInput = page.locator('input[name="email"], input[type="email"], #email').first();
-    const messageInput = page.locator('textarea[name="message"], textarea, #message').first();
-
-    await nameInput.fill("Test User");
-    await emailInput.fill("invalid-email");
-    await messageInput.fill("Test message");
-
-    // Submit
-    const submitButton = page.locator('button[type="submit"], input[type="submit"]').first();
-    await submitButton.click();
-
-    // Page should still be functional
-    await page.waitForTimeout(500);
-    const pageTitle = await page.title();
-    expect(pageTitle).toBeTruthy();
-  });
-
-  test("should prevent XSS in form inputs", async ({ page }) => {
-    await page.goto("/contact");
-    await page.waitForLoadState("networkidle");
-
-    // Check if form exists
-    const nameInput = page
-      .locator('input[name="name"], input[placeholder*="name" i], #name')
-      .first();
-    if ((await nameInput.count()) === 0) {
-      console.log("Contact form not found, skipping test");
-      return;
-    }
-
-    const xssPayload = '<script>alert("XSS")</script>';
-    const emailInput = page.locator('input[name="email"], input[type="email"], #email').first();
-
-    // Try to inject XSS
-    await nameInput.fill(xssPayload);
-    await emailInput.fill("test@example.com");
-    const messageInput = page.locator('textarea[name="message"], textarea, #message').first();
-    await messageInput.fill(xssPayload);
-
-    // Get value back
-    const nameValue = await nameInput.inputValue();
-    const messageValue = await messageInput.inputValue();
-
-    // Values should be escaped or sanitized (not executed)
-    expect(nameValue).toBeTruthy();
-    expect(messageValue).toBeTruthy();
-  });
-});
-
-test.describe("Error Handling - Accessibility in Error States", () => {
-  test("should announce errors to screen readers", async ({ page }) => {
-    await page.goto("/contact");
-    await page.waitForLoadState("networkidle");
-
-    // Check if submit button exists
-    const submitButton = page.locator('button[type="submit"], input[type="submit"]').first();
-    if ((await submitButton.count()) === 0) {
-      console.log("Submit button not found, skipping test");
-      return;
-    }
-
-    // Submit empty form
-    await submitButton.click();
-
-    // Page should still be functional
-    await page.waitForTimeout(500);
-    const pageTitle = await page.title();
-    expect(pageTitle).toBeTruthy();
-  });
-
-  test("should focus first error field on validation failure", async ({ page }) => {
-    await page.goto("/contact");
-    await page.waitForLoadState("networkidle");
-
-    // Check if submit button exists
-    const submitButton = page.locator('button[type="submit"], input[type="submit"]').first();
-    if ((await submitButton.count()) === 0) {
-      console.log("Submit button not found, skipping test");
-      return;
-    }
-
-    // Submit empty form
-    await submitButton.click();
-
-    await page.waitForTimeout(500);
-
-    // First invalid field should be focused (or first field)
-    const focusedElement = await page.evaluate(() => {
-      const el = document.activeElement;
-      return {
-        tag: el?.tagName,
-        type: el?.getAttribute("type"),
-        name: el?.getAttribute("name"),
-      };
+  for (const field of ["Your name", "Email address", "Message"]) {
+    test("focuses the invalid " + field + " field", async ({ page }) => {
+      const dialog = page.getByRole("dialog");
+      await dialog.getByLabel("Your name").fill(field === "Your name" ? "" : "Example");
+      await dialog
+        .getByLabel("Email address", { exact: true })
+        .fill(field === "Email address" ? "invalid" : "visitor@example.org");
+      await dialog
+        .getByRole("textbox", { name: "Message", exact: true })
+        .fill(field === "Message" ? "" : "Hello");
+      await dialog.getByRole("button", { name: "Send message" }).click();
+      const invalid = dialog.getByRole("textbox", { name: field, exact: true });
+      await expect(invalid).toBeFocused();
+      await expect(invalid).toHaveJSProperty("willValidate", true);
     });
-
-    // Should focus an input element
-    expect(["INPUT", "TEXTAREA", "SELECT"]).toContain(focusedElement.tag);
+  }
+  test("preserves typed markup as literal text", async ({ page }) => {
+    const dialog = page.getByRole("dialog");
+    const field = dialog.getByRole("textbox", { name: "Message", exact: true });
+    const text = '<strong data-example="sample">question</strong>';
+    await field.fill(text);
+    await expect(field).toHaveValue(text);
+    await expect(dialog.locator("[data-example]")).toHaveCount(0);
+  });
+  test("announces server validation to screen readers", async ({ page }) => {
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Your name").fill("Test");
+    await dialog.getByLabel("Email address", { exact: true }).fill("visitor@example.org");
+    await dialog.getByRole("textbox", { name: "Message", exact: true }).fill("Hello");
+    await dialog.getByRole("button", { name: "Send message" }).click();
+    await expect(dialog.getByRole("alert")).toContainText("Please check");
   });
 });
 
 test.describe("Error Handling - Offline Support", () => {
   test("should handle offline state gracefully", async ({ page, context }) => {
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     // Go offline
     await context.setOffline(true);
@@ -563,16 +372,16 @@ test.describe("Error Handling - Browser Compatibility", () => {
 
     // Use page.goto() for all navigation to avoid interruption
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     await page.goto("/about");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     await page.goto("/projects");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     await page.goto("/contact");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     // Filter out expected errors (WebGL, ChunkLoadError, etc.)
     const criticalErrors = errors.filter(
@@ -604,8 +413,10 @@ test.describe("Error Handling - Graceful Degradation", () => {
   });
 
   test("should handle CSS loading failure", async ({ page }) => {
-    // Block CSS files
-    await page.route("**/*.css", (route) => route.abort());
+    // Fail the browser's stylesheet requests while allowing Next to retry during hydration.
+    await page.route("**/*.css", (route) =>
+      route.request().resourceType() === "stylesheet" ? route.abort() : route.continue()
+    );
 
     const errors: string[] = [];
     page.on("pageerror", (error) => {
@@ -619,7 +430,24 @@ test.describe("Error Handling - Graceful Degradation", () => {
     const criticalErrors = errors.filter((e) => !e.includes("WebGL") && !e.includes("context"));
     expect(criticalErrors).toEqual([]);
 
-    // Content should still be present
-    await expect(page.locator("body")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Josh Lowe", level: 1 })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Explore work" })).toHaveAttribute(
+      "href",
+      "#projects"
+    );
+  });
+
+  test("the server-rendered page is usable when all CSS is unavailable", async ({ page }) => {
+    await page.route("**/*.css", (route) => route.abort());
+    await page.goto("/");
+    await expect(page.locator("main h1")).toHaveText("Josh Lowe");
+    await expect(page.getByRole("link", { name: "More about me" })).toHaveAttribute(
+      "href",
+      "/about"
+    );
+    await expect(page.getByRole("link", { name: "Explore all projects" })).toHaveAttribute(
+      "href",
+      "/projects"
+    );
   });
 });
