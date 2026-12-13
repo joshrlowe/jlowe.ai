@@ -80,7 +80,7 @@ describe("/api/auth/[...nextauth] wrapper", () => {
       maxRequests: 5,
       windowSeconds: 60,
       keyPrefix: "login",
-      allowWhenUnconfigured: true,
+      databaseFallback: "Login",
     });
     expect(NextAuthMock).toHaveBeenCalledTimes(1);
   });

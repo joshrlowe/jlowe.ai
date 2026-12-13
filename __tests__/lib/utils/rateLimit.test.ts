@@ -15,6 +15,7 @@ const RedisMock = jest.fn();
 jest.mock("@upstash/ratelimit", () => ({ Ratelimit: RatelimitMock }));
 jest.mock("@upstash/redis", () => ({ Redis: RedisMock }));
 
+import prisma from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/utils/rateLimit";
 
 function makeReq(ip = "1.2.3.4"): NextApiRequest {
@@ -60,15 +61,42 @@ describe("checkRateLimit", () => {
     expect(RedisMock).not.toHaveBeenCalled();
   });
 
-  it("allows login when Upstash is absent on Vercel", async () => {
-    process.env.VERCEL_ENV = "preview";
-    delete process.env.UPSTASH_REDIS_REST_URL;
-    delete process.env.UPSTASH_REDIS_REST_TOKEN;
-
-    await expect(
-      checkRateLimit(makeReq(), makeRes(), { ...CONFIG, allowWhenUnconfigured: true })
-    ).resolves.toBe(true);
-  });
+  it.each(["Login", "Contact"] as const)(
+    "uses the database for %s when Vercel has no Upstash",
+    async (databaseFallback) => {
+      process.env.VERCEL_ENV = "production";
+      delete process.env.UPSTASH_REDIS_REST_URL;
+      delete process.env.UPSTASH_REDIS_REST_TOKEN;
+      const config = { ...CONFIG, maxRequests: 5, databaseFallback };
+      const tx = {
+        $executeRaw: jest.fn(),
+        activityLog: {
+          count: jest.fn().mockResolvedValueOnce(4).mockResolvedValueOnce(5),
+          create: jest.fn(),
+        },
+      };
+      const transaction = prisma.$transaction as jest.Mock;
+      transaction
+        .mockImplementationOnce((fn) => fn(tx))
+        .mockImplementationOnce((fn) => fn(tx))
+        .mockRejectedValueOnce(new Error("offline"));
+      const res = makeRes();
+      expect(await checkRateLimit(makeReq(), res, config)).toBe(true);
+      expect(await checkRateLimit(makeReq(), res, config)).toBe(false);
+      expect(res.statusCode).toBe(429);
+      expect(tx.activityLog.create).toHaveBeenCalledTimes(1);
+      expect(tx.activityLog.create).toHaveBeenCalledWith({
+        data: {
+          entityType: databaseFallback,
+          entityId: expect.stringMatching(/^[a-f0-9]{16}$/),
+          action: "attempt",
+        },
+      });
+      expect(await checkRateLimit(makeReq(), res, config)).toBe(false);
+      expect(res.statusCode).toBe(503);
+      expect(RedisMock).not.toHaveBeenCalled();
+    }
+  );
 
   it.each(["production", "preview"])(
     "sends 429 when Upstash is absent on Vercel %s",

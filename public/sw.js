@@ -1,43 +1,50 @@
-// Service Worker for PWA
-const CACHE_NAME = "jlowe-ai-v2";
-const urlsToCache = ["/", "/about", "/projects", "/contact", "/articles"];
+// A page can change after an admin edit or deployment. Use cached HTML
+// only as an offline fallback for public production pages.
+const cacheName = "jlowe-ai-pages-v3";
+const pages = new Set(["/", "/about", "/projects", "/articles"]);
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      // Cache each URL individually to handle failures gracefully
-      return Promise.allSettled(
-        urlsToCache.map((url) =>
-          cache.add(url).catch(() => {
-            // Silently fail for individual URLs that can't be cached
-          })
-        )
-      );
-    })
-  );
-  // Skip waiting to activate immediately
-  self.skipWaiting();
-});
-
-self.addEventListener("fetch", (event) => {
-  event.respondWith(
-    caches.match(event.request).then((response) => {
-      // Return cached version or fetch from network
-      return response || fetch(event.request);
-    })
-  );
-});
+self.addEventListener("install", (event) => event.waitUntil(self.skipWaiting()));
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((cacheName) => {
-          if (cacheName !== CACHE_NAME) {
-            return caches.delete(cacheName);
-          }
-        })
-      );
+    Promise.all([caches.delete("jlowe-ai-v1"), caches.delete("jlowe-ai-v2")]).then(() =>
+      self.clients.claim()
+    )
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET" || request.mode !== "navigate") return;
+  const url = new URL(request.url);
+  if (
+    url.origin !== self.location.origin ||
+    !["jlowe.ai", "www.jlowe.ai"].includes(url.hostname) ||
+    !pages.has(url.pathname) ||
+    url.search
+  )
+    return;
+
+  const network = fetch(request);
+  event.waitUntil(
+    network
+      .then((response) => {
+        if (
+          !response.ok ||
+          response.redirected ||
+          /private|no-store/i.test(response.headers.get("cache-control") || "")
+        )
+          return;
+        const copy = response.clone();
+        return caches.open(cacheName).then((cache) => cache.put(request, copy));
+      })
+      .catch(() => {})
+  );
+  event.respondWith(
+    network.catch(async (error) => {
+      const cached = await caches.match(request, { cacheName });
+      if (cached) return cached;
+      throw error;
     })
   );
 });

@@ -1,19 +1,14 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { getClientIp } from "../observability/ip";
+import { getClientIp, hashIp } from "../observability/ip";
+import prisma from "../prisma";
 
 interface RateLimitConfig {
   maxRequests: number;
   windowSeconds: number;
   keyPrefix?: string;
-  /** Login is the only door into the locked dev site, so it proceeds when Upstash is unset. */
-  allowWhenUnconfigured?: boolean;
+  databaseFallback?: "Login" | "Contact";
 }
 
-/**
- * Returns true if allowed, false if rate-limited (and 429 already sent).
- * On Vercel, a missing limiter or a limiter error rejects the request.
- * Local `next dev` still allows the request so work can proceed without Upstash.
- */
 function deny(res: NextApiResponse): false {
   res.status(429).json({ error: "Too many requests. Please try again later." });
   return false;
@@ -23,14 +18,40 @@ function isVercelRuntime(): boolean {
   return process.env.VERCEL_ENV === "production" || process.env.VERCEL_ENV === "preview";
 }
 
+// Share the counter across serverless instances when Redis isn't configured.
+// Separate login and contact quotas without storing IP addresses or messages.
+async function reserveAttempt(
+  req: NextApiRequest,
+  res: NextApiResponse,
+  config: RateLimitConfig,
+  entityType: "Login" | "Contact"
+) {
+  const key = { entityType, entityId: hashIp(getClientIp(req)), action: "attempt" };
+  try {
+    const allowed = await prisma.$transaction(async (tx) => {
+      const lockKey = entityType === "Contact" ? key.entityId : "login-" + key.entityId;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`;
+      const since = new Date(Date.now() - config.windowSeconds * 1000);
+      const attempts = await tx.activityLog.count({ where: { ...key, createdAt: { gte: since } } });
+      if (attempts >= config.maxRequests) return false;
+      await tx.activityLog.create({ data: key });
+      return true;
+    });
+    return allowed || deny(res);
+  } catch {
+    res.status(503).json({ error: "Please try again later." });
+    return false;
+  }
+}
+
 export async function checkRateLimit(
   req: NextApiRequest,
   res: NextApiResponse,
   config: RateLimitConfig
 ): Promise<boolean> {
   if (!process.env.UPSTASH_REDIS_REST_URL || !process.env.UPSTASH_REDIS_REST_TOKEN) {
-    if (config.allowWhenUnconfigured || !isVercelRuntime()) return true;
-    return deny(res);
+    if (config.databaseFallback) return reserveAttempt(req, res, config, config.databaseFallback);
+    return isVercelRuntime() ? deny(res) : true;
   }
   try {
     const { Ratelimit } = await import("@upstash/ratelimit");
