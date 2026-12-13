@@ -25,9 +25,11 @@ export default function About({ about = aboutDefaults }: { about?: AboutCopy }) 
         <h1>{about.name}</h1>
         <p className={styles.introduction}>{about.introduction}</p>
         <p>{about.second}</p>
-        <a className={styles.resume} download="Josh-Lowe-Resume.pdf" href={about.resumeHref}>
-          {about.resumeLabel} <Arrow direction="down" />
-        </a>
+        {about.resumeHref && about.resumeHref !== "/josh-lowe-resume.pdf" && (
+          <a className={styles.resume} download="Josh-Lowe-Resume.pdf" href={about.resumeHref}>
+            {about.resumeLabel} <Arrow direction="down" />
+          </a>
+        )}
         <section>
           <h2>{about.experienceHeading}</h2>
           {about.experience.map((job) => (

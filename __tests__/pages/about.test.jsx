@@ -1,6 +1,7 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import AboutPage from "@/pages/about";
+import { aboutDefaults } from "@/lib/siteCopy";
 
 jest.mock("@/components/_design/stellar/Universe", () => ({
   Universe: () => <canvas data-testid="universe" />,
@@ -21,10 +22,18 @@ describe("AboutPage", () => {
       "href",
       "/projects"
     );
+    expect(screen.queryByRole("link", { name: "Download résumé" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("seo")).toHaveAttribute("data-url", "https://jlowe.ai/about");
+  });
+  it("ignores the retired download even in saved biography copy", () => {
+    render(<AboutPage about={{ ...aboutDefaults, resumeHref: "/josh-lowe-resume.pdf" }} />);
+    expect(screen.queryByRole("link", { name: "Download résumé" })).not.toBeInTheDocument();
+  });
+  it("can display a separately published résumé", () => {
+    render(<AboutPage about={{ ...aboutDefaults, resumeHref: "/public-cv.pdf" }} />);
     expect(screen.getByRole("link", { name: "Download résumé" })).toHaveAttribute(
       "href",
-      "/josh-lowe-resume.pdf"
+      "/public-cv.pdf"
     );
-    expect(screen.getByTestId("seo")).toHaveAttribute("data-url", "https://jlowe.ai/about");
   });
 });

@@ -122,6 +122,10 @@ test.describe("Error Handling - API Failures", () => {
 
 test.describe("Error Handling - Console Errors", () => {
   test("should not have console errors on valid pages", async ({ page }) => {
+    // Vercel serves this script at the edge, outside the local Next.js server.
+    await page.route("**/_vercel/insights/script.js", (route) =>
+      route.fulfill({ contentType: "application/javascript", body: "" })
+    );
     const errors: string[] = [];
     const warnings: string[] = [];
 

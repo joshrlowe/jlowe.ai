@@ -42,7 +42,7 @@ export const aboutDefaults = {
   second:
     "I like working on the questions that come up when people start using a model. How well does it handle data it hasn’t seen before? How do we keep it running reliably as demand grows?",
   resumeLabel: "Download résumé",
-  resumeHref: "/josh-lowe-resume.pdf",
+  resumeHref: "",
   experienceHeading: "Experience",
   experience: [
     {
