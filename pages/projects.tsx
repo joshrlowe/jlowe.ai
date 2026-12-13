@@ -20,7 +20,6 @@ export async function getStaticProps() {
       projects: records.map(projectPreview),
       archive: copy.archive,
       site: copy.site,
-      selectedSlugs: copy.landing.selectedSlugs,
     },
     revalidate: 60,
   };
@@ -29,15 +28,13 @@ export async function getStaticProps() {
 export default function Projects({
   projects,
   archive = archiveDefaults,
-  selectedSlugs,
 }: {
   projects: Preview[];
   archive?: ArchiveCopy;
-  selectedSlugs?: string[];
 }) {
   const router = useRouter();
   const { slug } = useContext(FeaturedProject);
-  const featured = slug ?? featuredProjects(projects, selectedSlugs)[0]?.slug;
+  const featured = slug ?? featuredProjects(projects)[0]?.slug;
   const tools = [...new Set(projects.flatMap((x) => x.tools))].sort((a, b) => a.localeCompare(b));
   const tool = tools.find((x) => x === router.query.tool) ?? "";
   const results = tool ? projects.filter((project) => project.tools.includes(tool)) : projects;

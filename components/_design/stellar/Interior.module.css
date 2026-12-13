@@ -117,7 +117,6 @@
   background-color: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 .filters,
-.links,
 .end {
   display: flex;
   align-items: center;
@@ -204,55 +203,14 @@
 .project:hover .art {
   border-color: color-mix(in srgb, var(--accent) 52%, transparent);
 }
-.detail {
-  max-width: 930px;
-  margin-inline: auto;
-}
-.detail h1 {
-  margin-top: 18px;
-  font-size: clamp(48px, 5vw, 82px);
-}
-.detail .introduction {
-  max-width: 60ch;
-}
-.detail .art {
-  margin: 40px 0;
-}
-.body {
-  display: grid;
-  grid-template-columns: 2.65fr 1fr;
-  gap: 7%;
-}
-.body > div:only-child {
-  grid-column: 1 / -1;
-}
-.body p + p {
-  margin-top: 22px;
-}
-.body aside {
-  border-left: 1px solid #fff2;
-  padding-left: 24px;
-}
-.body aside p {
-  font-size: 15px;
-  line-height: 1.9;
-}
-.body aside h2 {
-  font-size: 18px;
-  margin-bottom: 14px;
-  letter-spacing: -0.01em;
-}
-.links,
 .end {
   color: var(--accent);
   gap: 25px;
 }
-.links a,
 .end a {
   gap: 10px;
   min-height: 44px;
 }
-.interior .links a:hover,
 .interior .end a:hover {
   color: white;
 }
@@ -294,17 +252,6 @@
 }
 @media (max-width: 700px) {
   .grid,
-  .body {
-    grid-template-columns: 1fr;
-    gap: 38px;
-  }
-  .body aside {
-    border: none;
-    padding: 0;
-  }
-  .body aside p {
-    font-size: 16px;
-  }
   .interior h1 {
     font-size: clamp(39px, 11vw, 58px);
   }
@@ -325,18 +272,11 @@
   .filters span {
     font-size: 12px;
   }
-  .links {
-    font-size: 14px;
-    gap: 15px;
-  }
   .bio section {
     padding-block: 32px;
   }
   .bio .resume {
     margin-bottom: 44px;
-  }
-  .detail .art {
-    margin: 24px 0;
   }
 }
 

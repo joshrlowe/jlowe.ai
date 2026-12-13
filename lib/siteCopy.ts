@@ -25,7 +25,6 @@ export const landingDefaults = {
   aboutSecond:
     "I work on both sides of that problem. I develop computer vision models to compare images and build the Kubernetes platform that runs them. I’m also finishing my master’s in computer science at UCF.",
   aboutMore: "More about me",
-  selectedSlugs: ["cinemr", "cross-model-apr-benchmark", "nutrillava"],
   contactHeading: "Let’s talk",
   contactPrompt: "Tell me what you’re building or ask me about a project.",
   email: "joshlowe.cs@gmail.com",

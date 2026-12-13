@@ -61,6 +61,11 @@ model Project {
   description      String? // Legacy: short description
   shortDescription String?
   longDescription  String? // Markdown content
+  contribution     String?
+  outcome          String?
+  metric           String?
+  metricLabel      String?
+  featuredOrder    Int?
   repositoryLink   String?
   startDate        DateTime
   releaseDate      DateTime?
@@ -68,7 +73,7 @@ model Project {
   category         String?
   techStack        Json? // { fullStackFramework, backendFramework, frontendFramework, database, languages, versionControl, apiIntegrations, operatingSystem, webServers, deploymentTools, additionalTools } OR array format for new projects
   tags             Json? // Array of strings
-  links            Json? // { github?, live? }
+  links            Json? // { github?, live?, references?: [{ title, url }] }
   images           Json? // Array of image URLs or objects
   backgroundImage  String? // Fallback background image URL when no thumbnail
   papers           Json? // Array of { title, url } for associated papers/PDFs

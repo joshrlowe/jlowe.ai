@@ -3,7 +3,7 @@
  *
  * Tests multi-image upload functionality including:
  * - Rendering with empty/existing images
- * - File upload flow (mocking fetch to /api/admin/upload)
+ * - Direct project uploads
  * - URL input mode
  * - Removing images
  * - Maximum images limit
@@ -15,14 +15,14 @@ import React from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import ImageUploader from "../../../components/admin/ImageUploader";
+import { uploadProjectFile } from "@/lib/projectUpload";
 import { notify } from "@/components/admin/notice";
 
 jest.mock("@/components/admin/notice", () => ({
   notify: jest.fn(),
 }));
 
-// Mock fetch
-global.fetch = jest.fn();
+jest.mock("@/lib/projectUpload", () => ({ uploadProjectFile: jest.fn() }));
 
 // Helper to create a mock file
 const createMockFile = (name, size, type) => {
@@ -30,40 +30,13 @@ const createMockFile = (name, size, type) => {
   return file;
 };
 
-// Helper to mock FileReader
-const mockFileReader = (result) => {
-  const mockReader = {
-    readAsDataURL: jest.fn(),
-    onload: null,
-    result,
-  };
-
-  jest.spyOn(global, "FileReader").mockImplementation(() => {
-    return {
-      readAsDataURL: function () {
-        this.result = result;
-        if (this.onload) {
-          this.onload();
-        }
-      },
-      onload: null,
-      result: null,
-    };
-  });
-};
-
 describe("ImageUploader", () => {
   const mockOnChange = jest.fn();
 
   beforeEach(() => {
     jest.clearAllMocks();
-    global.fetch.mockReset();
-  });
-
-  afterEach(() => {
-    if (global.FileReader.mockRestore) {
-      global.FileReader.mockRestore();
-    }
+    uploadProjectFile.mockReset();
+    uploadProjectFile.mockResolvedValue("https://blob.vercel-storage.com/test.jpg");
   });
 
   describe("Rendering", () => {
@@ -192,14 +165,20 @@ describe("ImageUploader", () => {
   });
 
   describe("File Upload", () => {
-    it("should upload a valid image file", async () => {
-      global.fetch.mockResolvedValueOnce({
-        ok: true,
-        json: () => Promise.resolve({ url: "https://blob.vercel-storage.com/test.jpg" }),
+    it("accepts a dropped image through the same direct upload path", async () => {
+      const onChange = jest.fn();
+      render(<ImageUploader images={[]} onChange={onChange} />);
+      const file = createMockFile("cover.png", 1024, "image/png");
+      fireEvent.drop(screen.getByRole("button", { name: "Choose image" }), {
+        dataTransfer: { files: [file] },
       });
+      await waitFor(() =>
+        expect(onChange).toHaveBeenCalledWith(["https://blob.vercel-storage.com/test.jpg"])
+      );
+      expect(uploadProjectFile).toHaveBeenCalledWith(file);
+    });
 
-      mockFileReader("data:image/jpeg;base64,abc123");
-
+    it("should upload a valid image file", async () => {
       render(<ImageUploader images={[]} onChange={mockOnChange} />);
 
       const file = createMockFile("test.jpg", 1024, "image/jpeg");
@@ -210,13 +189,7 @@ describe("ImageUploader", () => {
       });
 
       await waitFor(() => {
-        expect(global.fetch).toHaveBeenCalledWith(
-          "/api/admin/upload",
-          expect.objectContaining({
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-          })
-        );
+        expect(uploadProjectFile).toHaveBeenCalledWith(file);
       });
 
       await waitFor(() => {
@@ -226,12 +199,7 @@ describe("ImageUploader", () => {
     });
 
     it("should show error toast when upload fails", async () => {
-      global.fetch.mockResolvedValueOnce({
-        ok: false,
-        json: () => Promise.resolve({ message: "Upload failed" }),
-      });
-
-      mockFileReader("data:image/jpeg;base64,abc123");
+      uploadProjectFile.mockRejectedValueOnce(new Error("Upload failed"));
 
       render(<ImageUploader images={[]} onChange={mockOnChange} />);
 
@@ -241,14 +209,12 @@ describe("ImageUploader", () => {
       fireEvent.change(input, { target: { files: [file] } });
 
       await waitFor(() => {
-        expect(notify).toHaveBeenCalledWith("Upload failed", "error");
+        expect(notify).toHaveBeenCalledWith("Failed to upload image", "error");
       });
     });
 
     it("should show generic error when upload throws", async () => {
-      global.fetch.mockRejectedValueOnce(new Error("Network error"));
-
-      mockFileReader("data:image/jpeg;base64,abc123");
+      uploadProjectFile.mockRejectedValueOnce(new Error("Network error"));
 
       render(<ImageUploader images={[]} onChange={mockOnChange} />);
 
@@ -274,7 +240,7 @@ describe("ImageUploader", () => {
       fireEvent.change(input, { target: { files: [file] } });
 
       expect(notify).toHaveBeenCalledWith("File size must be less than 10MB", "error");
-      expect(global.fetch).not.toHaveBeenCalled();
+      expect(uploadProjectFile).not.toHaveBeenCalled();
     });
 
     it("should reject invalid file types", async () => {
@@ -285,17 +251,14 @@ describe("ImageUploader", () => {
 
       fireEvent.change(input, { target: { files: [file] } });
 
-      expect(notify).toHaveBeenCalledWith("Only JPEG, PNG, GIF, and WebP images are allowed", "error");
-      expect(global.fetch).not.toHaveBeenCalled();
+      expect(notify).toHaveBeenCalledWith(
+        "Only JPEG, PNG, GIF, and WebP images are allowed",
+        "error"
+      );
+      expect(uploadProjectFile).not.toHaveBeenCalled();
     });
 
     it("should accept image/jpeg files", async () => {
-      global.fetch.mockResolvedValueOnce({
-        ok: true,
-        json: () => Promise.resolve({ url: "https://blob.vercel-storage.com/test.jpg" }),
-      });
-      mockFileReader("data:image/jpeg;base64,abc123");
-
       render(<ImageUploader images={[]} onChange={mockOnChange} />);
 
       const file = createMockFile("test.jpg", 1024, "image/jpeg");
@@ -304,17 +267,11 @@ describe("ImageUploader", () => {
       fireEvent.change(input, { target: { files: [file] } });
 
       await waitFor(() => {
-        expect(global.fetch).toHaveBeenCalled();
+        expect(uploadProjectFile).toHaveBeenCalled();
       });
     });
 
     it("should accept image/png files", async () => {
-      global.fetch.mockResolvedValueOnce({
-        ok: true,
-        json: () => Promise.resolve({ url: "https://blob.vercel-storage.com/test.png" }),
-      });
-      mockFileReader("data:image/png;base64,abc123");
-
       render(<ImageUploader images={[]} onChange={mockOnChange} />);
 
       const file = createMockFile("test.png", 1024, "image/png");
@@ -323,17 +280,11 @@ describe("ImageUploader", () => {
       fireEvent.change(input, { target: { files: [file] } });
 
       await waitFor(() => {
-        expect(global.fetch).toHaveBeenCalled();
+        expect(uploadProjectFile).toHaveBeenCalled();
       });
     });
 
     it("should accept image/gif files", async () => {
-      global.fetch.mockResolvedValueOnce({
-        ok: true,
-        json: () => Promise.resolve({ url: "https://blob.vercel-storage.com/test.gif" }),
-      });
-      mockFileReader("data:image/gif;base64,abc123");
-
       render(<ImageUploader images={[]} onChange={mockOnChange} />);
 
       const file = createMockFile("test.gif", 1024, "image/gif");
@@ -342,17 +293,11 @@ describe("ImageUploader", () => {
       fireEvent.change(input, { target: { files: [file] } });
 
       await waitFor(() => {
-        expect(global.fetch).toHaveBeenCalled();
+        expect(uploadProjectFile).toHaveBeenCalled();
       });
     });
 
     it("should accept image/webp files", async () => {
-      global.fetch.mockResolvedValueOnce({
-        ok: true,
-        json: () => Promise.resolve({ url: "https://blob.vercel-storage.com/test.webp" }),
-      });
-      mockFileReader("data:image/webp;base64,abc123");
-
       render(<ImageUploader images={[]} onChange={mockOnChange} />);
 
       const file = createMockFile("test.webp", 1024, "image/webp");
@@ -361,7 +306,7 @@ describe("ImageUploader", () => {
       fireEvent.change(input, { target: { files: [file] } });
 
       await waitFor(() => {
-        expect(global.fetch).toHaveBeenCalled();
+        expect(uploadProjectFile).toHaveBeenCalled();
       });
     });
   });
@@ -377,7 +322,7 @@ describe("ImageUploader", () => {
       fireEvent.change(input, { target: { files: [file] } });
 
       expect(notify).toHaveBeenCalledWith("Maximum 10 images allowed", "error");
-      expect(global.fetch).not.toHaveBeenCalled();
+      expect(uploadProjectFile).not.toHaveBeenCalled();
     });
 
     it("should disable URL input when max images reached", async () => {

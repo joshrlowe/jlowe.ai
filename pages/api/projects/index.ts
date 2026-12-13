@@ -11,7 +11,8 @@ const handleGetRequest = async (_req: NextApiRequest, res: NextApiResponse) => {
     const projects = await prisma.project.findMany({
       take: PROJECTS_LIMIT,
       orderBy: { startDate: "desc" },
-      include: { teamMembers: true },
+      where: { status: { not: "Draft" } },
+      include: { teamMembers: { select: { name: true } } },
     });
 
     const transformedProjects = transformProjectsToApiFormat(projects);

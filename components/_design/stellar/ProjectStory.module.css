@@ -1,0 +1,238 @@
+.story {
+  container-type: inline-size;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.story .hero {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  align-items: center;
+  gap: 5%;
+}
+.hero > div:last-child {
+  border-radius: 12px;
+  box-shadow: 0 24px 60px #01040c66;
+}
+.story .year,
+.story .label,
+.documents a span {
+  display: block;
+  font: 500 13px/1.5 var(--mono);
+  text-transform: uppercase;
+  color: var(--accent);
+  letter-spacing: 0.09em;
+}
+.story .title {
+  font: 400 clamp(42px, 5.8cqw, 74px)/1.06 var(--display);
+  letter-spacing: -0.045em;
+  margin: 15px 0 20px;
+  text-wrap: balance;
+}
+.story .title[data-long="true"] {
+  font-size: clamp(32px, 4.1cqw, 54px);
+}
+.story p {
+  color: var(--soft);
+  line-height: 1.75;
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+.story .headline {
+  font-size: clamp(17px, 1.7cqw, 21px);
+  line-height: 1.58;
+  max-width: 45ch;
+}
+.links,
+.documents > div {
+  display: flex;
+  align-items: center;
+  gap: 8px 23px;
+  flex-wrap: wrap;
+}
+.links {
+  margin-top: 28px;
+}
+.story a {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+}
+.story svg {
+  color: var(--accent);
+  flex: none;
+  width: 16px;
+}
+.story .links a:first-child {
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  color: var(--accent);
+  border-radius: 5px;
+  padding: 4px 18px;
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.story .links a:first-child:hover {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.result,
+.body {
+  border-top: 1px solid #cde6ff33;
+  margin-top: clamp(40px, 5.6cqw, 72px);
+  padding-top: clamp(36px, 4.6cqw, 60px);
+}
+.result {
+  display: flex;
+  align-items: center;
+  gap: 7%;
+}
+.result .stat {
+  flex: 0 0 26%;
+  display: grid;
+  gap: 8px;
+}
+.stat strong {
+  font: 400 clamp(42px, 5.1cqw, 66px)/1.04 var(--display);
+  color: var(--accent);
+  letter-spacing: -0.04em;
+}
+.stat span,
+.story aside :is(li, p),
+.gallery figcaption {
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 1.7;
+}
+.result p {
+  margin-top: 12px;
+  font-size: clamp(21px, 2.1cqw, 28px);
+  line-height: 1.5;
+  max-width: 56ch;
+  color: var(--ink);
+  letter-spacing: -0.015em;
+}
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 2.45fr) minmax(0, 1fr);
+  gap: 9%;
+}
+.body > div:only-child {
+  grid-column: 1/-1;
+  max-width: 75ch;
+}
+.body section + section,
+.body aside > div + div {
+  margin-top: 38px;
+}
+.story h2:not(.label) {
+  font: 400 clamp(24px, 2.5cqw, 33px)/1.2 var(--display);
+  letter-spacing: -0.025em;
+  margin-bottom: 18px;
+}
+.body p + p {
+  margin-top: 1.1em;
+}
+.body aside {
+  border-left: 1px solid #cde6ff33;
+  padding-left: clamp(22px, 3cqw, 36px);
+  align-self: start;
+}
+.body aside .label {
+  margin-bottom: 10px;
+}
+.gallery,
+.documents {
+  margin-top: clamp(40px, 5cqw, 66px);
+}
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 26px;
+}
+.gallery img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+.documents > div {
+  justify-content: space-between;
+  border-top: 1px solid #cde6ff33;
+  padding: 16px 0;
+}
+.story .documents a:first-child {
+  flex: 1 1 350px;
+  font-size: clamp(16px, 1.6cqw, 20px);
+}
+.documents a[download] {
+  color: var(--accent);
+}
+.documents a span {
+  border: 1px solid #cde6ff44;
+  border-radius: 4px;
+  padding: 6px 8px;
+  margin-right: 6px;
+}
+@container (max-width:760px) {
+  .story .hero,
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .story .title {
+    margin: 10px 0 15px;
+  }
+  .links {
+    margin-top: 18px;
+  }
+  .result {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .body aside {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .body aside > div + div {
+    margin-top: 24px;
+  }
+  .result p {
+    font-size: 20px;
+  }
+  .story .links {
+    gap: 8px 15px;
+  }
+  .story a {
+    font-size: 14px;
+  }
+  .documents > div {
+    gap: 0;
+  }
+}
+
+:global(html):has(.reader[open]) {
+  overflow: hidden;
+}
+.reader {
+  margin: auto;
+  background: #080e18;
+  color: var(--ink);
+  width: min(1100px, 92vw);
+  height: 90dvh;
+  max-height: 90dvh;
+  border: 1px solid #cde6ff44;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.reader::backdrop {
+  background: #020611cc;
+}
+.reader > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 20px;
+}
+.reader iframe {
+  width: 100%;
+  height: calc(100% - 56px);
+  background: white;
+}

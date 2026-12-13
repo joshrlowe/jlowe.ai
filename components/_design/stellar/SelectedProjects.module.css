@@ -24,6 +24,9 @@
   margin: clamp(28px, 5svh, 54px) 0 clamp(24px, 4svh, 44px);
   touch-action: pan-y pinch-zoom;
 }
+.track[hidden] {
+  display: none;
+}
 .track[data-direction="-1"] {
   --offset: -16px;
 }

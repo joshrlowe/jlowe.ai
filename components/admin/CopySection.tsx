@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useToast } from "./ToastProvider";
 import { adminStyles } from "./ui";
@@ -11,9 +12,7 @@ interface CopySectionProps {
 type Row = Record<string, string>;
 
 function labelFor(key: string) {
-  return key
-    .replace(/([A-Z])/g, " $1")
-    .replace(/^./, (letter) => letter.toUpperCase());
+  return key.replace(/([A-Z])/g, " $1").replace(/^./, (letter) => letter.toUpperCase());
 }
 
 function blankRow(sample: Row): Row {
@@ -24,7 +23,6 @@ export default function CopySection({ pageKey, onError }: CopySectionProps) {
   const { showToast } = useToast();
   const defaults = copyDefaults[pageKey];
   const [content, setContent] = useState<Record<string, unknown>>(defaults);
-  const [projects, setProjects] = useState<{ slug: string; title: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -33,17 +31,6 @@ export default function CopySection({ pageKey, onError }: CopySectionProps) {
       const response = await fetch(`/api/admin/page-content?pageKey=${pageKey}`);
       const data = await response.json();
       setContent(withDefaults(defaults, data.content));
-      if (pageKey === "landing") {
-        const list = await fetch("/api/admin/projects");
-        if (list.ok) {
-          const rows = (await list.json()) as { slug?: string; title?: string }[];
-          setProjects(
-            rows
-              .filter((row) => row.slug)
-              .map((row) => ({ slug: row.slug as string, title: row.title || (row.slug as string) }))
-          );
-        }
-      }
     } catch {
       onError("Failed to load this section");
     } finally {
@@ -78,40 +65,17 @@ export default function CopySection({ pageKey, onError }: CopySectionProps) {
     return <div className="py-8 text-sm text-[var(--color-text-muted)]">Loading…</div>;
   }
 
-  const setField = (key: string, value: unknown) => setContent((current) => ({ ...current, [key]: value }));
+  const setField = (key: string, value: unknown) =>
+    setContent((current) => ({ ...current, [key]: value }));
 
   return (
     <form onSubmit={save} className="space-y-5">
+      {pageKey === "landing" && (
+        <Link href="/admin/projects" className="underline">
+          Manage selected projects and carousel order
+        </Link>
+      )}
       {Object.entries(defaults).map(([key, sample]) => {
-        if (key === "selectedSlugs" && Array.isArray(sample)) {
-          const slugs = (content.selectedSlugs as string[]) || [];
-          return (
-            <fieldset key={key} className="space-y-2">
-              <legend className={adminStyles.label}>Selected projects</legend>
-              {slugs.map((slug, index) => (
-                <select
-                  key={index}
-                  aria-label={`Selected project ${index + 1}`}
-                  className={adminStyles.input}
-                  value={slug}
-                  onChange={(event) => {
-                    const next = [...slugs];
-                    next[index] = event.target.value;
-                    setField("selectedSlugs", next);
-                  }}
-                >
-                  <option value="">None</option>
-                  {projects.map((project) => (
-                    <option key={project.slug} value={project.slug}>
-                      {project.title}
-                    </option>
-                  ))}
-                </select>
-              ))}
-            </fieldset>
-          );
-        }
-
         if (Array.isArray(sample) && sample[0] && typeof sample[0] === "object") {
           const rows = (content[key] as Row[]) || [];
           const fields = Object.keys(sample[0] as Row);
@@ -119,7 +83,10 @@ export default function CopySection({ pageKey, onError }: CopySectionProps) {
             <fieldset key={key} className="space-y-3">
               <legend className={adminStyles.label}>{labelFor(key)}</legend>
               {rows.map((row, index) => (
-                <div key={index} className="space-y-2 rounded-lg border border-[var(--color-border)] p-3">
+                <div
+                  key={index}
+                  className="space-y-2 rounded-lg border border-[var(--color-border)] p-3"
+                >
                   {fields.map((field) => (
                     <label key={field} className="block">
                       <span className={adminStyles.labelSmall}>{labelFor(field)}</span>
@@ -151,7 +118,12 @@ export default function CopySection({ pageKey, onError }: CopySectionProps) {
                   <button
                     type="button"
                     className={adminStyles.buttonDangerOutline}
-                    onClick={() => setField(key, rows.filter((_, itemIndex) => itemIndex !== index))}
+                    onClick={() =>
+                      setField(
+                        key,
+                        rows.filter((_, itemIndex) => itemIndex !== index)
+                      )
+                    }
                   >
                     Remove
                   </button>

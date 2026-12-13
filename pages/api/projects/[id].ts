@@ -13,8 +13,8 @@ const handleGetRequest = async (req: NextApiRequest, res: NextApiResponse) => {
     }
 
     const project = await prisma.project.findUnique({
-      where: { id },
-      include: { teamMembers: true },
+      where: { id, status: { not: "Draft" } },
+      include: { teamMembers: { select: { name: true } } },
     });
 
     if (!project) {

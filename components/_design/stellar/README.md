@@ -6,7 +6,17 @@ The first visit to the top of the homepage in a tab opens with a three-second ap
 
 The carousel supports buttons, arrow keys and horizontal swipes. The layout remembers the selection. On browsers with View Transitions, Explore all projects carries the selected artwork into the matching card. Back to top and the homepage logo move through the scenes in reverse. Reduced motion skips both transitions.
 
-The portfolio reads published projects from Prisma. The landing page’s saved slug order selects the featured entries. The archive can filter by technology. Each date label uses the UTC start and release years, showing Present for ongoing work without a release date.
+The portfolio reads published projects from Prisma. The Featured Project checkbox controls carousel membership. Homepage order sorts the selection by ascending number, followed by unnumbered projects in archive order. The archive can filter by technology. Each date label uses the UTC start and release years, showing Present for ongoing work without a release date.
+
+## Project editor
+
+Run the additive migration in `prisma/migrations/20261213010000_project_details` before deploying to another database. It copies the existing carousel selections into project records. Keep the Prisma client current with `npm run prisma:generate`.
+
+At `/admin/projects`, the short description is the card and detail headline. Use the contribution and outcome fields for distinct parts of the story. The optional highlight and its caption should describe a measured result or scope. Choosing Literature review changes the prompts and section labels. Preview uses the same detail component as published pages. Drafts stay out of the archive.
+
+The first gallery image is the cover. Set its focal point and alternative text in the editor. The first PDF is the main reading link. The desktop reader loads hosted PDFs on demand. Phones and external document links use the browser viewer. Paper and reference links require HTTPS. Coauthor emails stay out of public page data.
+
+Configure the server’s `BLOB_READ_WRITE_TOKEN` for a public Vercel Blob store. An authenticated admin requests a scoped client upload token from `/api/admin/project-upload`. Files go directly to storage and are public to anyone with their URLs, even for a draft. Detaching a file removes its link from the project and leaves the stored file intact.
 
 ## Contact
 

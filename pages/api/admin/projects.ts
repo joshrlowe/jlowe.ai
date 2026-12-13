@@ -10,6 +10,7 @@ import { validateAdminProjectData } from "../../../lib/utils/projectValidators";
 import { transformTeamToTeamMembers } from "../../../lib/utils/projectTransformer";
 import { buildProjectQuery } from "../../../lib/utils/queryBuilders";
 import { inngest } from "../../../lib/jobs/client";
+import { validateProjectContent, resources, projectImages } from "@/lib/projectContent";
 import { revalidatePaths } from "../../../lib/revalidatePaths";
 // buildOrderBy removed - not currently used
 
@@ -42,11 +43,20 @@ const handlePostRequest = async (req: NextApiRequest, res: NextApiResponse, ...a
       return res.status(400).json({ message: validation.message || "Title and slug are required" });
     }
 
+    const issue = validateProjectContent(req.body);
+    if (issue) return res.status(400).json({ message: issue });
+
     const {
       title,
       slug,
       shortDescription,
       longDescription,
+      contribution,
+      outcome,
+      metric,
+      metricLabel,
+      featuredOrder,
+      papers,
       tags,
       techStack,
       links,
@@ -77,7 +87,15 @@ const handlePostRequest = async (req: NextApiRequest, res: NextApiResponse, ...a
         tags: tags || [],
         techStack: techStack || [],
         links: links || {},
-        images: images || [],
+        repositoryLink: links?.github || null,
+        teamMembers: { create: transformTeamToTeamMembers(teamMembers) },
+        images: projectImages(images),
+        papers: resources(papers),
+        contribution: contribution || null,
+        outcome: outcome || null,
+        metric: metric || null,
+        metricLabel: metricLabel || null,
+        featuredOrder: featuredOrder ?? null,
         backgroundImage: backgroundImage || null,
         featured: featured || false,
         status: mappedStatus,
@@ -89,16 +107,6 @@ const handlePostRequest = async (req: NextApiRequest, res: NextApiResponse, ...a
         category: category || null,
       },
     });
-
-    // Refactored: Extract Method - Team member creation extracted
-    if (Array.isArray(teamMembers) && teamMembers.length > 0) {
-      await prisma.projectTeamMember.createMany({
-        data: transformTeamToTeamMembers(teamMembers).map((member) => ({
-          projectId: project.id,
-          ...member,
-        })),
-      });
-    }
 
     // Refactored: Extract Method - Activity logging extracted
     await logActivity({

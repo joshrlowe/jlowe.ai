@@ -23,10 +23,6 @@ jest.mock("../../../lib/prisma", () => ({
       update: jest.fn(),
       delete: jest.fn(),
     },
-    projectTeamMember: {
-      deleteMany: jest.fn(),
-      createMany: jest.fn(),
-    },
   },
 }));
 
@@ -53,6 +49,33 @@ describe("/api/admin/projects/[id]", () => {
 
   afterEach(() => {
     console.error.mockRestore();
+  });
+
+  it("saves and clears PDFs, preserves omitted attachments, and rejects unsafe links", async () => {
+    getToken.mockResolvedValue({ role: "admin" });
+    prisma.project.findUnique.mockResolvedValue({ id: "p" });
+    prisma.project.update.mockResolvedValue({ id: "p" });
+    const papers = [{ title: "Original", url: "https://example.org/original.pdf" }];
+    for (const body of [
+      { papers, metric: "24%", outcome: "An improvement" },
+      { title: "Edited" },
+      { papers: [] },
+    ]) {
+      const res = createMockResponse();
+      await projectsIdHandler(createMockRequest({ method: "PUT", query: { id: "p" }, body }), res);
+      expect(prisma.project.update.mock.calls.at(-1)[0].data).toEqual(body);
+    }
+    const res = createMockResponse();
+    await projectsIdHandler(
+      createMockRequest({
+        method: "PUT",
+        query: { id: "p" },
+        body: { papers: [{ title: "Unsafe", url: "javascript:bad" }] },
+      }),
+      res
+    );
+    expect(getStatusCode(res)).toBe(400);
+    expect(prisma.project.update).toHaveBeenCalledTimes(3);
   });
 
   describe("Authentication", () => {
@@ -127,11 +150,7 @@ describe("/api/admin/projects/[id]", () => {
 
     it("should update project with provided data", async () => {
       const existingProject = { id: "project-1", title: "Old Title" };
-      prisma.project.findUnique.mockResolvedValueOnce(existingProject).mockResolvedValueOnce({
-        ...existingProject,
-        title: "Updated Title",
-        teamMembers: [],
-      });
+      prisma.project.findUnique.mockResolvedValueOnce(existingProject);
       prisma.project.update.mockResolvedValue({
         id: "project-1",
         title: "Updated Title",
@@ -172,15 +191,29 @@ describe("/api/admin/projects/[id]", () => {
       expect(getJsonResponse(res).message).toBe("Project not found");
     });
 
+    it("clears the legacy repository when the GitHub URL is removed", async () => {
+      prisma.project.findUnique.mockResolvedValueOnce({
+        id: "p",
+        repositoryLink: "https://github.com/example/previous",
+      });
+      prisma.project.update.mockResolvedValueOnce({ id: "p" });
+      const req = createMockRequest({
+        method: "PUT",
+        query: { id: "p" },
+        body: { links: { github: "" } },
+      });
+      await projectsIdHandler(req, createMockResponse());
+      expect(prisma.project.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ repositoryLink: null, links: { github: "" } }),
+        })
+      );
+    });
+
     it("should update team members when provided", async () => {
       const existingProject = { id: "project-1", title: "Test" };
-      prisma.project.findUnique.mockResolvedValueOnce(existingProject).mockResolvedValueOnce({
-        ...existingProject,
-        teamMembers: [{ name: "New Member", email: "new@test.com" }],
-      });
+      prisma.project.findUnique.mockResolvedValueOnce(existingProject);
       prisma.project.update.mockResolvedValue({ id: "project-1" });
-      prisma.projectTeamMember.deleteMany.mockResolvedValue({ count: 1 });
-      prisma.projectTeamMember.createMany.mockResolvedValue({ count: 1 });
 
       const req = createMockRequest({
         method: "PUT",
@@ -193,19 +226,21 @@ describe("/api/admin/projects/[id]", () => {
 
       await projectsIdHandler(req, res);
 
-      expect(prisma.projectTeamMember.deleteMany).toHaveBeenCalledWith({
-        where: { projectId: "project-1" },
-      });
-      expect(prisma.projectTeamMember.createMany).toHaveBeenCalledWith({
-        data: [{ projectId: "project-1", name: "New Member", email: "new@test.com" }],
-      });
+      expect(prisma.project.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: {
+            teamMembers: {
+              deleteMany: {},
+              create: [{ name: "New Member", email: "new@test.com" }],
+            },
+          },
+        })
+      );
     });
 
     it("should handle date conversions", async () => {
       const existingProject = { id: "project-1", title: "Test" };
-      prisma.project.findUnique
-        .mockResolvedValueOnce(existingProject)
-        .mockResolvedValueOnce(existingProject);
+      prisma.project.findUnique.mockResolvedValueOnce(existingProject);
       prisma.project.update.mockResolvedValue({ id: "project-1" });
 
       const req = createMockRequest({

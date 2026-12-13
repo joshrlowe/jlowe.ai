@@ -1,10 +1,10 @@
-// Display order on the homepage is independent of publication date.
-export function featuredProjects<T extends { slug: string }>(projects: T[], order?: string[]) {
-  const slugs = order?.length ? order : ["cinemr", "cross-model-apr-benchmark", "nutrillava"];
-  return slugs.flatMap((slug) => {
-    const record = projects.find((project) => project.slug === slug);
-    return record ? [record] : [];
-  });
+// Publication dates order the archive. The homepage has its own editorial order.
+export function featuredProjects<T extends { featured: boolean; featuredOrder: number | null }>(
+  projects: T[]
+) {
+  return projects
+    .filter((project) => project.featured)
+    .sort((a, b) => (a.featuredOrder ?? Infinity) - (b.featuredOrder ?? Infinity));
 }
 
 // Short editorial introductions accompany the published CMS records.

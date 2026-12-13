@@ -5,6 +5,8 @@ interface ProjectListItemData {
   id: string;
   title: string;
   status?: string;
+  featured?: boolean;
+  featuredOrder?: number | null;
   startDate?: string | Date | null;
   releaseDate?: string | Date | null;
 }
@@ -27,6 +29,11 @@ export default function ProjectListItem({
       <div className="flex-1 min-w-[200px]">
         <h3 className="font-semibold text-[var(--color-text-primary)]">{project.title}</h3>
         <div className="text-sm text-[var(--color-text-muted)]">
+          {project.featured && project.status !== "Draft" && (
+            <span className="text-[var(--color-primary)]">
+              Homepage {project.featuredOrder ?? ""} ·{" "}
+            </span>
+          )}
           {(project.startDate && formatAdminDate(project.startDate)) || "—"} —{" "}
           {project.releaseDate ? formatAdminDate(project.releaseDate) : "Present"}
         </div>

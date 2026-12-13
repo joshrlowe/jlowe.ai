@@ -16,9 +16,7 @@ import styles from "@/components/_design/stellar/Portfolio.module.css";
 
 export async function getStaticProps() {
   const copy = await getPortfolioCopy();
-  const selected = featuredProjects(await publishedProjects(), copy.landing.selectedSlugs).map(
-    projectPreview
-  );
+  const selected = featuredProjects(await publishedProjects()).map(projectPreview);
   return {
     props: { selected, site: copy.site, landing: copy.landing },
     revalidate: 60,

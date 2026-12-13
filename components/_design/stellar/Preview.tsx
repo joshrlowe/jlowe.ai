@@ -22,18 +22,26 @@ const descriptions: Record<string, string> = {
 };
 
 export function ProjectPreview({ project, featured }: { project: Preview; featured?: boolean }) {
-  const [failed, setFailed] = useState<string>();
+  const [failed, setFailed] = useState<string[]>([]);
   const cover = "/images/projects/" + project.slug + ".webp";
-  const fallback = descriptions[project.slug] ? cover : "/images/arrival-stars.webp";
-  const custom =
-    project.image &&
-    project.image !== failed &&
-    /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\//i.test(project.image);
-  const src = custom ? project.image! : fallback;
+  const fallback =
+    project.fallback || (descriptions[project.slug] ? cover : "/images/arrival-stars.webp");
+  const src =
+    (project.image && !failed.includes(project.image) ? project.image : null) ||
+    (!failed.includes(fallback) ? fallback : "/images/arrival-stars.webp");
+  const alt =
+    (src === project.image && project.imageAlt) ||
+    (src === cover ? descriptions[project.slug] : "") ||
+    project.title;
   return (
     <div className={styles.art} data-featured={featured} data-slug={project.slug}>
       <Image
-        alt={featured === undefined && src === cover ? descriptions[project.slug] : ""}
+        alt={featured === undefined ? alt : ""}
+        style={{ objectPosition: project.position || "center" }}
+        unoptimized={
+          src.startsWith("https:") &&
+          !new URL(src).hostname.endsWith(".public.blob.vercel-storage.com")
+        }
         fill
         sizes={
           featured === undefined
@@ -41,7 +49,7 @@ export function ProjectPreview({ project, featured }: { project: Preview; featur
             : "(max-width: 760px) 90vw, (max-width: 1400px) 46vw, 660px"
         }
         src={src}
-        onError={custom ? () => setFailed(src) : undefined}
+        onError={() => setFailed((old) => [...old, src])}
       />
     </div>
   );

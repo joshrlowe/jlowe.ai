@@ -23,6 +23,8 @@ jest.mock("@/lib/stellarProjects", () => ({
 }));
 
 const record = {
+  featured: true,
+  featuredOrder: 1,
   slug: "cross-model-apr-benchmark",
   title: "Code Repair Benchmark",
   summary: "A benchmark of model repairs.",

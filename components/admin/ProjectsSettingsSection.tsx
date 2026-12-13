@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo, useCallback, type FormEvent } from "react";
 import { useToast } from "./ToastProvider";
 import { LoadingSpinner, Modal, adminStyles, PROJECT_STATUSES } from "./shared";
+import type { ProjectFormData as FormDataState } from "./projects/ProjectForm";
+import { resources } from "@/lib/projectContent";
 import { ProjectForm, ProjectListItem } from "./projects";
 import { parseJsonField } from "@/lib/utils/jsonUtils";
 
@@ -24,33 +26,19 @@ interface ProjectRow {
   teamMembers?: { name: string; email?: string | null }[];
 }
 
-interface FormDataState {
-  title: string;
-  slug: string;
-  shortDescription: string;
-  longDescription: string;
-  tags: string[];
-  techStack: string[];
-  links: { github: string; live: string };
-  images: Array<string | { url?: string; src?: string }>;
-  backgroundImage: string;
-  papers: { title: string; url: string }[];
-  featured: boolean;
-  category: string;
-  status: string;
-  startDate: string;
-  releaseDate: string;
-  teamMembers: { name: string; email?: string | null }[];
-}
-
 const INITIAL_FORM_DATA: FormDataState = {
   title: "",
   slug: "",
   shortDescription: "",
   longDescription: "",
+  contribution: "",
+  outcome: "",
+  metric: "",
+  metricLabel: "",
+  featuredOrder: null,
   tags: [],
   techStack: [],
-  links: { github: "", live: "" },
+  links: { github: "", live: "", references: [] },
   images: [],
   backgroundImage: "",
   papers: [],
@@ -141,6 +129,7 @@ export default function ProjectsSettingsSection({ onError }: ProjectsSettingsSec
         const links = parseJsonField(fullProject.links as JsonField, { github: "", live: "" }) as {
           github?: string;
           live?: string;
+          references?: unknown;
         };
 
         setFormData({
@@ -148,12 +137,22 @@ export default function ProjectsSettingsSection({ onError }: ProjectsSettingsSec
           slug: fullProject.slug || "",
           shortDescription: fullProject.shortDescription || "",
           longDescription: fullProject.longDescription || "",
+          contribution: fullProject.contribution || "",
+          outcome: fullProject.outcome || "",
+          metric: fullProject.metric || "",
+          metricLabel: fullProject.metricLabel || "",
+          featuredOrder: fullProject.featuredOrder ?? null,
           tags: Array.isArray(tags) ? tags : [],
-          techStack: Array.isArray(techStack) ? techStack : [],
-          links:
-            typeof links === "object" && links !== null
-              ? { github: links.github || "", live: links.live || "" }
-              : { github: "", live: "" },
+          techStack: Array.isArray(techStack)
+            ? techStack
+            : Object.values(techStack ?? {})
+                .flat()
+                .filter((x): x is string => typeof x === "string"),
+          links: {
+            github: links?.github || fullProject.repositoryLink || "",
+            live: links?.live || "",
+            references: resources(links?.references),
+          },
           images: parseJsonField(fullProject.images as JsonField, []) as Array<
             string | { url?: string; src?: string }
           >,

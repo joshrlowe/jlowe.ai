@@ -42,9 +42,10 @@ export function SelectedProjects({ projects }: { projects: Preview[] }) {
           move(event.key === "ArrowLeft" ? -1 : 1);
         }}
       >
-        <h2 id="projects-title">Selected projects</h2>
+        <h2 id="projects-title">{total ? "Selected projects" : "Projects"}</h2>
         <div
           className={styles.track}
+          hidden={total === 0}
           data-direction={direction}
           aria-live="polite"
           aria-atomic="false"

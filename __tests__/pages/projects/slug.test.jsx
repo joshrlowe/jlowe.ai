@@ -28,6 +28,13 @@ const project = {
   title: "Ace Service Group",
   summary: "A construction company site.",
   year: 2024,
+  years: "2024",
+  collaborators: [],
+  gallery: [],
+  papers: [],
+  references: [],
+  outcome: "The site launched.",
+  contribution: "I implemented the site.",
   category: "Web & apps",
   status: "Completed",
   tools: ["Next.js"],
@@ -44,12 +51,17 @@ describe("Project page", () => {
 
   it("renders the project and its links", () => {
     render(<ProjectPage project={project} />);
-    expect(screen.getByRole("heading", { level: 1, name: "Ace Service Group" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Ace Service Group" })
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "All projects" })).toHaveAttribute("href", "/projects");
     expect(screen.getByRole("link", { name: "View code" })).toHaveAttribute(
       "href",
       "https://github.com/example/ace"
     );
+    expect(screen.getByText("I implemented the site.")).toBeVisible();
+    expect(screen.getByText("The site launched.")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Read paper" })).toBeNull();
     expect(screen.getAllByTestId("jsonld")).toHaveLength(2);
   });
 
