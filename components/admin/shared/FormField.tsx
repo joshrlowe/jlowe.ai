@@ -1,4 +1,4 @@
-import type { ChangeEvent, ReactNode } from "react";
+import { useId, type ChangeEvent, type ReactNode } from "react";
 import { adminStyles } from "./styles";
 
 interface FormFieldOption {
@@ -34,6 +34,7 @@ export default function FormField({
   inputClassName = "",
   children,
 }: FormFieldProps) {
+  const id = useId();
   const inputClass = rows ? `${adminStyles.input} resize-none` : adminStyles.input;
 
   const renderInput = () => {
@@ -42,6 +43,7 @@ export default function FormField({
     if (options) {
       return (
         <select
+          id={id}
           value={value}
           onChange={onChange}
           className={`${inputClass} ${inputClassName}`}
@@ -59,6 +61,7 @@ export default function FormField({
     if (rows) {
       return (
         <textarea
+          id={id}
           value={value}
           onChange={onChange}
           placeholder={placeholder}
@@ -71,6 +74,7 @@ export default function FormField({
 
     return (
       <input
+        id={id}
         type={type}
         value={value}
         onChange={onChange}
@@ -84,7 +88,7 @@ export default function FormField({
   return (
     <div className={className}>
       {label && (
-        <label className={adminStyles.label}>
+        <label htmlFor={id} className={adminStyles.label}>
           {label}
           {required && " *"}
         </label>

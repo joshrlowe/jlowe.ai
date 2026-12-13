@@ -38,7 +38,7 @@ describe("AdminLogin", () => {
     it("should render login form", () => {
       render(<AdminLogin />);
 
-      expect(screen.getByText("Admin Login")).toBeInTheDocument();
+      expect(screen.getByText("Admin login")).toBeInTheDocument();
       expect(screen.getByPlaceholderText("admin@example.com")).toBeInTheDocument();
       expect(screen.getByPlaceholderText("••••••••")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: /login/i })).toBeInTheDocument();
@@ -184,7 +184,7 @@ describe("AdminLogin", () => {
       fireEvent.click(submitButton);
 
       await waitFor(() => {
-        expect(screen.getByText("Logging in...")).toBeInTheDocument();
+        expect(screen.getByText("Logging in…")).toBeInTheDocument();
       });
     });
 

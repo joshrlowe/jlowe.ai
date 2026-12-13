@@ -12,7 +12,6 @@
  * - /api/posts - Blog posts/articles
  * - /api/playlists - Content playlists
  * - /api/comments - Post comments
- * - /api/newsletter/subscribe - Newsletter signup
  * - /api/home-content - Homepage dynamic content
  * - /api/admin/* - Admin CRUD operations
  * - /api/auth/* - Authentication
@@ -220,33 +219,6 @@ const commentsHandlers = [
       updatedAt: new Date().toISOString(),
     };
     return HttpResponse.json(newComment, { status: 201 });
-  }),
-];
-
-/**
- * Newsletter API handlers
- * POST /api/newsletter/subscribe - Subscribes email to newsletter
- */
-const newsletterHandlers = [
-  http.post("/api/newsletter/subscribe", async ({ request }) => {
-    const body = await request.json();
-
-    if (!body.email || !body.email.includes("@")) {
-      return HttpResponse.json({ message: "Valid email is required" }, { status: 400 });
-    }
-
-    return HttpResponse.json(
-      {
-        message: "Successfully subscribed",
-        subscription: {
-          id: `sub-${Date.now()}`,
-          email: body.email.toLowerCase(),
-          active: true,
-          createdAt: new Date().toISOString(),
-        },
-      },
-      { status: 201 }
-    );
   }),
 ];
 
@@ -521,7 +493,6 @@ export const handlers = [
   ...postsHandlers,
   ...playlistsHandlers,
   ...commentsHandlers,
-  ...newsletterHandlers,
   ...authHandlers,
   ...adminWelcomeHandlers,
   ...adminProjectsHandlers,

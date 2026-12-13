@@ -1,44 +1,22 @@
 import { useState, useEffect, useMemo, useCallback, type FormEvent } from "react";
 import { useToast } from "./ToastProvider";
 import { LoadingSpinner, Modal, adminStyles, PROJECT_STATUSES } from "./shared";
+import type { ProjectFormData as FormDataState } from "./projects/ProjectForm";
+import { resources } from "@/lib/projectContent";
+import { ProjectSelection, type SelectionProject } from "./projects/ProjectSelection";
 import { ProjectForm, ProjectListItem } from "./projects";
 import { parseJsonField } from "@/lib/utils/jsonUtils";
 
-interface ProjectRow {
-  id: string;
-  title: string;
-  slug?: string;
-  status?: string;
+interface ProjectRow extends SelectionProject {
   shortDescription?: string;
   longDescription?: string;
-  startDate?: string | Date | null;
   releaseDate?: string | Date | null;
-  featured?: boolean;
+  category?: string | null;
   tags?: unknown;
   techStack?: unknown;
   links?: unknown;
-  images?: unknown;
   papers?: unknown;
-  backgroundImage?: string | null;
   teamMembers?: { name: string; email?: string | null }[];
-}
-
-interface FormDataState {
-  title: string;
-  slug: string;
-  shortDescription: string;
-  longDescription: string;
-  tags: string[];
-  techStack: string[];
-  links: { github: string; live: string };
-  images: Array<string | { url?: string; src?: string }>;
-  backgroundImage: string;
-  papers: { title: string; url: string }[];
-  featured: boolean;
-  status: string;
-  startDate: string;
-  releaseDate: string;
-  teamMembers: { name: string; email?: string | null }[];
 }
 
 const INITIAL_FORM_DATA: FormDataState = {
@@ -46,13 +24,19 @@ const INITIAL_FORM_DATA: FormDataState = {
   slug: "",
   shortDescription: "",
   longDescription: "",
+  contribution: "",
+  outcome: "",
+  metric: "",
+  metricLabel: "",
+  featuredOrder: null,
   tags: [],
   techStack: [],
-  links: { github: "", live: "" },
+  links: { github: "", live: "", references: [] },
   images: [],
   backgroundImage: "",
   papers: [],
   featured: false,
+  category: "",
   status: "Draft",
   startDate: "",
   releaseDate: "",
@@ -78,6 +62,7 @@ export default function ProjectsSettingsSection({ onError }: ProjectsSettingsSec
     try {
       setLoading(true);
       const res = await fetch("/api/admin/projects");
+      if (!res.ok) throw new Error("Failed to load projects");
       const data = await res.json();
       setProjects(data);
     } catch (_error) {
@@ -138,6 +123,7 @@ export default function ProjectsSettingsSection({ onError }: ProjectsSettingsSec
         const links = parseJsonField(fullProject.links as JsonField, { github: "", live: "" }) as {
           github?: string;
           live?: string;
+          references?: unknown;
         };
 
         setFormData({
@@ -145,12 +131,22 @@ export default function ProjectsSettingsSection({ onError }: ProjectsSettingsSec
           slug: fullProject.slug || "",
           shortDescription: fullProject.shortDescription || "",
           longDescription: fullProject.longDescription || "",
+          contribution: fullProject.contribution || "",
+          outcome: fullProject.outcome || "",
+          metric: fullProject.metric || "",
+          metricLabel: fullProject.metricLabel || "",
+          featuredOrder: fullProject.featuredOrder ?? null,
           tags: Array.isArray(tags) ? tags : [],
-          techStack: Array.isArray(techStack) ? techStack : [],
-          links:
-            typeof links === "object" && links !== null
-              ? { github: links.github || "", live: links.live || "" }
-              : { github: "", live: "" },
+          techStack: Array.isArray(techStack)
+            ? techStack
+            : Object.values(techStack ?? {})
+                .flat()
+                .filter((x): x is string => typeof x === "string"),
+          links: {
+            github: links?.github || fullProject.repositoryLink || "",
+            live: links?.live || "",
+            references: resources(links?.references),
+          },
           images: parseJsonField(fullProject.images as JsonField, []) as Array<
             string | { url?: string; src?: string }
           >,
@@ -160,6 +156,7 @@ export default function ProjectsSettingsSection({ onError }: ProjectsSettingsSec
             url: string;
           }[],
           featured: fullProject.featured || false,
+          category: fullProject.category || "",
           status: fullProject.status || "Draft",
           startDate: fullProject.startDate
             ? new Date(fullProject.startDate).toISOString().split("T")[0]
@@ -253,6 +250,7 @@ export default function ProjectsSettingsSection({ onError }: ProjectsSettingsSec
 
   return (
     <div className="space-y-6">
+      <ProjectSelection projects={projects} onSaved={fetchProjects} />
       <div className="flex flex-wrap gap-4">
         <input
           type="text"

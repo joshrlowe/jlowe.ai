@@ -10,6 +10,11 @@
       "source": "/(.*)",
       "has": [{ "type": "host", "value": "jlowe-ai.vercel.app" }],
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "dev.jlowe.ai" }],
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     }
   ]
 }

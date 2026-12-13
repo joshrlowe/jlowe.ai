@@ -1,5 +1,5 @@
 import { useState, useRef, type ChangeEvent } from "react";
-import { toast } from "react-toastify";
+import { notify } from "@/components/admin/notice";
 
 function getYouTubeId(url: string): string {
   const match = url.match(
@@ -34,7 +34,7 @@ export default function MediaUpload({
     if (!file) return;
 
     if (file.size > 10 * 1024 * 1024) {
-      toast.error("File size must be less than 10MB");
+      notify("File size must be less than 10MB", "error");
       return;
     }
 
@@ -58,13 +58,13 @@ export default function MediaUpload({
 
           if (response.ok) {
             onChange(data.url);
-            toast.success("File uploaded successfully!");
+            notify("File uploaded successfully!");
           } else {
-            toast.error(data.message || "Upload failed");
+            notify(data.message || "Upload failed", "error");
           }
         } catch (error) {
           console.error("Upload error:", error);
-          toast.error("Failed to upload file");
+          notify("Failed to upload file", "error");
         } finally {
           setUploading(false);
         }
@@ -72,7 +72,7 @@ export default function MediaUpload({
       reader.readAsDataURL(file);
     } catch (error) {
       console.error("File read error:", error);
-      toast.error("Failed to read file");
+      notify("Failed to read file", "error");
       setUploading(false);
     }
   };
@@ -96,7 +96,7 @@ export default function MediaUpload({
             onClick={() => setInputMode("upload")}
             className={`px-3 py-1 text-xs rounded-lg transition-colors ${
               inputMode === "upload"
-                ? "bg-[var(--color-primary)] text-white"
+                ? "bg-[var(--color-primary)] text-[#03060c]"
                 : "bg-[var(--color-bg-darker)] text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
             }`}
           >
@@ -107,7 +107,7 @@ export default function MediaUpload({
             onClick={() => setInputMode("url")}
             className={`px-3 py-1 text-xs rounded-lg transition-colors ${
               inputMode === "url"
-                ? "bg-[var(--color-primary)] text-white"
+                ? "bg-[var(--color-primary)] text-[#03060c]"
                 : "bg-[var(--color-bg-darker)] text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
             }`}
           >

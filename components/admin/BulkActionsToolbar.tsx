@@ -61,7 +61,7 @@ export default function BulkActionsToolbar({
 
         <button
           onClick={() => onBulkFeaturedChange(true)}
-          className="px-3 py-1 text-sm rounded border border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-white"
+          className="px-3 py-1 text-sm rounded border border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-[#03060c]"
         >
           Feature
         </button>

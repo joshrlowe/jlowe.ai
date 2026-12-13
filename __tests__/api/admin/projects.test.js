@@ -22,9 +22,6 @@ jest.mock("../../../lib/prisma", () => ({
       create: jest.fn(),
       findUnique: jest.fn(),
     },
-    projectTeamMember: {
-      createMany: jest.fn(),
-    },
   },
 }));
 
@@ -145,13 +142,28 @@ describe("/api/admin/projects", () => {
           title: "New Project",
           slug: "new-project",
           shortDescription: "A new project",
+          papers: [{ title: "Report", url: "https://example.org/report.pdf" }],
+          images: [{ src: "/images/a.webp", alt: "My cover", position: "top" }],
+          contribution: "Built the model",
+          outcome: "A new insight",
+          featured: true,
+          featuredOrder: 2,
         },
       });
       const res = createMockResponse();
 
       await adminProjectsHandler(req, res);
 
-      expect(prisma.project.create).toHaveBeenCalled();
+      expect(prisma.project.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          papers: [{ title: "Report", url: "https://example.org/report.pdf" }],
+          images: [{ url: "/images/a.webp", alt: "My cover", position: "top" }],
+          contribution: "Built the model",
+          outcome: "A new insight",
+          featured: true,
+          featuredOrder: 2,
+        }),
+      });
       expect(getStatusCode(res)).toBe(201);
     });
 
@@ -206,7 +218,6 @@ describe("/api/admin/projects", () => {
         ...newProject,
         teamMembers: [{ name: "John", email: "john@test.com" }],
       });
-      prisma.projectTeamMember.createMany.mockResolvedValue({ count: 1 });
 
       const req = createMockRequest({
         method: "POST",
@@ -220,7 +231,13 @@ describe("/api/admin/projects", () => {
 
       await adminProjectsHandler(req, res);
 
-      expect(prisma.projectTeamMember.createMany).toHaveBeenCalled();
+      expect(prisma.project.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            teamMembers: { create: [{ name: "John", email: "john@test.com" }] },
+          }),
+        })
+      );
     });
   });
 

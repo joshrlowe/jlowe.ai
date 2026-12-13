@@ -185,7 +185,7 @@ export default function GlobalSettingsSection({ onError }: GlobalSettingsSection
           <button
             type="button"
             onClick={addNavLink}
-            className="px-3 py-1 text-sm rounded-lg border border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-white transition-colors"
+            className="px-3 py-1 text-sm rounded-lg border border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-[#03060c] transition-colors"
           >
             Add Link
           </button>
@@ -220,7 +220,7 @@ export default function GlobalSettingsSection({ onError }: GlobalSettingsSection
       <button
         type="submit"
         disabled={saving}
-        className="px-6 py-3 rounded-lg bg-[var(--color-primary)] text-white font-semibold hover:bg-[var(--color-primary-dark)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        className="px-6 py-3 rounded-lg bg-[var(--color-primary)] text-[#03060c] font-semibold hover:bg-[var(--color-primary-dark)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
       >
         {saving ? "Saving..." : "Save Settings"}
       </button>

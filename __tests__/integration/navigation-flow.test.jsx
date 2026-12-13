@@ -83,7 +83,7 @@ describe("Navigation Flow Integration", () => {
       const projectsLink = projectsLinks[0]; // Desktop link
 
       // Active link should have specific color styling (using rgb format)
-      expect(projectsLink).toHaveStyle({ color: "rgb(232, 93, 4)" });
+      expect(projectsLink).toHaveStyle({ color: "var(--color-primary)" });
     });
 
     it("should highlight home link only on exact home route", () => {
@@ -94,7 +94,7 @@ describe("Navigation Flow Integration", () => {
       const homeLink = homeLinks.find(
         (link) => link.getAttribute("href") === "/" && link.textContent === "Home"
       );
-      expect(homeLink).toHaveStyle({ color: "rgb(232, 93, 4)" });
+      expect(homeLink).toHaveStyle({ color: "var(--color-primary)" });
     });
 
     it("should not highlight home link on other routes", () => {
@@ -105,7 +105,7 @@ describe("Navigation Flow Integration", () => {
       const homeLink = homeLinks.find(
         (link) => link.getAttribute("href") === "/" && link.textContent === "Home"
       );
-      expect(homeLink).not.toHaveStyle({ color: "rgb(232, 93, 4)" });
+      expect(homeLink).not.toHaveStyle({ color: "var(--color-primary)" });
     });
 
     it("should highlight parent route for nested paths", () => {
@@ -114,7 +114,7 @@ describe("Navigation Flow Integration", () => {
 
       const projectsLinks = screen.getAllByRole("link", { name: /projects/i });
       const projectsLink = projectsLinks.find((link) => link.getAttribute("href") === "/projects");
-      expect(projectsLink).toHaveStyle({ color: "rgb(232, 93, 4)" });
+      expect(projectsLink).toHaveStyle({ color: "var(--color-primary)" });
     });
   });
 
@@ -210,7 +210,7 @@ describe("Navigation Flow Integration", () => {
         (link) => link.textContent === "Contact" && link.getAttribute("href") === "/contact"
       );
 
-      expect(mobileContactLink).toHaveStyle({ color: "rgb(232, 93, 4)" });
+      expect(mobileContactLink).toHaveStyle({ color: "var(--color-primary)" });
     });
   });
 
@@ -375,7 +375,7 @@ describe("Navigation Flow Integration", () => {
       let homeLink = homeLinks.find(
         (link) => link.getAttribute("href") === "/" && link.textContent === "Home"
       );
-      expect(homeLink).toHaveStyle({ color: "rgb(232, 93, 4)" });
+      expect(homeLink).toHaveStyle({ color: "var(--color-primary)" });
 
       // Unmount and remount with new route to ensure fresh render with new mock value
       unmount();
@@ -389,8 +389,8 @@ describe("Navigation Flow Integration", () => {
       const aboutLinks = screen.getAllByRole("link", { name: /about/i });
       const aboutLink = aboutLinks.find((link) => link.getAttribute("href") === "/about");
 
-      expect(homeLink).not.toHaveStyle({ color: "rgb(232, 93, 4)" });
-      expect(aboutLink).toHaveStyle({ color: "rgb(232, 93, 4)" });
+      expect(homeLink).not.toHaveStyle({ color: "var(--color-primary)" });
+      expect(aboutLink).toHaveStyle({ color: "var(--color-primary)" });
     });
   });
 

@@ -2,6 +2,10 @@ import { test, expect } from "@playwright/test";
 
 test.describe("Home Page", () => {
   test.beforeEach(async ({ page }) => {
+    // Vercel serves this script at the edge, outside the local Next.js server.
+    await page.route("**/_vercel/insights/script.js", (route) =>
+      route.fulfill({ contentType: "application/javascript", body: "" })
+    );
     await page.goto("/");
   });
 
@@ -19,8 +23,8 @@ test.describe("Home Page", () => {
     // Wait for page to load
     await page.waitForLoadState("domcontentloaded");
 
-    // Check for hero section using aria-label
-    const heroSection = page.locator('section[aria-label="Hero section"]');
+    // The title labels the opening scene.
+    const heroSection = page.locator("section#home");
     await expect(heroSection).toBeVisible({ timeout: 10000 });
 
     // Check for key hero elements (typing animation or main heading)
@@ -29,47 +33,27 @@ test.describe("Home Page", () => {
     ).toBeVisible({ timeout: 15000 });
   });
 
-  test("should display services section", async ({ page, browserName }) => {
-    // Skip Firefox in CI due to WebGL issues
-    test.skip(process.env.CI === "true" && browserName === "firefox", "Firefox WebGL issues in CI");
-
-    await page.waitForLoadState("networkidle");
-
-    // Scroll to services section
-    await page.evaluate(() => window.scrollTo(0, 800));
-    await page.waitForTimeout(500);
-
-    // Look for services section - check if page has main content
-    const hasContent = await page.locator("main, body").first().isVisible();
-    expect(hasContent).toBeTruthy();
+  test("introduces the author and links to the full biography", async ({ page }) => {
+    const about = page.locator("#about");
+    await expect(about).toContainText("Leidos");
+    await expect(about.getByRole("link", { name: "More about me" })).toHaveAttribute(
+      "href",
+      "/about"
+    );
   });
-
-  test("should display featured projects section", async ({ page, browserName }) => {
-    // Skip Firefox in CI due to WebGL issues
-    test.skip(process.env.CI === "true" && browserName === "firefox", "Firefox WebGL issues in CI");
-
-    await page.waitForLoadState("networkidle");
-
-    // Scroll to projects section
-    await page.evaluate(() => window.scrollTo(0, 1500));
-    await page.waitForTimeout(500);
-
-    // Look for projects section - check if page has main content
-    const hasContent = await page.locator("main, body").first().isVisible();
-    expect(hasContent).toBeTruthy();
+  test("displays the featured carousel and archive link", async ({ page }) => {
+    const section = page.locator("#projects");
+    await expect(section.getByRole("link", { name: /View project/ })).toHaveCount(1);
+    await expect(section.getByRole("link", { name: "Explore all projects" })).toHaveAttribute(
+      "href",
+      "/projects"
+    );
   });
-
   test("should have no console errors on load", async ({ page }) => {
-    const consoleErrors: string[] = [];
-
-    page.on("console", (msg) => {
-      if (msg.type() === "error") {
-        consoleErrors.push(msg.text());
-      }
-    });
-
-    await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await expect(page.locator("canvas")).toHaveAttribute("data-entry", "complete");
+    const consoleErrors = (await page.consoleMessages())
+      .filter((msg) => msg.type() === "error")
+      .map((msg) => msg.text());
 
     // Filter out known warnings/errors that are acceptable in CI/test environment
     const criticalErrors = consoleErrors.filter((error) => {
@@ -120,14 +104,8 @@ test.describe("Home Page", () => {
   });
 
   test("should load without JavaScript errors", async ({ page }) => {
-    const errors: Error[] = [];
-
-    page.on("pageerror", (error) => {
-      errors.push(error);
-    });
-
-    await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await expect(page.locator("canvas")).toHaveAttribute("data-entry", "complete");
+    const errors = await page.pageErrors();
 
     // Filter out WebGL errors (expected in Firefox CI)
     const criticalErrors = errors.filter(
@@ -139,20 +117,19 @@ test.describe("Home Page", () => {
   test("should have proper semantic HTML structure", async ({ page }) => {
     await expect(page.locator("header")).toBeVisible();
     await expect(page.locator('main, [role="main"]').first()).toBeVisible();
-    // react-activity-calendar also emits a <footer>; the site footer is contentinfo.
-    await expect(page.getByRole("contentinfo")).toBeVisible();
+    await expect(page.locator("main > section")).toHaveCount(4);
   });
 
-  test("should display footer with social links", async ({ page }) => {
-    // Scroll to footer
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-
-    const footer = page.getByRole("contentinfo");
-    await expect(footer).toBeVisible();
+  test("closes with contact options and a return link", async ({ page }) => {
+    const section = page.locator("#contact");
+    await expect(section.getByRole("button", { name: "Send a message" })).toBeVisible();
+    await expect(section.getByRole("link", { name: "Back to top" })).toHaveAttribute(
+      "href",
+      "#home"
+    );
   });
-
   test("should handle scroll smoothly", async ({ page }) => {
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     // Wait for page content to be ready
     await page.waitForTimeout(1000);
@@ -192,19 +169,15 @@ test.describe("Home Page - Mobile", () => {
     await page.waitForLoadState("domcontentloaded");
     await page.waitForTimeout(500);
 
-    // Check that hamburger menu button is visible (use flexible selector)
-    const menuButton = page.getByRole("button", {
-      name: /toggle navigation menu|menu|navigation/i,
-    });
-    await expect(menuButton).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveCount(3);
+    expect(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth)).toBe(true);
   });
-
   test("should display hero content on mobile", async ({ page }) => {
     await page.goto("/");
     await page.waitForLoadState("domcontentloaded");
 
-    // Check for hero section using aria-label
-    const heroContent = page.locator('section[aria-label="Hero section"]');
+    // The title labels the opening scene.
+    const heroContent = page.locator("section#home");
     await expect(heroContent).toBeVisible({ timeout: 10000 });
 
     // Verify some content is visible
@@ -227,7 +200,7 @@ test.describe("Home Page - Performance", () => {
 
   test("should have images with proper alt text", async ({ page }) => {
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     const images = await page.locator("img").all();
 

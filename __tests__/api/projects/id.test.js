@@ -84,8 +84,8 @@ describe("/api/projects/[id]", () => {
       await projectHandler(req, res);
 
       expect(prisma.project.findUnique).toHaveBeenCalledWith({
-        where: { id: "1" },
-        include: { teamMembers: true },
+        where: { id: "1", status: { not: "Draft" } },
+        include: { teamMembers: { select: { name: true } } },
       });
     });
 

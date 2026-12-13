@@ -72,6 +72,7 @@ export const authOptions: NextAuthOptions = {
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
+        token.email = user.email;
         token.role = (user as unknown as { role: string }).role;
       }
       return token;
@@ -101,8 +102,9 @@ export default async function auth(req: NextApiRequest, res: NextApiResponse): P
       maxRequests: 5,
       windowSeconds: 60,
       keyPrefix: "login",
+      databaseFallback: "Login",
     });
-    if (!allowed) return; // checkRateLimit already sent the 429
+    if (!allowed) return; // checkRateLimit already sent the response
   }
 
   return NextAuth(req, res, authOptions);

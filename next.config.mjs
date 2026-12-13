@@ -30,13 +30,12 @@ const securityHeaders = [
 const nextConfig = {
   reactStrictMode: true,
   images: {
-    // https-only: the plaintext-http optimizer origin was an unnecessary SSRF
-    // surface. The wildcard host still wants tightening to the known image
-    // hosts (Vercel Blob) — pending a prod DB enumeration of legacy image URLs.
+    // https-only. Stored project and post images are on this project's
+    // Vercel Blob store (*.public.blob.vercel-storage.com).
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "**",
+        hostname: "**.public.blob.vercel-storage.com",
       },
     ],
     formats: ["image/avif", "image/webp"],
@@ -92,14 +91,39 @@ const nextConfig = {
   async redirects() {
     return [
       {
+        source: "/contact",
+        destination: "/#contact",
+        permanent: false,
+      },
+      {
         // Permanent redirect from the deprecated public article-creation
         // route to the admin-gated equivalent. The old /articles/new page
         // sat outside the /admin/* middleware gate and relied on a
         // client-side useSession redirect inside useEffect, briefly
         // exposing the form to unauthenticated visitors.
         source: "/articles/new",
-        destination: "/admin/articles/new",
+        destination: "/admin/dashboard",
         permanent: true,
+      },
+      {
+        source: "/admin/articles",
+        destination: "/admin/dashboard",
+        permanent: false,
+      },
+      {
+        source: "/admin/articles/:path*",
+        destination: "/admin/dashboard",
+        permanent: false,
+      },
+      {
+        source: "/admin/comments",
+        destination: "/admin/dashboard",
+        permanent: false,
+      },
+      {
+        source: "/admin/comments/:path*",
+        destination: "/admin/dashboard",
+        permanent: false,
       },
       // The apex served the Velocity (v2) site from 2026-07-27 to 2026-10,
       // so search engines indexed its project URLs. Map the ones v1 also

@@ -54,7 +54,8 @@ describe("/api/projects", () => {
       expect(prisma.project.findMany).toHaveBeenCalledWith({
         take: 100,
         orderBy: { startDate: "desc" },
-        include: { teamMembers: true },
+        where: { status: { not: "Draft" } },
+        include: { teamMembers: { select: { name: true } } },
       });
       expect(getStatusCode(res)).toBe(200);
       expect(Array.isArray(getJsonResponse(res))).toBe(true);

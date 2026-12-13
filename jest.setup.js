@@ -252,7 +252,7 @@ jest.mock("next/link", () => {
   const React = require("react");
   return {
     __esModule: true,
-    default: React.forwardRef(({ children, href, ...props }, ref) => (
+    default: React.forwardRef(({ children, href, onNavigate: _onNavigate, ...props }, ref) => (
       <a href={href} ref={ref} {...props}>
         {children}
       </a>

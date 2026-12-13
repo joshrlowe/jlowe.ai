@@ -1,0 +1,234 @@
+.section {
+  min-height: 87svh;
+  justify-content: center;
+}
+.wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  width: 100%;
+  margin-inline: auto;
+}
+.wrap > a {
+  grid-area: 1 / 2;
+  margin: 0;
+}
+.track,
+.footer {
+  grid-column: 1 / -1;
+}
+.track {
+  --offset: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: clamp(28px, 5svh, 54px) 0 clamp(24px, 4svh, 44px);
+  touch-action: pan-y pinch-zoom;
+}
+.track[hidden] {
+  display: none;
+}
+.track[data-direction="-1"] {
+  --offset: -16px;
+}
+.slide {
+  grid-area: 1 / 1;
+  align-self: center;
+  transition: opacity 420ms ease;
+}
+.slide[aria-hidden="true"] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 300ms ease,
+    visibility 0s 300ms;
+}
+.track .slide a {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
+  gap: 6%;
+  align-items: center;
+}
+.slide a > div:first-child {
+  border-radius: 12px;
+  box-shadow: 0 18px 64px #0004;
+}
+.slide img {
+  transition: transform 750ms cubic-bezier(0.22, 0.7, 0.25, 1);
+}
+.slide a:hover img {
+  transform: scale(1.035);
+}
+.slide[aria-hidden="false"] .details {
+  animation: reveal 450ms cubic-bezier(0.22, 0.75, 0.22, 1) both;
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateX(var(--offset));
+  }
+}
+.details small {
+  font: 500 13px/1.6 var(--mono);
+  color: var(--accent);
+  letter-spacing: 0.06em;
+}
+.details h3 {
+  margin: 12px 0 16px;
+  font: 400 clamp(27px, 2.7vw, 42px)/1.12 var(--display);
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.details p {
+  color: var(--soft);
+  font-size: clamp(16px, 1.24vw, 19px);
+  line-height: 1.65;
+  max-width: 40ch;
+  text-wrap: pretty;
+}
+.details span,
+.footer,
+.controls {
+  display: flex;
+  align-items: center;
+}
+.details span {
+  margin-top: 26px;
+  gap: 10px;
+  font-size: 15px;
+}
+.details svg {
+  width: 16px;
+  color: var(--accent);
+  transition: transform 0.22s;
+}
+.slide a:hover .details svg {
+  transform: translate(2px, -2px);
+}
+.footer {
+  gap: 5%;
+}
+.controls {
+  gap: 10px;
+}
+.controls button {
+  width: 46px;
+  height: 46px;
+  border: 1px solid #d7eaff54;
+  border-radius: 50%;
+  justify-content: center;
+}
+.controls button:hover {
+  background-color: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-color: var(--accent);
+}
+.controls button:first-child svg {
+  transform: rotate(180deg);
+}
+.steps {
+  flex: 1;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 12px;
+}
+.steps button {
+  gap: 12px;
+  height: 50px;
+  color: #94a4b9;
+  position: relative;
+  font: 500 12px var(--mono);
+  border-top: 1px solid #cde6ff47;
+}
+.steps button span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font: 500 14px var(--sans);
+}
+.steps button::after {
+  content: "";
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 450ms cubic-bezier(0.25, 0.7, 0.18, 1);
+}
+.steps button[aria-pressed="true"] {
+  color: var(--ink);
+}
+.steps button[aria-pressed="true"]::after {
+  transform: scaleX(1);
+}
+.steps[data-compact="true"] span {
+  display: none;
+}
+@media (max-width: 760px) {
+  .wrap {
+    max-width: 510px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wrap > a {
+    grid-area: auto;
+    margin-top: 16px;
+    font-size: 15px;
+  }
+  .wrap h2 {
+    font-size: clamp(24px, 6.6vw, 34px);
+  }
+  .track .slide a {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 21px;
+  }
+  .slide {
+    align-self: start;
+  }
+  .details small {
+    font-size: 12px;
+  }
+  .details h3 {
+    margin: 8px 0 10px;
+    font-size: clamp(23px, 6vw, 29px);
+  }
+  .details p {
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  .details span {
+    margin-top: 16px;
+    font-size: 14px;
+  }
+  .track {
+    margin: 24px 0;
+  }
+  .steps {
+    gap: 8px;
+  }
+  .steps button {
+    justify-content: center;
+    height: 44px;
+  }
+  .steps button span {
+    display: none;
+  }
+  .controls button {
+    height: 44px;
+    width: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide,
+  .slide[aria-hidden="true"],
+  .slide img,
+  .steps button::after {
+    transition: none;
+  }
+  .slide[aria-hidden="false"] .details {
+    animation: none;
+  }
+  .slide a:hover img {
+    transform: none;
+  }
+}

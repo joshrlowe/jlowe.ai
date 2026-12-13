@@ -4,7 +4,7 @@
  * Refactored following Martin Fowler's principles:
  * - Extract Function: Each handler is a separate function
  * - Build update data is extracted to helper
- * - Team member sync is extracted to helper
+ * - Team members save atomically with the project
  */
 
 import type { NextApiRequest, NextApiResponse } from "next";
@@ -15,6 +15,15 @@ import { mapProjectStatus } from "../../../../lib/utils/projectStatusMapper";
 import { logActivity } from "../../../../lib/utils/activityLogger";
 import { withAuth, getUserIdFromToken } from "../../../../lib/utils/authMiddleware";
 import { inngest } from "../../../../lib/jobs/client";
+import {
+  validateProjectContent,
+  resources,
+  projectImages,
+  type ImageInput,
+  type Resource,
+} from "@/lib/projectContent";
+import { transformTeamToTeamMembers } from "@/lib/utils/projectTransformer";
+import { revalidatePaths } from "../../../../lib/revalidatePaths";
 
 /**
  * Find project or return 404
@@ -34,10 +43,17 @@ interface ProjectUpdateBody {
   tags?: string[];
   techStack?: string[];
   links?: Record<string, unknown>;
-  images?: string[];
+  images?: ImageInput[];
+  papers?: Resource[];
+  contribution?: string | null;
+  outcome?: string | null;
+  metric?: string | null;
+  metricLabel?: string | null;
+  featuredOrder?: number | null;
   backgroundImage?: string | null;
   featured?: boolean;
   status?: string;
+  category?: string;
   startDate?: string | null;
   releaseDate?: string | null;
   metaTitle?: string | null;
@@ -68,6 +84,7 @@ function buildUpdateData(body: ProjectUpdateBody) {
     metaTitle,
     metaDescription,
     ogImage,
+    category,
   } = body;
 
   const updateData: Record<string, unknown> = {};
@@ -82,7 +99,24 @@ function buildUpdateData(body: ProjectUpdateBody) {
   if (tags !== undefined) updateData.tags = tags;
   if (techStack !== undefined) updateData.techStack = techStack;
   if (links !== undefined) updateData.links = links;
-  if (images !== undefined) updateData.images = images;
+  if (links?.github !== undefined) updateData.repositoryLink = links.github || null;
+  if (body.teamMembers !== undefined) {
+    updateData.teamMembers = {
+      deleteMany: {},
+      create: transformTeamToTeamMembers(body.teamMembers),
+    };
+  }
+  if (images !== undefined) updateData.images = projectImages(images);
+  if (body.papers !== undefined) updateData.papers = resources(body.papers);
+  for (const key of [
+    "contribution",
+    "outcome",
+    "metric",
+    "metricLabel",
+    "featuredOrder",
+  ] as const) {
+    if (body[key] !== undefined) updateData[key] = body[key] || null;
+  }
   if (backgroundImage !== undefined) updateData.backgroundImage = backgroundImage || null;
   if (featured !== undefined) updateData.featured = featured;
   if (status !== undefined) {
@@ -98,32 +132,9 @@ function buildUpdateData(body: ProjectUpdateBody) {
   if (metaTitle !== undefined) updateData.metaTitle = metaTitle || null;
   if (metaDescription !== undefined) updateData.metaDescription = metaDescription || null;
   if (ogImage !== undefined) updateData.ogImage = ogImage || null;
+  if (category !== undefined) updateData.category = category || null;
 
   return updateData;
-}
-
-/**
- * Sync team members - delete existing and create new
- */
-async function syncTeamMembers(
-  projectId: string,
-  teamMembers?: { name: string; email?: string | null }[]
-) {
-  if (teamMembers === undefined) return;
-
-  // Delete existing team members
-  await prisma.projectTeamMember.deleteMany({ where: { projectId } });
-
-  // Create new team members
-  if (Array.isArray(teamMembers) && teamMembers.length > 0) {
-    await prisma.projectTeamMember.createMany({
-      data: teamMembers.map((member) => ({
-        projectId,
-        name: member.name,
-        email: member.email || null,
-      })),
-    });
-  }
 }
 
 /**
@@ -153,6 +164,9 @@ async function handlePutRequest(req: NextApiRequest, res: NextApiResponse, token
     return res.status(404).json({ message: "Project not found" });
   }
 
+  const issue = validateProjectContent(req.body);
+  if (issue) return res.status(400).json({ message: issue });
+
   // Build and apply update
   const updateData = buildUpdateData(req.body as ProjectUpdateBody);
   const project = await prisma.project.update({
@@ -160,9 +174,6 @@ async function handlePutRequest(req: NextApiRequest, res: NextApiResponse, token
     data: updateData,
     include: { teamMembers: true },
   });
-
-  // Sync team members if provided
-  await syncTeamMembers(id, (req.body as ProjectUpdateBody).teamMembers);
 
   // Log activity
   await logActivity({
@@ -173,9 +184,6 @@ async function handlePutRequest(req: NextApiRequest, res: NextApiResponse, token
     action: "update",
     description: `Project "${project.title}" updated`,
   });
-
-  // Return fresh data
-  const updatedProject = await findProjectOrNull(id);
 
   try {
     await inngest.send({
@@ -189,7 +197,12 @@ async function handlePutRequest(req: NextApiRequest, res: NextApiResponse, token
     );
   }
 
-  res.json(updatedProject);
+  const paths = ["/", "/projects"];
+  if (existingProject.slug) paths.push(`/projects/${existingProject.slug}`);
+  if (project.slug) paths.push(`/projects/${project.slug}`);
+  await revalidatePaths(res, paths);
+
+  res.json(project);
 }
 
 /**
@@ -227,6 +240,10 @@ async function handleDeleteRequest(req: NextApiRequest, res: NextApiResponse, to
       (emitErr as Error).message
     );
   }
+
+  const paths = ["/", "/projects"];
+  if (project.slug) paths.push(`/projects/${project.slug}`);
+  await revalidatePaths(res, paths);
 
   res.json({ message: "Project deleted successfully" });
 }

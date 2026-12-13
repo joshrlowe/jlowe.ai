@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type ComponentType, type PropsWithChildren, Fragment, useEffect, useState } from "react";
 import Head from "next/head";
 import { SessionProvider } from "next-auth/react";
 import { useRouter } from "next/router";
@@ -31,7 +31,7 @@ import "@/styles/toast.css";
 export default function App({
   Component,
   pageProps: { session, ...pageProps },
-}: AppProps<{ session?: Session }>) {
+}: AppProps<{ session?: Session; site?: unknown }>) {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [introComplete, setIntroComplete] = useState(false);
@@ -39,7 +39,13 @@ export default function App({
   // Combine font variables for className
   const fontVariables = `${plusJakartaSans.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} ${oldStandardTT.variable} ${bebasNeue.variable} ${manrope.variable}`;
 
-  // Register service worker for PWA and listen for intro complete
+  useEffect(() => {
+    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+  }, []);
+
+  // Listen for the intro animation to complete.
   useEffect(() => {
     setMounted(true);
 
@@ -57,12 +63,6 @@ export default function App({
     // Listen for intro animation complete event
     const handleIntroComplete = () => setIntroComplete(true);
     window.addEventListener("introAnimationComplete", handleIntroComplete);
-
-    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {
-        // Service worker registration failed - silently ignore
-      });
-    }
 
     return () => {
       window.removeEventListener("introAnimationComplete", handleIntroComplete);
@@ -97,23 +97,39 @@ export default function App({
 
   // Check if admin page
   const isAdminPage = router.pathname?.startsWith("/admin") ?? false;
+  const isPortfolioPage =
+    router.pathname === "/" ||
+    router.pathname === "/about" ||
+    router.pathname === "/projects" ||
+    router.pathname.startsWith("/projects/");
 
-  // /design/* is sandboxed comp space — render bare, no header/footer/chat.
-  const isDesignPage = router.pathname?.startsWith("/design") ?? false;
-
-  if (isDesignPage) {
+  if (isPortfolioPage) {
+    const Assigned = (
+      Component as {
+        Layout?: ComponentType<PropsWithChildren<{ site?: unknown }>>;
+      }
+    ).Layout;
+    const Layout = Assigned ?? Fragment;
+    const page = <Component {...pageProps} />;
     return (
-      <SessionProvider session={session}>
-        <Head>
-          <title>Design preview — jlowe.ai</title>
-          <meta name="robots" content="noindex,nofollow" />
-        </Head>
-        <div
-          className={`${fontVariables} min-h-screen w-full bg-[var(--color-bg-dark)] text-[var(--color-text-primary)]`}
-        >
-          <Component {...pageProps} />
-        </div>
-      </SessionProvider>
+      <ErrorBoundary>
+        <SessionProvider session={session}>
+          <Head>
+            <link rel="manifest" href="/manifest.json" />
+            <meta name="theme-color" content="#bb1313" />
+            <meta name="mobile-web-app-capable" content="yes" />
+            <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+          </Head>
+          <JsonLd data={websiteSchema} id="website" />
+          <JsonLd data={personSchema} id="person" />
+          <div
+            className={`${fontVariables} min-h-screen w-full bg-[var(--color-bg-dark)] text-[var(--color-text-primary)]`}
+          >
+            {Assigned ? <Assigned site={pageProps.site}>{page}</Assigned> : <Layout>{page}</Layout>}
+          </div>
+          <Analytics />
+        </SessionProvider>
+      </ErrorBoundary>
     );
   }
 

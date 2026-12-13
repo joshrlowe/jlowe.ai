@@ -3,6 +3,7 @@ import type { GetServerSidePropsContext } from "next";
 import { useSession } from "next-auth/react";
 import { requireAuth } from "@/lib/auth";
 import AdminLayout from "@/components/admin/AdminLayout";
+import { adminStyles, Card, EmptyState } from "@/components/admin/ui";
 import Link from "next/link";
 
 interface DashboardStats {
@@ -35,32 +36,23 @@ export default function AdminDashboard() {
 
   const fetchDashboardData = async () => {
     try {
-      const projectsRes = await fetch("/api/admin/projects");
-      const projects = (await projectsRes.json()) as Array<{
-        title: string;
-        status: string;
-        updatedAt: string;
-      }>;
-
-      const published = projects.filter((p) => p.status === "Published").length;
-      const drafts = projects.filter((p) => p.status === "Draft").length;
-      const recent = projects
-        .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
-        .slice(0, 5)
-        .map<ActivityRow>((p) => ({
-          type: "project",
-          title: p.title,
-          status: p.status,
-          updatedAt: p.updatedAt,
-        }));
+      const projectsRes = await fetch("/api/admin/summary");
+      if (!projectsRes.ok) throw new Error("Failed to load summary");
+      const summary = (await projectsRes.json()) as {
+        total: number;
+        published: number;
+        drafts: number;
+        other: number;
+        recent: ActivityRow[];
+      };
 
       setStats({
-        totalProjects: projects.length,
-        published,
-        drafts,
-        other: projects.length - published - drafts,
+        totalProjects: summary.total,
+        published: summary.published,
+        drafts: summary.drafts,
+        other: summary.other,
       });
-      setRecentActivity(recent);
+      setRecentActivity(summary.recent);
     } catch (error) {
       console.error("Failed to load dashboard data:", error);
     } finally {
@@ -94,57 +86,37 @@ export default function AdminDashboard() {
   ];
 
   return (
-    <AdminLayout title="Dashboard">
+    <AdminLayout title="Dashboard" description="What is on the site, and what changed last.">
       <div className="space-y-6">
-        {/* Quick Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {statCards.map((stat, index) => (
-            <div
-              key={index}
-              className="p-6 rounded-xl bg-[var(--color-bg-card)] border border-[var(--color-border)]"
-            >
-              <div className="text-sm text-[var(--color-text-muted)] mb-1">{stat.label}</div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {statCards.map((stat) => (
+            <Card key={stat.label} className="p-5">
+              <div className="mb-1 text-sm text-[var(--color-text-muted)]">{stat.label}</div>
               <div className={`text-3xl font-bold ${stat.color}`}>{stat.value}</div>
-            </div>
+            </Card>
           ))}
         </div>
 
-        {/* Quick Actions */}
-        <div className="p-6 rounded-xl bg-[var(--color-bg-card)] border border-[var(--color-border)]">
-          <h2 className="text-lg font-semibold text-[var(--color-text-primary)] mb-4">
-            Quick Actions
+        <Card>
+          <h2 className="mb-4 text-lg font-semibold text-[var(--color-text-primary)]">
+            Quick actions
           </h2>
-          <div className="flex flex-wrap gap-4">
-            <Link
-              href="/admin/settings"
-              className="px-6 py-3 rounded-lg bg-[var(--color-primary)] text-white font-semibold hover:bg-[var(--color-primary-dark)] transition-colors"
-            >
-              Manage Settings
+          <div className="flex flex-wrap gap-3">
+            <Link href="/admin/projects" className={adminStyles.buttonPrimary}>
+              Projects
             </Link>
-            <Link
-              href="/admin/settings#projects"
-              className="px-6 py-3 rounded-lg border border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-white transition-colors"
-            >
-              Manage Projects
+            <Link href="/admin/settings" className={adminStyles.buttonSecondary}>
+              Settings
             </Link>
-            <a
-              href="/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-6 py-3 rounded-lg border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:border-[var(--color-text-secondary)] transition-colors"
-            >
-              View Site
-            </a>
           </div>
-        </div>
+        </Card>
 
-        {/* Recent Activity */}
-        <div className="p-6 rounded-xl bg-[var(--color-bg-card)] border border-[var(--color-border)]">
-          <h2 className="text-lg font-semibold text-[var(--color-text-primary)] mb-4">
-            Recent Activity
+        <Card>
+          <h2 className="mb-4 text-lg font-semibold text-[var(--color-text-primary)]">
+            Recent projects
           </h2>
           {recentActivity.length === 0 ? (
-            <p className="text-[var(--color-text-muted)]">No recent activity</p>
+            <EmptyState>No projects yet.</EmptyState>
           ) : (
             <div className="space-y-4">
               {recentActivity.map((activity, i) => (
@@ -173,7 +145,7 @@ export default function AdminDashboard() {
               ))}
             </div>
           )}
-        </div>
+        </Card>
       </div>
     </AdminLayout>
   );

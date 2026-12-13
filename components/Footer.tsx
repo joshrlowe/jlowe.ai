@@ -99,7 +99,7 @@ export default function Footer() {
       className="relative z-10 backdrop-blur-xl"
       style={{
         background: "rgba(0, 0, 0, 0.92)",
-        borderTop: "1px solid rgba(232, 93, 4, 0.12)",
+        borderTop: "1px solid color-mix(in srgb, var(--color-primary) 12%, transparent)",
       }}
     >
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-20">
@@ -154,19 +154,19 @@ export default function Footer() {
                   rel={item.key !== "email" ? "noopener noreferrer" : undefined}
                   className="w-10 h-10 rounded-lg flex items-center justify-center transition-all duration-300 hover:-translate-y-1"
                   style={{
-                    background: "rgba(232, 93, 4, 0.08)",
-                    border: "1px solid rgba(232, 93, 4, 0.15)",
+                    background: "color-mix(in srgb, var(--color-primary) 8%, transparent)",
+                    border: "1px solid color-mix(in srgb, var(--color-primary) 15%, transparent)",
                     color: "var(--color-text-secondary)",
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.background = "rgba(232, 93, 4, 0.15)";
-                    e.currentTarget.style.borderColor = "#E85D04";
-                    e.currentTarget.style.color = "#E85D04";
-                    e.currentTarget.style.boxShadow = "0 0 20px rgba(232, 93, 4, 0.3)";
+                    e.currentTarget.style.background = "color-mix(in srgb, var(--color-primary) 15%, transparent)";
+                    e.currentTarget.style.borderColor = "var(--color-primary)";
+                    e.currentTarget.style.color = "var(--color-primary)";
+                    e.currentTarget.style.boxShadow = "0 0 20px color-mix(in srgb, var(--color-primary) 30%, transparent)";
                   }}
                   onMouseLeave={(e) => {
-                    e.currentTarget.style.background = "rgba(232, 93, 4, 0.08)";
-                    e.currentTarget.style.borderColor = "rgba(232, 93, 4, 0.15)";
+                    e.currentTarget.style.background = "color-mix(in srgb, var(--color-primary) 8%, transparent)";
+                    e.currentTarget.style.borderColor = "color-mix(in srgb, var(--color-primary) 15%, transparent)";
                     e.currentTarget.style.color = "var(--color-text-secondary)";
                     e.currentTarget.style.boxShadow = "none";
                   }}
@@ -183,7 +183,7 @@ export default function Footer() {
             <h3
               className="text-sm font-semibold uppercase tracking-wider mb-5"
               style={{
-                color: "#E85D04",
+                color: "var(--color-primary)",
                 fontFamily: "var(--font-family-heading)",
               }}
             >
@@ -205,7 +205,7 @@ export default function Footer() {
                       color: "var(--color-text-secondary)",
                       fontFamily: "var(--font-family-base)",
                     }}
-                    onMouseEnter={(e) => (e.currentTarget.style.color = "#E85D04")}
+                    onMouseEnter={(e) => (e.currentTarget.style.color = "var(--color-primary)")}
                     onMouseLeave={(e) =>
                       (e.currentTarget.style.color = "var(--color-text-secondary)")
                     }
@@ -221,7 +221,7 @@ export default function Footer() {
         {/* Bottom bar */}
         <div
           className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4"
-          style={{ borderTop: "1px solid rgba(232, 93, 4, 0.1)" }}
+          style={{ borderTop: "1px solid color-mix(in srgb, var(--color-primary) 10%, transparent)" }}
         >
           <p
             className="text-sm"

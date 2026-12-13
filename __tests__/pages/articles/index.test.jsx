@@ -29,13 +29,6 @@ jest.mock("@/components/SEO", () => {
   };
 });
 
-// Mock NewsletterSubscription component
-jest.mock("@/components/Articles/NewsletterSubscription", () => {
-  return function MockNewsletterSubscription() {
-    return <div data-testid="newsletter">Newsletter Subscription</div>;
-  };
-});
-
 // Mock Pagination component
 jest.mock("@/components/ui", () => ({
   Pagination: ({ currentPage, totalPages, onPageChange }) => (
@@ -140,12 +133,6 @@ describe("ArticlesPage", () => {
 
     const seo = screen.getByTestId("seo");
     expect(seo).toHaveAttribute("data-title", "Articles - Josh Lowe");
-  });
-
-  it("should render newsletter subscription component", () => {
-    render(<ArticlesPage {...defaultProps} />);
-
-    expect(screen.getByTestId("newsletter")).toBeInTheDocument();
   });
 
   it("should render all posts", () => {

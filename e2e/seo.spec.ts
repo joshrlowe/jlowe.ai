@@ -173,7 +173,7 @@ test.describe("SEO - Home Page", () => {
 test.describe("SEO - About Page", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/about");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
   });
 
   test("should have unique page title", async ({ page }) => {
@@ -204,7 +204,7 @@ test.describe("SEO - About Page", () => {
 test.describe("SEO - Projects Page", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/projects");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
   });
 
   test("should have unique page title", async ({ page }) => {
@@ -221,17 +221,17 @@ test.describe("SEO - Projects Page", () => {
   });
 });
 
-test.describe("SEO - Contact Page", () => {
+test.describe("SEO - Contact section", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/contact");
-    await page.waitForLoadState("networkidle");
   });
 
-  test("should have unique page title", async ({ page }) => {
-    const title = await page.title();
-
-    expect(title).toBeTruthy();
-    expect(title).toMatch(/contact/i);
+  test("redirects to the homepage and uses its canonical link", async ({ page }) => {
+    await expect(page).toHaveURL(/\/#contact$/);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      /^https:\/\/jlowe\.ai\/?$/
+    );
   });
 
   test("should have unique meta description", async ({ page }) => {
@@ -316,7 +316,7 @@ test.describe("SEO - Technical SEO", () => {
 
   test("should have proper heading hierarchy", async ({ page }) => {
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     // Should have exactly one h1
     const h1Count = await page.locator("h1").count();
@@ -326,7 +326,7 @@ test.describe("SEO - Technical SEO", () => {
 
   test("should have alt text for images", async ({ page }) => {
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     const images = await page.locator("img").all();
 
@@ -339,7 +339,7 @@ test.describe("SEO - Technical SEO", () => {
 
   test("should have descriptive link text", async ({ page }) => {
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     const links = await page.locator("a").all();
 
@@ -390,7 +390,7 @@ test.describe("SEO - Performance Impact", () => {
 
   test("should have responsive images", async ({ page }) => {
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
 
     const images = await page.locator("img").all();
 

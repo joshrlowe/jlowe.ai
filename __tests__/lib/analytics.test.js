@@ -12,7 +12,6 @@ import { track } from "@vercel/analytics";
 import {
   trackEvent,
   trackCtaClick,
-  trackNewsletterSignup,
   trackSocialShare,
   trackLinkCopy,
   trackArticleLike,
@@ -38,10 +37,9 @@ describe("Analytics Utility", () => {
   });
 
   describe("ANALYTICS_EVENTS", () => {
-    it("should define all 13 event types", () => {
-      expect(Object.keys(ANALYTICS_EVENTS)).toHaveLength(13);
+    it("should define all 12 event types", () => {
+      expect(Object.keys(ANALYTICS_EVENTS)).toHaveLength(12);
       expect(ANALYTICS_EVENTS.CTA_CLICK).toBe("cta_click");
-      expect(ANALYTICS_EVENTS.NEWSLETTER_SIGNUP).toBe("newsletter_signup");
       expect(ANALYTICS_EVENTS.SOCIAL_SHARE).toBe("social_share");
       expect(ANALYTICS_EVENTS.LINK_COPY).toBe("link_copy");
       expect(ANALYTICS_EVENTS.ARTICLE_LIKE).toBe("article_like");
@@ -64,9 +62,9 @@ describe("Analytics Utility", () => {
     });
 
     it("should call track with empty properties when none provided", () => {
-      trackEvent(ANALYTICS_EVENTS.NEWSLETTER_SIGNUP);
+      trackEvent(ANALYTICS_EVENTS.SOCIAL_SHARE);
 
-      expect(track).toHaveBeenCalledWith("newsletter_signup", {});
+      expect(track).toHaveBeenCalledWith("social_share", {});
     });
 
     it("should not call track for invalid event names", () => {
@@ -93,14 +91,6 @@ describe("Analytics Utility", () => {
         cta_type: "primary",
         destination: "/projects",
       });
-    });
-  });
-
-  describe("trackNewsletterSignup", () => {
-    it("should track newsletter signup", () => {
-      trackNewsletterSignup();
-
-      expect(track).toHaveBeenCalledWith("newsletter_signup", {});
     });
   });
 

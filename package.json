@@ -38,6 +38,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-bedrock-runtime": "^3.1110.0",
+    "@aws-sdk/client-sesv2": "^3.1110.0",
     "@prisma/client": "^5.20.0",
     "@react-three/fiber": "^8.18.0",
     "@upstash/ratelimit": "^2.0.8",
@@ -99,7 +100,7 @@
     "@opentelemetry/auto-instrumentations-node": "^0.79.0",
     "minimatch": "^9.0.7",
     "test-exclude": {
-      "minimatch": "^3.1.2"
+      "minimatch": "^10.2.2"
     },
     "picomatch": "^2.3.2",
     "preact": "^10.29.1",

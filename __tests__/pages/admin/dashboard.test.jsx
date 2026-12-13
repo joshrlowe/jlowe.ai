@@ -54,11 +54,15 @@ describe("AdminDashboard", () => {
     global.fetch.mockResolvedValue({
       ok: true,
       json: () =>
-        Promise.resolve([
-          { id: "1", title: "Project 1", status: "Published", updatedAt: "2024-01-15" },
-          { id: "2", title: "Project 2", status: "Draft", updatedAt: "2024-01-14" },
-          { id: "3", title: "Project 3", status: "Published", updatedAt: "2024-01-13" },
-        ]),
+        Promise.resolve({
+          total: 3,
+          published: 2,
+          drafts: 1,
+          other: 0,
+          recent: [
+            { title: "Project 1", status: "Published", updatedAt: "2024-01-15" },
+          ],
+        }),
     });
   });
 
@@ -110,7 +114,7 @@ describe("AdminDashboard", () => {
         render(<AdminDashboard />);
       });
 
-      expect(global.fetch).toHaveBeenCalledWith("/api/admin/projects");
+      expect(global.fetch).toHaveBeenCalledWith("/api/admin/summary");
     });
 
     it("should handle fetch error gracefully", async () => {

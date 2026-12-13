@@ -58,7 +58,7 @@ export default function Header({ style = {} }: HeaderProps) {
       }`}
       style={{
         background: isScrolled ? "rgba(0, 0, 0, 0.88)" : "transparent",
-        borderColor: isScrolled ? "rgba(232, 93, 4, 0.12)" : "transparent",
+        borderColor: isScrolled ? "color-mix(in srgb, var(--color-primary) 12%, transparent)" : "transparent",
         ...style,
       }}
     >
@@ -83,7 +83,7 @@ export default function Header({ style = {} }: HeaderProps) {
                 href={link.href}
                 className="relative px-5 py-2.5 text-base font-medium transition-all duration-200 rounded-lg"
                 style={{
-                  color: isActive(link.href) ? "#E85D04" : "var(--color-text-secondary)",
+                  color: isActive(link.href) ? "var(--color-primary)" : "var(--color-text-secondary)",
                   fontFamily: "var(--font-family-base)",
                 }}
                 onMouseEnter={(e) => {
@@ -103,8 +103,8 @@ export default function Header({ style = {} }: HeaderProps) {
                   <span
                     className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full"
                     style={{
-                      background: "#E85D04",
-                      boxShadow: "0 0 10px rgba(232, 93, 4, 0.7)",
+                      background: "var(--color-primary)",
+                      boxShadow: "0 0 10px color-mix(in srgb, var(--color-primary) 70%, transparent)",
                     }}
                   />
                 )}
@@ -118,7 +118,7 @@ export default function Header({ style = {} }: HeaderProps) {
             className="md:hidden relative w-10 h-10 flex items-center justify-center rounded-lg transition-colors"
             style={{
               color: "var(--color-text-secondary)",
-              background: isMenuOpen ? "rgba(232, 93, 4, 0.1)" : "transparent",
+              background: isMenuOpen ? "color-mix(in srgb, var(--color-primary) 10%, transparent)" : "transparent",
             }}
             onClick={toggleMenu}
             aria-expanded={isMenuOpen}
@@ -130,7 +130,7 @@ export default function Header({ style = {} }: HeaderProps) {
                 className={`absolute left-0 w-full h-0.5 transition-all duration-300 ${
                   isMenuOpen ? "top-1/2 -translate-y-1/2 rotate-45" : "top-0"
                 }`}
-                style={{ background: isMenuOpen ? "#E85D04" : "currentColor" }}
+                style={{ background: isMenuOpen ? "var(--color-primary)" : "currentColor" }}
               />
               <span
                 className={`absolute left-0 top-1/2 -translate-y-1/2 w-full h-0.5 bg-current transition-all duration-300 ${
@@ -141,7 +141,7 @@ export default function Header({ style = {} }: HeaderProps) {
                 className={`absolute left-0 w-full h-0.5 transition-all duration-300 ${
                   isMenuOpen ? "top-1/2 -translate-y-1/2 -rotate-45" : "bottom-0"
                 }`}
-                style={{ background: isMenuOpen ? "#E85D04" : "currentColor" }}
+                style={{ background: isMenuOpen ? "var(--color-primary)" : "currentColor" }}
               />
             </div>
           </button>
@@ -159,7 +159,7 @@ export default function Header({ style = {} }: HeaderProps) {
             className="rounded-xl p-4 space-y-1 backdrop-blur-xl"
             style={{
               background: "rgba(8, 8, 8, 0.96)",
-              border: "1px solid rgba(232, 93, 4, 0.15)",
+              border: "1px solid color-mix(in srgb, var(--color-primary) 15%, transparent)",
             }}
           >
             {navLinks.map((link) => (
@@ -169,8 +169,8 @@ export default function Header({ style = {} }: HeaderProps) {
                 onClick={closeMenu}
                 className="block px-4 py-3 rounded-lg text-base font-medium transition-all duration-200"
                 style={{
-                  color: isActive(link.href) ? "#E85D04" : "var(--color-text-secondary)",
-                  background: isActive(link.href) ? "rgba(232, 93, 4, 0.1)" : "transparent",
+                  color: isActive(link.href) ? "var(--color-primary)" : "var(--color-text-secondary)",
+                  background: isActive(link.href) ? "color-mix(in srgb, var(--color-primary) 10%, transparent)" : "transparent",
                   fontFamily: "var(--font-family-base)",
                 }}
               >

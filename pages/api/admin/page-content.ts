@@ -1,8 +1,10 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import type { JWT } from "next-auth/jwt";
+import { copyDefaults, type CopyKey } from "../../../lib/siteCopy";
 import prisma from "../../../lib/prisma";
 import { handleApiError } from "../../../lib/utils/apiErrorHandler";
 import { withAuth } from "../../../lib/utils/authMiddleware";
+import { revalidatePaths } from "../../../lib/revalidatePaths";
 
 async function handler(req: NextApiRequest, res: NextApiResponse, _token: JWT) {
   if (req.method === "GET") {
@@ -41,6 +43,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse, _token: JWT) {
         create: { pageKey, content },
       });
 
+      await revalidatePaths(res, await pathsForCopy(pageKey));
       res.json(pageContent);
     } catch (error) {
       handleApiError(error as Error, res);
@@ -50,7 +53,27 @@ async function handler(req: NextApiRequest, res: NextApiResponse, _token: JWT) {
   }
 }
 
+async function pathsForCopy(pageKey: string) {
+  const paths = new Set<string>();
+  if (pageKey === "site" || pageKey === "landing") paths.add("/");
+  if (pageKey === "site" || pageKey === "biography") paths.add("/about");
+  if (pageKey === "site" || pageKey === "landing" || pageKey === "archive") paths.add("/projects");
+  if (pageKey === "site" || pageKey === "archive") {
+    const projects = await prisma.project.findMany({
+      where: { status: { not: "Draft" }, slug: { not: null } },
+      select: { slug: true },
+    });
+    for (const project of projects) {
+      if (project.slug) paths.add(`/projects/${project.slug}`);
+    }
+  }
+  return [...paths];
+}
+
 function getDefaultContent(pageKey: string): Record<string, unknown> {
+  if (pageKey in copyDefaults) {
+    return copyDefaults[pageKey as CopyKey];
+  }
   switch (pageKey) {
     case "home":
       return {

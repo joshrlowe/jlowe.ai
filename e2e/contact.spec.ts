@@ -1,305 +1,160 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 
-test.describe("Contact Page", () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto("/contact");
-    await page.waitForLoadState("networkidle");
-  });
+async function openForm(page: Page) {
+  await page.getByRole("button", { name: "Send a message" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  return {
+    dialog,
+    name: dialog.getByLabel("Your name"),
+    email: dialog.getByLabel("Email address", { exact: true }),
+    message: dialog.getByRole("textbox", { name: "Message", exact: true }),
+    send: dialog.getByRole("button", { name: "Send message" }),
+  };
+}
+async function fillForm(page: Page) {
+  const form = await openForm(page);
+  await form.name.fill("Example");
+  await form.email.fill("test@example.com");
+  await form.message.fill("How did you build Pitch Vision?");
+  return form;
+}
 
-  test("should load contact page successfully", async ({ page }) => {
-    await expect(page).toHaveTitle(/contact/i);
-    await expect(page).toHaveURL("/contact");
-  });
-
-  test("should display contact information", async ({ page }) => {
-    // Wait for data to load
-    await page.waitForSelector("text=/Loading contact info/i", { state: "hidden", timeout: 10000 });
-
-    // Contact information should be visible
-    await expect(page.getByText(/Contact Information/i)).toBeVisible();
-
-    // Email should be visible (use .first() as there may be multiple mailto links)
-    await expect(page.locator('a[href^="mailto:"]').first()).toBeVisible();
-  });
-
-  test("should display social media links", async ({ page }) => {
-    await page.waitForSelector("text=/Loading contact info/i", { state: "hidden", timeout: 10000 });
-
-    // Check for social links section
-    await expect(page.getByRole("heading", { name: /Connect With Me/i })).toBeVisible();
-
-    // Social links should be present
-    const socialLinks = await page
-      .locator('a[href*="linkedin"], a[href*="github"], a[href*="twitter"]')
-      .count();
-    expect(socialLinks).toBeGreaterThan(0);
-  });
-
-  test("should have clickable email link", async ({ page }) => {
-    await page.waitForSelector("text=/Loading contact info/i", { state: "hidden", timeout: 10000 });
-
-    const emailLink = page.locator('a[href^="mailto:"]').first();
-    await expect(emailLink).toBeVisible();
-
-    const href = await emailLink.getAttribute("href");
-    expect(href).toContain("mailto:");
-    expect(href).toContain("@");
-  });
-
-  test("should have external links with correct attributes", async ({ page }) => {
-    await page.waitForSelector("text=/Loading contact info/i", { state: "hidden", timeout: 10000 });
-
-    // Find a social media link (external link)
-    const externalLink = page.locator('a[href*="linkedin"]').first();
-
-    if (await externalLink.isVisible()) {
-      // Should open in new tab
-      const target = await externalLink.getAttribute("target");
-      expect(target).toBe("_blank");
-
-      // Should have security attributes
-      const rel = await externalLink.getAttribute("rel");
-      expect(rel).toContain("noopener");
-      expect(rel).toContain("noreferrer");
-    }
-  });
-
-  test("should show loading state initially", async ({ page }) => {
-    // Navigate to contact page
-    const response = page.goto("/contact");
-
-    // Loading indicator may appear briefly - this is a race condition
-    // Just verify the page eventually loads successfully
-    await response;
-    await page.waitForLoadState("domcontentloaded");
-
-    // Page should have loaded (loading state may have been too fast to catch)
-    const title = await page.title();
-    expect(title).toBeTruthy();
-  });
-
-  test("should display phone number if available", async ({ page }) => {
-    await page.waitForSelector("text=/Loading contact info/i", { state: "hidden", timeout: 10000 });
-
-    // Check if phone link exists
-    const phoneLink = page.locator('a[href^="tel:"]');
-    const phoneCount = await phoneLink.count();
-
-    if (phoneCount > 0) {
-      await expect(phoneLink.first()).toBeVisible();
-      const href = await phoneLink.first().getAttribute("href");
-      expect(href).toContain("tel:");
-    }
-  });
-
-  test("should display availability information", async ({ page }) => {
-    await page.waitForSelector("text=/Loading contact info/i", { state: "hidden", timeout: 10000 });
-
-    // Look for availability section
-    const availabilityLabel = page.getByText(/availability/i);
-    const availabilityCount = await availabilityLabel.count();
-
-    if (availabilityCount > 0) {
-      await expect(availabilityLabel.first()).toBeVisible();
-    }
-  });
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  // All messages in this suite stay in the browser.
+  await page.route("**/api/contact/message", (route) => route.fulfill({ json: { ok: true } }));
+  await page.goto("/contact");
+  await expect(page.locator("#contact")).toBeInViewport();
 });
 
-test.describe("Contact Page - Mobile", () => {
-  test.use({
-    viewport: { width: 375, height: 667 },
-  });
-
-  test("should be responsive on mobile", async ({ page }) => {
-    await page.goto("/contact");
-    await page.waitForSelector("text=/Loading contact info/i", { state: "hidden", timeout: 10000 });
-
-    // Contact information should be visible and readable
-    await expect(page.getByText(/Contact Information/i)).toBeVisible();
-
-    // Layout should stack vertically (not check specific layout but verify elements are visible)
-    await expect(page.getByRole("heading", { name: /Connect With Me/i })).toBeVisible();
-  });
-
-  test("should have touch-friendly social links", async ({ page }) => {
-    await page.goto("/contact");
-    await page.waitForSelector("text=/Loading contact info/i", { state: "hidden", timeout: 10000 });
-
-    // Social link cards should be large enough for touch
-    const socialCards = page.locator('a[href*="linkedin"], a[href*="github"]').first();
-
-    if (await socialCards.isVisible()) {
-      const box = await socialCards.boundingBox();
-      expect(box?.height).toBeGreaterThan(40); // At least 44px for touch targets
-    }
-  });
+test("redirects old contact URLs to the homepage section", async ({ page }) => {
+  await expect(page).toHaveURL("/#contact");
+  await expect(page.getByRole("heading", { name: "Let’s talk" })).toBeInViewport();
 });
-
-test.describe("Contact Page - Accessibility", () => {
-  test("should have proper heading structure", async ({ page }) => {
-    await page.goto("/contact");
-    await page.waitForSelector("text=/Loading contact info/i", { state: "hidden", timeout: 10000 });
-
-    // Page should have h1
-    const h1 = page.locator("h1");
-    await expect(h1.first()).toBeVisible();
-
-    // Should have section headings
-    await expect(page.getByRole("heading", { name: /Contact Information/i })).toBeVisible();
-  });
-
-  test("should have accessible social links", async ({ page }) => {
-    await page.goto("/contact");
-    await page.waitForSelector("text=/Loading contact info/i", { state: "hidden", timeout: 10000 });
-
-    // Social links should have aria-labels or descriptive text
-    const linkedInLink = page.getByRole("link", { name: /linkedin/i }).first();
-
-    if (await linkedInLink.isVisible()) {
-      const ariaLabel = await linkedInLink.getAttribute("aria-label");
-      const text = await linkedInLink.textContent();
-
-      // Should have either aria-label or visible text
-      expect(ariaLabel || text).toBeTruthy();
-    }
-  });
-
-  test("should be keyboard navigable", async ({ page }) => {
-    await page.goto("/contact");
-    await page.waitForSelector("text=/Loading contact info/i", { state: "hidden", timeout: 10000 });
-
-    // Tab through interactive elements
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Tab");
-
-    const focusedElement = await page.evaluate(() => {
-      const element = document.activeElement;
-      return element?.tagName;
-    });
-
-    // Should be able to focus on interactive elements
-    expect(["A", "BUTTON", "INPUT"]).toContain(focusedElement);
-  });
+test("uses the homepage title and canonical URL", async ({ page }) => {
+  await expect(page).toHaveTitle(/Josh Lowe/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    /^https:\/\/jlowe\.ai\/?$/
+  );
 });
-
-test.describe("Contact Page - Performance", () => {
-  test("should load data within acceptable time", async ({ page }) => {
-    const startTime = Date.now();
-
-    await page.goto("/contact");
-
-    // Wait for loading state to disappear
-    await page.waitForSelector("text=/Loading contact info/i", { state: "hidden", timeout: 10000 });
-
-    const loadTime = Date.now() - startTime;
-
-    // Data should load within 5 seconds
-    expect(loadTime).toBeLessThan(5000);
-  });
-
-  test("should handle slow network gracefully", async ({ page }) => {
-    // Simulate slow network
-    await page.route("**/api/contact", async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      await route.continue();
-    });
-
-    await page.goto("/contact");
-
-    // Loading state should be shown
-    await expect(page.getByText(/Loading contact info/i)).toBeVisible();
-
-    // Should eventually load
-    await page.waitForSelector("text=/Loading contact info/i", { state: "hidden", timeout: 10000 });
-    await expect(page.getByText(/Contact Information/i)).toBeVisible();
-  });
+test("offers direct email", async ({ page }) => {
+  await expect(page.getByRole("link", { name: "Email", exact: true })).toHaveAttribute(
+    "href",
+    "mailto:joshlowe.cs@gmail.com"
+  );
 });
-
-test.describe("Contact Page - Error Handling", () => {
-  test("should handle API errors gracefully", async ({ page }) => {
-    // Mock API to return error
-    await page.route("**/api/contact", async (route) => {
-      await route.fulfill({
-        status: 500,
-        contentType: "application/json",
-        body: JSON.stringify({ error: "Server error" }),
-      });
-    });
-
-    await page.goto("/contact");
-
-    // Should show loading initially
-    await expect(page.getByText(/Loading contact info/i)).toBeVisible();
-
-    // Should handle error (stays on loading or shows fallback - depends on implementation)
-    await page.waitForTimeout(2000);
-  });
-
-  test("should handle network errors", async ({ page }) => {
-    // Mock network failure
-    await page.route("**/api/contact", async (route) => {
-      await route.abort("failed");
-    });
-
-    await page.goto("/contact");
-
-    // Page should not crash
-    await expect(page.getByText(/Loading contact info/i)).toBeVisible({ timeout: 5000 });
-  });
+test("confirms a successful copy", async ({ page }) => {
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => {} } })
+  );
+  await page.getByRole("button", { name: "Copy email address" }).click();
+  await expect(page.getByText("Email copied")).toBeVisible();
 });
-
-test.describe("Contact Page - SEO", () => {
-  test("should have proper meta tags", async ({ page }) => {
-    await page.goto("/contact");
-
-    // Check title
-    await expect(page).toHaveTitle(/contact/i);
-
-    // Check meta description
-    const metaDescription = page.locator('meta[name="description"]');
-    await expect(metaDescription).toHaveAttribute("content", /.+/);
-  });
-
-  test("should have canonical URL", async ({ page }) => {
-    await page.goto("/contact");
-
-    const canonical = page.locator('link[rel="canonical"]');
-    const count = await canonical.count();
-
-    if (count > 0) {
-      await expect(canonical).toHaveAttribute("href", /contact/);
-    }
-  });
+test("offers selectable text if clipboard access is denied", async ({ page }) => {
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+  await page.getByRole("button", { name: "Copy email address" }).click();
+  await expect(page.locator("#contact").getByRole("status")).toContainText("joshlowe.cs@gmail.com");
 });
-
-test.describe("Contact Page - Content", () => {
-  test("should display typing animation", async ({ page }) => {
-    await page.goto("/contact");
-
-    // Should see the main heading (either during or after typing animation)
-    await expect(page.locator("h1").first()).toBeVisible({ timeout: 10000 });
-  });
-
-  test("should display availability status", async ({ page }) => {
-    await page.waitForSelector("text=/Loading contact info/i", { state: "hidden", timeout: 10000 });
-
-    // Look for availability indicator
-    const availabilityIndicator = page.locator("text=/available for|accepting|currently/i");
-    const count = await availabilityIndicator.count();
-
-    if (count > 0) {
-      await expect(availabilityIndicator.first()).toBeVisible();
-    }
-  });
-
-  test("should have call-to-action elements", async ({ page }) => {
-    await page.goto("/contact");
-    await page.waitForSelector("text=/Loading contact info/i", { state: "hidden", timeout: 10000 });
-
-    // Should have interactive elements encouraging contact
-    const ctaElements = page.locator('a[href^="mailto:"], a[href*="linkedin"]');
-    const ctaCount = await ctaElements.count();
-
-    expect(ctaCount).toBeGreaterThan(0);
-  });
+test("returns to the introduction", async ({ page }) => {
+  await page.getByRole("link", { name: "Back to top" }).click();
+  await expect(page.locator("#intro")).toBeInViewport();
 });
+test("names the dialog and its inputs", async ({ page }) => {
+  const { dialog, name, email, message } = await openForm(page);
+  await expect(dialog).toHaveAccessibleName("Send a message");
+  for (const field of [name, email, message]) await expect(field).toHaveAttribute("required", "");
+});
+test("dismisses with the close button", async ({ page }) => {
+  const { dialog } = await openForm(page);
+  await dialog.getByRole("button", { name: "Close message form" }).click();
+  await expect(dialog).toBeHidden();
+});
+test("closes on Escape and keeps unsent text", async ({ page }) => {
+  const { message } = await fillForm(page);
+  await page.keyboard.press("Escape");
+  await openForm(page);
+  await expect(message).toHaveValue("How did you build Pitch Vision?");
+});
+test("does not submit empty fields", async ({ page }) => {
+  const { name, send } = await openForm(page);
+  await send.click();
+  await expect(name).toBeFocused();
+});
+test("validates email before sending", async ({ page }) => {
+  const { email, send } = await fillForm(page);
+  await email.fill("invalid");
+  await send.click();
+  await expect(email).toBeFocused();
+});
+test("rejects whitespace-only messages", async ({ page }) => {
+  const { message, send, dialog } = await fillForm(page);
+  await message.fill("   ");
+  await send.click();
+  await expect(dialog.getByRole("alert")).toHaveText("Please enter your name and message.");
+});
+test("prevents duplicate submissions while a request is pending", async ({ page }) => {
+  let finish!: () => void;
+  const waiting = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  await page.route("**/api/contact/message", async (route) => {
+    await waiting;
+    await route.fulfill({ json: { ok: true } });
+  });
+  const { send, dialog } = await fillForm(page);
+  await send.click();
+  try {
+    await expect(dialog.locator('button[type="submit"], form button').first()).toBeDisabled();
+  } finally {
+    finish();
+  }
+  await expect(dialog.getByRole("heading")).toHaveText("Message sent");
+});
+test("posts the entered message to the site and clears it on success", async ({ page }) => {
+  const { dialog, send } = await fillForm(page);
+  const request = page.waitForRequest("**/api/contact/message");
+  await send.click();
+  expect((await request).method()).toBe("POST");
+  expect((await request).postDataJSON()).toMatchObject({
+    name: "Example",
+    email: "test@example.com",
+    message: "How did you build Pitch Vision?",
+  });
+  await expect(dialog.getByRole("heading")).toHaveText("Message sent");
+  await page.keyboard.press("Escape");
+  await expect((await openForm(page)).message).toHaveValue("");
+});
+for (const [status, text] of [
+  [400, "Please check"],
+  [429, "Too many messages"],
+  [502, "couldn’t be sent"],
+  [503, "couldn’t be sent"],
+] as const) {
+  test("keeps the draft and explains response " + status, async ({ page }) => {
+    await page.route("**/api/contact/message", (route) =>
+      route.fulfill({ status, json: { ok: false } })
+    );
+    const { dialog, send, message } = await fillForm(page);
+    await send.click();
+    await expect(dialog.getByRole("alert")).toContainText(text);
+    await expect(message).toHaveValue("How did you build Pitch Vision?");
+  });
+}
+test("handles a network failure", async ({ page }) => {
+  await page.route("**/api/contact/message", (route) => route.abort());
+  const { send, dialog } = await fillForm(page);
+  await send.click();
+  await expect(dialog.getByRole("alert")).toContainText("couldn’t be sent");
+});
+for (const width of [320, 390, 768]) {
+  test("keeps contact controls accessible at " + width + "px", async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await expect(page.getByRole("button", { name: "Copy email address" })).toBeVisible();
+    const { dialog, send } = await openForm(page);
+    expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await send.scrollIntoViewIfNeeded();
+    await expect(send).toBeInViewport();
+  });
+}

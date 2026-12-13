@@ -29,25 +29,26 @@ describe("AdminSidebar", () => {
 
   it("renders the sidebar", () => {
     render(<AdminSidebar />);
-    expect(screen.getByText("Admin Panel")).toBeInTheDocument();
+    expect(screen.getByText("Editor")).toBeInTheDocument();
   });
 
   it("renders all navigation items", () => {
     render(<AdminSidebar />);
     expect(screen.getByText("Dashboard")).toBeInTheDocument();
     expect(screen.getByText("Projects")).toBeInTheDocument();
-    expect(screen.getByText("Articles")).toBeInTheDocument();
     expect(screen.getByText("Settings")).toBeInTheDocument();
+    expect(screen.queryByText("Articles")).not.toBeInTheDocument();
+    expect(screen.queryByText("Comments")).not.toBeInTheDocument();
   });
 
   it("renders logout button", () => {
     render(<AdminSidebar />);
-    expect(screen.getByText("Logout")).toBeInTheDocument();
+    expect(screen.getByText("Log out")).toBeInTheDocument();
   });
 
   it("renders view site link", () => {
     render(<AdminSidebar />);
-    expect(screen.getByText("← View Site")).toBeInTheDocument();
+    expect(screen.getByText("View site")).toBeInTheDocument();
   });
 
   it("highlights active navigation item", () => {
@@ -55,14 +56,14 @@ describe("AdminSidebar", () => {
     render(<AdminSidebar />);
 
     const projectsLink = screen.getByText("Projects").closest("a");
-    expect(projectsLink).toHaveClass("bg-[var(--color-primary)]/10");
+    expect(projectsLink).toHaveClass("bg-[var(--color-primary)]/15");
   });
 
   it("toggles mobile menu when button is clicked", () => {
     render(<AdminSidebar />);
 
     const toggleButton = screen.getByLabelText("Toggle menu");
-    const sidebar = screen.getByText("Admin Panel").closest("div").parentElement;
+    const sidebar = screen.getByRole("complementary");
 
     // Initially sidebar is translated off-screen on mobile
     expect(sidebar).toHaveClass("-translate-x-full");
@@ -87,7 +88,7 @@ describe("AdminSidebar", () => {
     fireEvent.click(overlay);
 
     // Sidebar should be closed
-    const sidebar = screen.getByText("Admin Panel").closest("div").parentElement;
+    const sidebar = screen.getByRole("complementary");
     expect(sidebar).toHaveClass("-translate-x-full");
   });
 
@@ -103,33 +104,22 @@ describe("AdminSidebar", () => {
     fireEvent.click(dashboardLink);
 
     // Sidebar should be closed
-    const sidebar = screen.getByText("Admin Panel").closest("div").parentElement;
+    const sidebar = screen.getByRole("complementary");
     expect(sidebar).toHaveClass("-translate-x-full");
   });
 
   it("calls signOut when logout button is clicked", () => {
     render(<AdminSidebar />);
 
-    const logoutButton = screen.getByText("Logout");
+    const logoutButton = screen.getByText("Log out");
     fireEvent.click(logoutButton);
 
     expect(mockSignOut).toHaveBeenCalledWith({ callbackUrl: "/admin/login" });
   });
 
-  it("shows hamburger icon when closed and X icon when open", () => {
+  it("keeps a menu button for small screens", () => {
     render(<AdminSidebar />);
-
-    const toggleButton = screen.getByLabelText("Toggle menu");
-    const svg = toggleButton.querySelector("svg");
-
-    // Initially shows hamburger (has path with 3 lines - M4 6h16M4 12h16M4 18h16)
-    expect(svg.querySelector("path[d*='M4 6h16']")).toBeInTheDocument();
-
-    // Click to open
-    fireEvent.click(toggleButton);
-
-    // Now shows X (has path with X pattern - M6 18L18 6M6 6l12 12)
-    expect(svg.querySelector("path[d*='M6 18L18 6']")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Toggle menu" })).toHaveTextContent("Menu");
   });
 
   it("applies correct styling to inactive nav items", () => {

@@ -145,6 +145,30 @@
   --text-pullquote: clamp(2.25rem, 6.5vw, 4.75rem); /* Pull quote */
 }
 
+/* Admin uses the arrival aurora palette. Public pages keep the ember tokens. */
+.admin-aurora {
+  --color-primary: #85edff;
+  --color-primary-dark: #3970eb;
+  --color-primary-light: #a3f8ff;
+  --color-primary-glow: rgba(133, 237, 255, 0.35);
+  --color-bg-dark: #03060c;
+  --color-bg-darker: #070b14;
+  --color-bg-card: rgba(16, 21, 31, 0.92);
+  --color-bg-card-solid: #10151f;
+  --color-text-primary: #f0f5fc;
+  --color-text-secondary: #c2c7d2;
+  --color-text-muted: #8b93a7;
+  --color-text-accent: #85edff;
+  --color-border: rgba(240, 245, 252, 0.14);
+  --color-border-light: rgba(133, 237, 255, 0.28);
+  font-family: var(--font-manrope), Arial, sans-serif;
+}
+.admin-aurora :is(h1, h2) {
+  font-family: var(--font-heading), Arial, sans-serif;
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
+
 /* ===== BASE STYLES ===== */
 *,
 *::before,
@@ -618,6 +642,28 @@ body {
 
 .word-carousel-item {
   animation: word-carousel-in 500ms ease-out;
+}
+
+/* The portfolio keeps the same starfield as the project preview changes size. */
+html[data-project-transition] {
+  scroll-behavior: auto;
+}
+html[data-project-transition]::view-transition-group(*) {
+  animation-duration: 460ms;
+  animation-timing-function: cubic-bezier(0.22, 0.68, 0.25, 1);
+}
+html[data-project-transition]::view-transition-old(project-selection),
+html[data-project-transition]::view-transition-old(project-archive) {
+  animation-duration: 150ms;
+}
+html[data-project-transition]::view-transition-new(project-selection),
+html[data-project-transition]::view-transition-new(project-archive) {
+  animation-delay: 130ms;
+  animation-duration: 310ms;
+  animation-fill-mode: both;
+}
+html[data-project-transition]::view-transition-group(featured-project) {
+  z-index: 1;
 }
 
 /* ===== REDUCED MOTION ===== */

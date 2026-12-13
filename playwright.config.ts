@@ -27,6 +27,8 @@ export default defineConfig({
   use: {
     /* Base URL to use in actions like `await page.goto('/')` */
     baseURL: "http://localhost:3000",
+    // A service worker can bypass Playwright's request interception.
+    serviceWorkers: "block",
 
     /* Collect trace when retrying the failed test */
     trace: "on-first-retry",
@@ -102,9 +104,13 @@ export default defineConfig({
 
   /* Run your local dev server before starting the tests */
   webServer: {
-    command: "npm run dev",
+    command: process.env.PLAYWRIGHT_USE_BUILD ? "npm start" : "npm run dev",
+    env: {
+      ...(process.env.PLAYWRIGHT_USE_BUILD ? { NODE_ENV: "production" } : {}),
+      DISABLE_CONTACT_DELIVERY: "1",
+    },
     url: "http://localhost:3000",
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120 * 1000,
     stdout: "ignore",
     stderr: "pipe",
