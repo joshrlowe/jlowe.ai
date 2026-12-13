@@ -1,7 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { getEmailConfig } from "@/lib/config";
-import { sendEmail } from "@/lib/email/resend";
-import { checkRateLimit } from "@/lib/utils/rateLimit";
+import { allowContact } from "@/lib/email/contactLimit";
+import { sendContactMessage } from "@/lib/email/contact";
 import { validateEmail } from "@/lib/utils/validators";
 
 export const config = { api: { bodyParser: { sizeLimit: "16kb" } } };
@@ -18,14 +17,6 @@ export default async function message(req: NextApiRequest, res: NextApiResponse)
   ) {
     return res.status(400).end();
   }
-  if (
-    !(await checkRateLimit(req, res, {
-      keyPrefix: "portfolio-contact",
-      maxRequests: 5,
-      windowSeconds: 3600,
-    }))
-  )
-    return;
   const field = (value: unknown) => (typeof value === "string" ? value.trim() : "");
   const name = field(req.body?.name);
   const email = field(req.body?.email);
@@ -41,14 +32,8 @@ export default async function message(req: NextApiRequest, res: NextApiResponse)
   ) {
     return res.status(400).json({ error: "Please check your name, email and message." });
   }
-  const settings = getEmailConfig();
-  if (!settings) return res.status(503).json({ error: "Direct email is unavailable." });
-  const sent = await sendEmail({
-    to: settings.ownerEmail,
-    replyTo: email,
-    subject: "New message from jlowe.ai",
-    text: name + " <" + email + ">\n\n" + body,
-  });
+  if (!(await allowContact(req, res))) return;
+  const sent = await sendContactMessage(name, email, body);
   if (!sent) return res.status(502).json({ error: "Delivery failed." });
   return res.status(200).json({ ok: true });
 }

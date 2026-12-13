@@ -10,7 +10,7 @@ export const lens = /* glsl */ `
     uniform float uTime, uTravel, uDepth, uClock, uArrival, uHero;
     uniform bool uStacked;
     uniform sampler2D uSky;
-    uniform sampler2D uRays;
+    uniform highp sampler2D uRays;
     const float PI = 3.14159265;
     const float Rs = .173;
     const float critical = 2.59807621;
@@ -26,7 +26,10 @@ export const lens = /* glsl */ `
       float coil=radius+.13*eddy+.053*noise(loc*13.+radius+.11*age);
       float streak=mix(noise(vec2(coil*30.,loc.x*7.+loc.y*6.)),.5,smoothstep(.015,.09,pixel));
       float fuel=noise(vec2(coil*6.,2.5*loc.y+loc.x*3.2));
-      float detail=mix(noise(vec2(coil*97.,loc.y*13.)),.5,smoothstep(.006,.03,pixel));
+      // Thin turbulent bands shimmer when they move less than one pixel.
+      // Integrate their contribution on small screens and keep the broad flow.
+      float detail=.5;
+      if(!uStacked) detail=mix(noise(vec2(coil*97.,loc.y*13.)),.5,smoothstep(.006,.03,pixel));
       float depth=.12+.94*fuel*fuel+1.21*streak*streak+.36*detail;
       depth*=.74+.58*noise(loc*22.+coil*2.7);
       depth*=.79+arc*(.78+1.5*eddy);
@@ -36,6 +39,7 @@ export const lens = /* glsl */ `
     vec3 plasma(float inverseR, vec2 orbit, float beam, float age) {
       float radius=1./max(.0001,inverseR);
       float pixel=fwidth(radius);
+      if(uStacked) pixel=max(.038,1.6*pixel);
       if(radius>12. || radius<2.95) return vec3(0.);
       float band=3.*log2(radius/3.);
       float fuel=mix(gas(radius,orbit,age,floor(band),pixel),
@@ -56,8 +60,11 @@ export const lens = /* glsl */ `
       // and the camera keep their original clocks.
       float t=.22*uTime;
       float distance=uCamera.z;
-      float angle=.165+uPointer.x*.068+.024*sin(.51*t)+.036*distance;
-      float tilt=.14+.065*uPointer.y+.024*sin(.64*t)-.019*distance;
+      // Hold the viewing angle steady on mobile. Even a tiny tilt changes
+      // which rays intersect the bright inner edge of the disk.
+      float wobble=uStacked ? 0. : .024;
+      float angle=.165+uPointer.x*.068+wobble*sin(.51*t)+.036*distance;
+      float tilt=.14+.065*uPointer.y+wobble*sin(.64*t)-.019*distance;
       vec2 p=turn(-angle)*screen;
       float radius=length(p);
       float b=radius/Rs;

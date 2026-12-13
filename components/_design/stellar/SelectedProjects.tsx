@@ -1,4 +1,4 @@
-import { useContext, useRef } from "react";
+import { useContext, useRef, useState } from "react";
 import Link from "next/link";
 import type { Preview } from "@/lib/stellarProjects";
 import { Arrow, FeaturedProject } from "./Layout";
@@ -14,12 +14,14 @@ export function SelectedProjects({ projects }: { projects: Preview[] }) {
     projects.findIndex((p) => p.slug === slug)
   );
   const total = projects.length;
+  const [direction, setDirection] = useState(1);
   const origin = useRef<{ x: number; y: number } | null>(null);
   const links = useRef<(HTMLAnchorElement | null)[]>([]);
 
   function move(delta: number) {
     const next = (current + delta + total) % total;
     if (current === next) return;
+    setDirection(Math.sign(delta));
     select(projects[next].slug);
     // Keep arrow-key navigation inside the newly visible slide.
     if (links.current[current] === document.activeElement)
@@ -40,25 +42,10 @@ export function SelectedProjects({ projects }: { projects: Preview[] }) {
           move(event.key === "ArrowLeft" ? -1 : 1);
         }}
       >
-        <div className={styles.top}>
-          <h2 id="projects-title">Selected projects</h2>
-          {total > 1 && (
-            <div className={styles.controls}>
-              <span aria-hidden="true">
-                <strong>{String(current + 1).padStart(2, "0")}</strong> /{" "}
-                {String(total).padStart(2, "0")}
-              </span>
-              <button type="button" aria-label="Previous project" onClick={() => move(-1)}>
-                <Arrow direction="right" />
-              </button>
-              <button type="button" aria-label="Next project" onClick={() => move(1)}>
-                <Arrow direction="right" />
-              </button>
-            </div>
-          )}
-        </div>
+        <h2 id="projects-title">Selected projects</h2>
         <div
           className={styles.track}
+          data-direction={direction}
           aria-live="polite"
           aria-atomic="false"
           onTouchStart={({ touches }) => {
@@ -95,9 +82,7 @@ export function SelectedProjects({ projects }: { projects: Preview[] }) {
               >
                 <ProjectPreview project={project} featured={index === current} />
                 <div className={styles.details}>
-                  <small>
-                    {project.year} · {project.category}
-                  </small>
+                  <small>{project.years}</small>
                   <h3>{project.title}</h3>
                   <p>{project.summary}</p>
                   <span>
@@ -108,9 +93,14 @@ export function SelectedProjects({ projects }: { projects: Preview[] }) {
             </div>
           ))}
         </div>
-        <div className={styles.footer}>
-          {total > 1 && (
-            <div role="group" aria-label="Choose a project" className={styles.steps}>
+        {total > 1 && (
+          <div className={styles.footer}>
+            <div
+              role="group"
+              aria-label="Choose a project"
+              className={styles.steps}
+              data-compact={total > 3}
+            >
               {projects.map((project, index) => (
                 <button
                   type="button"
@@ -119,14 +109,25 @@ export function SelectedProjects({ projects }: { projects: Preview[] }) {
                   title={project.title}
                   aria-pressed={index === current}
                   onClick={() => move(index - current)}
-                />
+                >
+                  {String(index + 1).padStart(2, "0")}
+                  <span>{project.title}</span>
+                </button>
               ))}
             </div>
-          )}
-          <ProjectsLink className={portfolio.more} href="/projects">
-            Explore all projects <Arrow direction="right" />
-          </ProjectsLink>
-        </div>
+            <div className={styles.controls}>
+              <button type="button" aria-label="Previous project" onClick={() => move(-1)}>
+                <Arrow direction="right" />
+              </button>
+              <button type="button" aria-label="Next project" onClick={() => move(1)}>
+                <Arrow direction="right" />
+              </button>
+            </div>
+          </div>
+        )}
+        <ProjectsLink className={portfolio.more} href="/projects">
+          Explore all projects <Arrow direction="right" />
+        </ProjectsLink>
       </div>
     </section>
   );

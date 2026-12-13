@@ -82,23 +82,6 @@ export function Universe({
   useEffect(() => player.current?.pause(paused || reading), [paused, reading, ready]);
   useEffect(() => player.current?.setPalette(palette), [palette, ready]);
   useEffect(() => player.current?.focus(stage), [stage, ready]);
-  useEffect(() => {
-    if (entry !== "flight" && entry !== "reveal") return;
-    function skip() {
-      player.current?.skip();
-    }
-    function key(e: KeyboardEvent) {
-      if (e.key === "Escape" || e.key === "Enter" || e.key === " ") skip();
-    }
-    window.addEventListener("keydown", key);
-    window.addEventListener("wheel", skip, { passive: true });
-    return () => {
-      window.removeEventListener("keydown", key);
-      window.removeEventListener("wheel", skip);
-    };
-  }, [entry]);
-
-  const label = paused ? "Play animation" : "Pause animation";
   return (
     <>
       <canvas
@@ -109,49 +92,26 @@ export function Universe({
         aria-hidden="true"
         style={{ opacity: ready ? 1 : 0 }}
       />
-      {entry === "flight" && (
-        <button type="button" className={styles.skip} onClick={() => player.current?.skip()}>
-          Skip intro{" "}
-          <svg
-            aria-hidden="true"
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-          >
-            <path d="M4 3l5 5-5 5M12 3v10" />
-          </svg>
-        </button>
-      )}
-      {ready && entry !== "flight" && (
+      {ready && stage === "home" && !paused && entry === "complete" && (
         <div className={styles.controls}>
-          {stage === "home" && (
-            <button
-              type="button"
-              title="Replay intro"
-              aria-label="Replay intro"
-              onClick={() => {
-                setPaused(false);
-                player.current?.replay();
-              }}
+          <button
+            type="button"
+            title="Replay intro"
+            aria-label="Replay intro"
+            onClick={() => {
+              player.current?.replay();
+            }}
+          >
+            <svg
+              aria-hidden="true"
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
             >
-              <svg
-                aria-hidden="true"
-                width="17"
-                height="17"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-              >
-                <path d="M4 4v6h6M4.2 10a8 8 0 1 1 .4 5" />
-              </svg>
-            </button>
-          )}
-          <button type="button" aria-label={label} title={label} onClick={() => setPaused(!paused)}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d={paused ? "M7 4v16l13-8Z" : "M6 5h3.5v14H6zM14.5 5H18v14h-3.5z"} />
+              <path d="M4 4v6h6M4.2 10a8 8 0 1 1 .4 5" />
             </svg>
           </button>
         </div>

@@ -6,7 +6,6 @@ export type Stage = "home" | "about" | "projects" | "detail";
 export type Entry = "pending" | "flight" | "reveal" | "complete";
 export interface Player {
   replay: () => void;
-  skip: () => void;
   focus: (stage: Stage) => void;
   setPalette: (key: Palette) => void;
   pause: (value: boolean) => void;
@@ -58,6 +57,7 @@ export function createPlayer(
   let budget = 1850000;
   let pixels = 0;
   let slowFrames = 0;
+  let pendingResize = true;
 
   function schedule() {
     if (!disposed && !request && !document.hidden && !gl?.isContextLost()) {
@@ -70,25 +70,35 @@ export function createPlayer(
   }
 
   function resize() {
+    pendingResize = true;
+    invalidate();
+  }
+
+  // Changing canvas.width or height clears the backing store. Reallocate
+  // inside the draw callback so the browser never presents an empty frame.
+  function measure() {
+    pendingResize = false;
     const screen = canvas.getBoundingClientRect();
     if (!screen.width || !screen.height) return;
     stacked = getComputedStyle(canvas).getPropertyValue("--stacked").trim() === "1";
     const area = screen.width * screen.height;
     // Full Retina backing store on a 16-inch MacBook Pro, with a 4K cap.
-    const density = Math.min(devicePixelRatio, Math.sqrt(8400000 / area));
+    const density = Math.min(devicePixelRatio, stacked ? 2 : Infinity, Math.sqrt(8400000 / area));
     const displayWidth = Math.round(screen.width * density);
     const displayHeight = Math.round(screen.height * density);
     if (canvas.width !== displayWidth || canvas.height !== displayHeight) {
       canvas.width = displayWidth;
       canvas.height = displayHeight;
     }
-    const scale = Math.min(density, Math.sqrt(budget / area));
+    const scale = Math.min(
+      density,
+      Math.sqrt((stacked ? Math.min(budget, 1200000) : budget) / area)
+    );
     const width = Math.round(screen.width * scale);
     const height = Math.round(screen.height * scale);
     pixels = width * height;
     stops = sections.map((el) => el.getBoundingClientRect().top + window.scrollY);
     graphics.resize(width, height, (stops[1] || screen.height) / screen.height);
-    invalidate();
   }
 
   // Only travel during the last viewport of a section. Long project lists
@@ -108,6 +118,7 @@ export function createPlayer(
 
   function draw(now: number) {
     request = 0;
+    if (pendingResize) measure();
     const progress = paused ? 1 : Math.min(1, Math.max(0, (now - transition) / 680));
     const ease = progress * progress * (3 - 2 * progress);
     travel = startTravel + (position() - startTravel) * ease;
@@ -130,7 +141,10 @@ export function createPlayer(
       }
     }
     const active = entry < flightEnd || now < movingUntil || progress < 1;
-    const interval = 1000 / (active ? 60 : depth > 0 || (travel > 0.9 && travel < 2.2) ? 12 : 24);
+    // An even 30 Hz at rest on phones avoids alternating two and three
+    // display refreshes per frame on 60 Hz and 120 Hz panels.
+    const quiet = depth > 0 || (travel > 0.9 && travel < 2.2);
+    const interval = 1000 / (active ? 60 : quiet ? 12 : stacked ? 30 : 24);
     if (!paused && now + 1 < nextFrame) {
       schedule();
       return;
@@ -140,7 +154,8 @@ export function createPlayer(
     last = now;
     if (!paused) {
       // Drop resolution only if throughput stays below the requested cadence.
-      if (dt > Math.max(0.035, interval * 0.0015)) slowFrames++;
+      if (stacked && entry < flightEnd) slowFrames = 0;
+      else if (dt > Math.max(0.035, interval * 0.0015)) slowFrames++;
       else slowFrames = Math.max(0, slowFrames - 1);
       if (slowFrames >= 8 && pixels > 620000) {
         budget = Math.max(560000, pixels * 0.68);
@@ -212,7 +227,6 @@ export function createPlayer(
   canvas.addEventListener("webglcontextrestored", restored);
   observePage();
   return {
-    skip,
     setPalette(key) {
       if (palette === key) return;
       palette = key;

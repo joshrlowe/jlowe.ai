@@ -1,6 +1,8 @@
 import {
   createContext,
   type CSSProperties,
+  type MouseEvent,
+  useRef,
   type PropsWithChildren,
   useState,
   useEffect,
@@ -35,20 +37,52 @@ export function Arrow({ direction = "out" }: { direction?: "out" | "down" | "up"
   );
 }
 
-export function Profiles({ site = siteDefaults }: { site?: SiteCopy }) {
+// The WebGL player follows scroll position, so the return trip passes through
+// the same scenes in reverse. A new gesture always gives control back.
+function useReturnHome() {
+  const active = useRef<AbortController | null>(null);
+  useEffect(() => () => active.current?.abort(), []);
+  return (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
+    event.preventDefault();
+    active.current?.abort();
+    const controller = new AbortController();
+    active.current = controller;
+    const cancel = () => controller.abort();
+    const from = Math.max(0, window.scrollY);
+    const duration = matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? 0
+      : Math.min(1350, Math.sqrt(from) * 26);
+    const start = performance.now();
+    function frame(now: number) {
+      if (controller.signal.aborted) return;
+      const t = duration ? Math.max(0, Math.min(1, (now - start) / duration)) : 1;
+      window.scrollTo({ top: from * (0.5 + 0.5 * Math.cos(t * Math.PI)), behavior: "instant" });
+      if (t < 1) requestAnimationFrame(frame);
+      else {
+        cancel();
+        history.replaceState(history.state, "", "#home");
+        document.getElementById("intro")?.focus({ preventScroll: true });
+      }
+    }
+    for (const type of ["wheel", "touchstart", "keydown", "pointerdown", "hashchange"]) {
+      window.addEventListener(type, cancel, { signal: controller.signal, passive: true });
+    }
+    frame(start);
+  };
+}
+
+export function BackToTop() {
+  const returnHome = useReturnHome();
   return (
-    <div className={styles.profiles}>
-      <a href={site.githubUrl}>
-        {site.githubLabel} <Arrow />
-      </a>
-      <a href={site.linkedinUrl}>
-        {site.linkedinLabel} <Arrow />
-      </a>
-    </div>
+    <a href="#home" className={styles.scroll} onClick={returnHome}>
+      Back to top <Arrow direction="up" />
+    </a>
   );
 }
 
 function Navigation({ stage, site }: { stage: Stage; site: SiteCopy }) {
+  const returnHome = useReturnHome();
   const HomeLink = stage === "home" ? "a" : Link;
   const [active, setActive] = useState("home");
   const [atTop, setAtTop] = useState(true);
@@ -74,6 +108,7 @@ function Navigation({ stage, site }: { stage: Stage; site: SiteCopy }) {
       <HomeLink
         className={styles.brand}
         href={stage === "home" ? "#home" : "/#home"}
+        onClick={stage === "home" ? returnHome : undefined}
         aria-label={site.homeLabel}
       >
         <svg width="51" height="34" viewBox="0 0 54 36" fill="none" aria-hidden="true">

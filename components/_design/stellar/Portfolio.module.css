@@ -24,8 +24,7 @@
 .portfolio button,
 .header,
 .header nav,
-.foot,
-.profiles {
+.foot {
   display: flex;
   align-items: center;
 }
@@ -52,7 +51,9 @@
   top: 0;
   left: 0;
   width: 100%;
-  height: 100%;
+  /* Mobile toolbar changes must not clear and resize a live WebGL canvas. */
+  height: 100vh;
+  height: 100lvh;
   pointer-events: none;
 }
 /* Stills rendered from the same shaders when WebGL 2 is unavailable. */
@@ -90,10 +91,10 @@
   inset: 0 0 auto;
   z-index: 2;
   height: var(--header);
-  padding: 0 calc(var(--gutter) + 110px) 0 var(--gutter);
+  padding: 0 calc(var(--gutter) + 65px) 0 var(--gutter);
   justify-content: space-between;
 }
-.sky[data-static="true"] ~ .header {
+.portfolio:not(:has(.controls)) .header {
   padding-right: var(--gutter);
 }
 .header::before {
@@ -145,8 +146,7 @@
 .header nav a:is(:hover, [aria-current])::after {
   transform: scaleX(1);
 }
-.controls,
-.skip {
+.controls {
   position: fixed;
   z-index: 4;
   right: calc(var(--gutter) - 9px);
@@ -166,16 +166,6 @@
   height: 44px;
   width: 36px;
   justify-content: center;
-}
-.skip {
-  height: 44px;
-  gap: 12px;
-  letter-spacing: 0.09em;
-  font: 12px var(--mono);
-  text-transform: uppercase;
-  padding: 0 10px;
-  text-shadow: 0 0 5px black;
-  background: #03060c91;
 }
 .sky:is([data-entry="pending"], [data-entry="flight"]) ~ :is(.header, .landing, .picker) {
   visibility: hidden;
@@ -341,32 +331,17 @@
   color: #b8c4d4;
   justify-content: space-between;
 }
-.clock {
-  font: 400 12px/1.5 var(--mono);
-  letter-spacing: 0.045em;
-  text-transform: uppercase;
-}
-.clock span {
-  color: #e7edf7;
-  margin-left: 12px;
-}
-.profiles {
-  gap: 24px;
-}
-.profiles a,
 .scroll,
 .more {
   gap: 9px;
   font-size: 14px;
   min-height: 44px;
 }
-.profiles svg {
-  width: 14px;
+.home .foot,
+.contact .foot {
+  justify-content: center;
 }
 .home .scroll {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
   width: 46px;
   justify-content: center;
 }
@@ -418,6 +393,8 @@
 }
 .contact > p {
   margin-top: 1.3svh;
+  max-width: 46ch;
+  text-wrap: balance;
   color: var(--soft);
   font-size: clamp(16px, 1.3vw, 22px);
 }
@@ -566,7 +543,7 @@
     --header: 72px;
   }
   .header {
-    padding-right: calc(var(--gutter) + 87px);
+    padding-right: calc(var(--gutter) + 50px);
   }
   .header nav {
     font-size: 11px;
@@ -581,13 +558,6 @@
   }
   .controls button {
     width: 34px;
-  }
-  .profiles {
-    gap: 16px;
-  }
-  .profiles a,
-  .clock {
-    font-size: 12px;
   }
   .landing .home {
     min-height: max(660px, 100svh);
@@ -661,22 +631,6 @@
   .foot {
     bottom: 22px;
   }
-  .profiles {
-    display: block;
-    text-align: left;
-  }
-  .profiles a {
-    min-height: 32px;
-  }
-  .clock {
-    font-size: 11px;
-    text-align: right;
-    line-height: 2;
-  }
-  .clock span {
-    margin: 0;
-    display: block;
-  }
   .reader p {
     font-size: 14px;
   }
@@ -698,7 +652,7 @@
 }
 @media (max-width: 380px) {
   .header {
-    padding-right: calc(var(--gutter) + 70px);
+    padding-right: calc(var(--gutter) + 38px);
   }
   .brand svg {
     width: 31px;
@@ -767,8 +721,6 @@
   .foot {
     bottom: 6px;
   }
-  .profiles a,
-  .clock,
   .contact .foot,
   .scroll {
     font-size: 12px;

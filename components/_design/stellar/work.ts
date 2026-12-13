@@ -13,12 +13,11 @@ export const work = [
     name: "CineMR",
     slug: "cinemr",
     category: "Machine learning",
-    summary:
-      "I trained a vision model to measure a cardiac MRI with clinical tools before it answers.",
+    summary: "A model that measures a beating heart on MRI before answering questions about it.",
     notes: [
-      "A scan of a beating heart needs two kinds of reading. One is what the motion looks like. The other is a number: ejection fraction, volume, or wall thickness. A vision-language model can describe the picture and still have no way to compute those measurements.",
-      "With the AI MIND Lab I built CineMR so the model calls the measurement tools first, then answers from those results. We made 11,531 question-answer pairs from three public MRI datasets. Every answer comes from a clinical rule, and patients do not appear in both training and test.",
-      "The model reaches 35.9% pass@1. The base model reaches 1.5%, and MedGemma reaches 7.0%. After a second training stage, it calls the right tool 99.8% of the time, up from 78.9%.",
+      "How much blood does the heart pump with each beat? A convincing description of the scan can’t answer that. At UCF’s AI MIND Lab, we trained a vision-language model to call cardiac imaging tools and use their measurements in its answers.",
+      "As co-first author, I built the evaluation benchmark from three public cardiac MRI datasets. I derived 11,531 answers from clinical guidelines and kept each patient’s scans in a single split. I also helped train the model through supervised fine-tuning and reinforcement learning.",
+      "On our benchmark, CineMR reached 39.24% mean diagnostic accuracy, compared with 6.47% for MedGemma. The gap shows where measurements helped and how much room remains for improvement.",
     ],
   },
   {
@@ -26,11 +25,11 @@ export const work = [
     slug: "cross-model-apr-benchmark",
     category: "Machine learning",
     summary:
-      "I turn a static repair benchmark into new bugs at test time, then ask five models to fix bugs written by people and by each other.",
+      "Five AI models tried to fix each other’s bugs. The hardest cases mixed human and AI mistakes.",
     notes: [
-      "A model can look good at repairing code because the benchmark was in its training data. A static set of bugs cannot tell memorization from repair.",
-      "I inject bugs at runtime into SWE-Bench Lite, so the same tasks can carry a human bug, a model-written bug, or both. Five models take turns injecting and repairing.",
-      "Bugs that mix a human mistake with a model mistake fall to 1.6% pass@1, against 5.5% for human bugs and 13.3% for model-injected bugs. One model repairs its own bugs 9.9 points more often than the bugs the others wrote.",
+      "A coding model may have seen a public benchmark during training. To give it a fresh problem, I built a framework that introduces new bugs into SWE-bench Lite tasks at evaluation time.",
+      "I rotated five models through two roles, writing bugs and fixing them. On the first attempt, they solved 13.3% of model-written bugs and 5.5% of human bugs. When both appeared in the same task, the rate fell to 1.6%.",
+      "I also measured whether models had an advantage on their own bugs. One model fixed its own mistakes 9.9 percentage points more often than mistakes introduced by its peers.",
     ],
   },
   {
@@ -38,94 +37,85 @@ export const work = [
     slug: "ace-service-group",
     category: "Web & apps",
     summary:
-      "I built a website and content management system for a construction company in Lansdale, Pennsylvania.",
+      "A contractor’s portfolio that turns a finished job into a photo gallery and a new quote request.",
     notes: [
-      "The team needed to show prospective clients their work and keep the site current as they finished jobs. I built a dashboard where they can add project photos, edit service descriptions, and update contact details.",
-      "When a visitor requests a quote, the team can review the inquiry and add private notes in that same dashboard. I used Next.js server actions and Prisma to store the records in PostgreSQL.",
-      "For the public site, I used Three.js to turn the company’s playing card logo into an animated 3D mark.",
+      "I built the public website and publishing dashboard for a construction company in Lansdale, Pennsylvania. The team can post photos of completed jobs, revise service pages and update contact information without waiting for a developer.",
+      "Quote requests land in the same dashboard, where staff can review each inquiry and add private notes. I used Next.js, Prisma and PostgreSQL for that workflow and animated the company’s playing card logo in Three.js.",
     ],
   },
   {
     name: "Privacy in Federated Learning",
     slug: "mia-mitigation-in-fed-learning",
     category: "Machine learning",
-    summary:
-      "In one overfit model, adding noise made it easier to tell which examples the model had trained on.",
+    summary: "In one overfit classifier, adding noise made training examples easier to recognize.",
     notes: [
-      "I wanted to know whether local differential privacy would make it harder to identify training examples in a federated image classifier. I trained a Wide ResNet on CIFAR-100 across simulated clients using Flower and PyTorch.",
-      "In this setup, the classifier’s accuracy fell from 54.8% to 7.52% with the privacy mechanism enabled. Yet the rate of correctly identifying training membership rose from 70.6% to 84.3%.",
-      "The overfit model had a larger confidence gap between examples it knew and examples it had never seen. That gap made the two groups easier to distinguish. The result is specific to this training setup.",
+      "I trained image classifiers across simulated clients to test whether someone could tell which images the model had seen. The experiment used Wide ResNets on CIFAR-100, with Flower coordinating training and Opacus adding differential privacy.",
+      "In the overfit configuration, classification accuracy fell from 54.8% to 7.5% when I enabled the privacy mechanism. At the same time, membership inference accuracy rose from 70.6% to 84.3%.",
+      "The model’s confidence differed more sharply between familiar and unseen images. That gap made membership easier to infer in this particular training setup.",
     ],
   },
   {
     name: "NutriLLaVA",
     slug: "nutrillava",
     category: "Machine learning",
-    summary:
-      "I tested two vision models on 40 kitchen scenes to see whether they could plan meals using only what they saw.",
+    summary: "Could a vision model make dinner with just the ingredients in a photo?",
     notes: [
-      "I built NutriLLaVA around a meal planning problem. A recipe can fit my dietary goals perfectly and still be useless if it calls for food I don’t have.",
-      "I gave LLaVA 1.5 and 1.6 the same 40 synthetic kitchen images and four dietary profiles. Each model had to identify ingredients, draft a recipe, check the constraints, and revise it.",
-      "The success rate went from 32.5% to 77.5%. Both models understood the dietary constraints. Recognizing what was actually in the photo made the bigger difference.",
+      "I built a meal planner that identifies ingredients, writes a recipe, checks dietary constraints and revises the result. I tested two versions of LLaVA with four dietary profiles and 40 synthetic photos of refrigerators and pantries.",
+      "In a review of 80 outputs per model, 62 recipes from LLaVA 1.6 met the requirements, up from 26 with LLaVA 1.5. The biggest difference was spotting what was actually on the shelf. Even a nutritionally sound recipe fails if it needs an ingredient you don’t have.",
     ],
   },
   {
-    name: "Pitch Recognition",
+    name: "Pitch Vision",
     slug: "pitch-recognition",
     category: "Machine learning",
-    summary:
-      "I fine-tuned a video model on baseball broadcasts and found that the published test split leaks the game.",
+    summary: "Was the model recognizing the pitch or remembering the game?",
     notes: [
-      "A broadcast clip of a pitch carries the pitch type, its speed, and what happened next. I fine-tuned X3D-S, a video network, to predict all three from 5,752 MLB clips.",
-      "The dataset’s published split holds out clips, not games. Eighteen to twenty-six percent of each game is in the test set, so every test pitch comes from a game the model has already watched.",
-      "When I hold out entire games, pitch-type macro-F1 falls from 0.628 to 0.365. A large share of the published score was information about the game, not a new pitch.",
+      "I fine-tuned an X3D-S video model on 5,752 MLB broadcast clips to predict pitch type, speed and outcome. When I checked the published data split, I found that all 20 games appeared in both training and testing.",
+      "I rebuilt the evaluation around five folds, holding out entire games each time. Pitch-type macro-F1 fell from 0.628 to 0.365, and average speed error rose from 3.84 to 5.36 mph.",
+      "Testing on unseen games gave me a better estimate of how well the model would work on the next broadcast.",
     ],
   },
   {
-    name: "DoorKey",
+    name: "The DoorKey Problem",
     slug: "doorkey-ppo",
     category: "Machine learning",
-    summary: "I tested whether masking useless actions makes PPO reliable on MiniGrid DoorKey.",
+    summary: "Taking away one action helped an agent solve every test layout on an 8×8 grid.",
     notes: [
-      "Unmasked PPO on the 8×8 grid succeeds on 7.0%, 1.5%, and 67.0% of layouts across three seeds. Disabling the drop action solves every layout on all three seeds, in about 18 steps.",
-      "Disabling done, an action that does not undo progress, does not. The same static mask on 16×16 raises mean success from 0.0% to 11.8%, and one seed still never reaches the goal.",
-      "The mask changes how often the agent finds the goal. On the larger grid those successes stay too rare for PPO to turn into a reliable policy.",
+      "In MiniGrid’s DoorKey task, an agent must find a key, unlock a door and reach the goal. I trained agents with proximal policy optimization and tested which actions got in the way of learning.",
+      "When I disabled dropping the key, agents trained with three different random seeds solved every 8×8 test layout in about 18 steps on average. Removing a different unused action had little effect.",
+      "On a 16×16 grid, disabling both actions raised average success from zero to 11.8%. The agent still found the goal too rarely to learn a reliable route.",
     ],
   },
   {
-    name: "PowerInfer",
+    name: "PowerInfer on Apple Silicon",
     slug: "powerinfer",
     category: "Machine learning",
-    summary:
-      "With three classmates, I reproduced PowerInfer’s activation locality and compared its throughput with llama.cpp on a consumer CPU.",
+    summary: "The same neurons kept lighting up across prompts. Did that make inference faster?",
     notes: [
-      "PowerInfer keeps frequently used neurons on the GPU and computes the rest on the CPU. We profiled ReluLLaMA at 7B and 13B and found heavy-tailed activations, with the skew across layers forming a U.",
-      "On an Apple M4 Max, llama.cpp held about 15–18 tokens per second. PowerInfer ranged from 0.77 to 20.59, matching llama.cpp on some prompts and falling behind on others.",
-      "Hot neurons overlapped across prompt types, with Jaccard similarity from 0.749 to 0.834 at 7B. I wrote the pipeline and the local llama.cpp baselines.",
+      "PowerInfer takes advantage of a small group of frequently active neurons. With three classmates, I measured how consistently those neurons appeared in 7B and 13B language models as the prompts changed.",
+      "I built the experiment pipeline and established local llama.cpp baselines on an Apple M4 Max. In our CPU tests, llama.cpp delivered roughly 15–18 tokens per second. PowerInfer ranged from 0.77 to 20.59.",
+      "We reproduced the concentration of activity in a small set of neurons. The speed benefit depended heavily on the prompt.",
     ],
   },
   {
-    name: "Visual Prompt Injections",
+    name: "Visual Prompt Injection Literature Review",
     slug: "visual-prompt-injections",
     category: "Literature review",
-    summary:
-      "With Jackson Gates, I reviewed how images can carry instructions that text-only safety checks miss.",
+    summary: "How should an AI system interpret a request when part of it is in a picture?",
     notes: [
-      "The review covers typographic attacks, semantic obfuscation, and cross-modal attacks, including FigStep, HADES, MM-SafetyBench, ImgTrojan, and multi-modal linkage.",
-      "Typographic attacks reach an 82.5% success rate on open-source models, and simple changes get around OCR defenses. Semantic obfuscation, which layers typography with generated images and noise, passes 90%.",
-      "Cross-modal attacks are the least defended. One chain-of-thought method reaches 99.4% on GPT-4o. Safety is applied to text, not to the vision encoder or to image and text together.",
+      "Jackson Gates and I reviewed how vision-language models handle instructions spread across images and text. We grouped the studies by whether the instruction came from visible lettering, visual context or a combination of the two inputs.",
+      "The hardest cases to evaluate were those where the picture changed the meaning of the accompanying text. We identified a gap in how multimodal systems are tested and recommended evaluating the combined request.",
     ],
   },
   {
-    name: "World Models",
+    name: "World Model Literature Review",
     slug: "world-models",
     category: "Literature review",
-    summary:
-      "With three classmates, I reviewed when decision-time search still helps after a world model has already been trained.",
+    summary: "When does it pay for an agent to imagine its next move?",
     notes: [
-      "A learned world model can predict what an action will do. That prediction does not, by itself, show that searching over those predictions at decision time is worth the cost.",
-      "The review looks at fourteen studies and separates prediction learned during training from search used after the model is fixed. MuZero and continuous-control experiments show search helping in some settings and hurting in others.",
-      "We argue for using online planning only when the comparison holds the trained model fixed, so the search itself is what changes.",
+      "A world model predicts what might happen after an action. With three classmates, I reviewed 14 studies to see when searching those predictions helps an already trained agent make better decisions.",
+      "We separated the benefits of learning a model from the benefits of planning with it. In studies that tested the same trained agent with and without search, extra planning sometimes improved performance and sometimes made it worse.",
+      "We proposed comparisons that hold the compute budget fixed and test two abilities separately, generating promising actions and ranking them.",
     ],
   },
   {
@@ -133,36 +123,30 @@ export const work = [
     slug: "barstool-scheduler",
     category: "Systems",
     summary:
-      "I wrote a Linux kernel module that seats guests, assigns waiters, and keeps a crowded bar moving.",
+      "A crowded bar became a Linux scheduling problem. Two waiters can’t give away the same seat.",
     notes: [
-      "Every table has eight seats. Parties arrive while waiters are still serving other guests, and a table has to be cleaned before another party can use it.",
-      "I used kernel threads to model the waiters and a linked list for the queue. Shared state needed locking so two waiters couldn’t claim the same seats.",
-      "I exposed the simulation through /proc so I could watch the queue, table occupancy, and waiter activity as the scheduler ran.",
+      "I built a Linux kernel module that simulates parties arriving, sharing eight-seat tables and waiting for service. Each waiter runs in a separate kernel thread and draws from a shared queue.",
+      "I used locks to keep two waiters from assigning the same seats and tracked when tables were ready for new guests. A live view through /proc let me watch the queue, occupancy and waiter activity as the simulation ran.",
     ],
   },
-
   {
     name: "jlowe.ai",
     slug: "jlowe-ai",
     category: "Web & apps",
-    summary:
-      "My portfolio doubles as a place to experiment with interactive graphics and publishing tools.",
+    summary: "A WebGL sky behind a portfolio I can update without redeploying.",
     notes: [
-      "I wanted to change the content without redeploying the site. A dashboard lets me edit projects, manage images and preview changes.",
-      "The site uses Next.js with Prisma and PostgreSQL. Project pages are generated from the same records as the project index, so a change to a project can appear in both places.",
-      "In this version I render the sky once, then sample it through a WebGL shader. That lets the stars bend around the lens as the camera moves. Browsers without WebGL load stills of the same scenes.",
+      "I built the site around a continuous camera move from the opening flight to the project gallery and the eclipse. A WebGL shader bends starlight around the lens, and a separate pass keeps individual stars sharp as the scene changes.",
+      "I also built a publishing dashboard with Next.js, Prisma and PostgreSQL. A single edit updates the project’s homepage preview, archive card and detail page. Browsers without WebGL see stills from the same scenes.",
     ],
   },
   {
     name: "SWESphere",
     slug: "swesphere",
     category: "Web & apps",
-    summary:
-      "A social platform with 140-character posts, live notifications and clients for web and mobile.",
+    summary: "Short posts and live notifications across the browser and the phone.",
     notes: [
-      "A notification needs to reach someone whether they have a browser open or use the mobile app. The clients share an API for accounts, posts and social activity.",
-      "The project pairs a SvelteKit web app with Flutter on mobile. The backend includes Flask and an asynchronous FastAPI service, with Celery handling background jobs.",
-      "WebSockets push updates to connected clients. The interface also supports more than twelve languages.",
+      "I worked on a social platform for sharing 140-character posts. The SvelteKit web client and Flutter mobile app use the same accounts, posts and activity data, with interfaces in more than a dozen languages.",
+      "WebSockets deliver notifications as activity happens. Flask and FastAPI serve the clients, while Celery handles background work so users can keep reading and posting.",
     ],
   },
   {
@@ -170,23 +154,20 @@ export const work = [
     slug: "c-shell",
     category: "Systems",
     summary:
-      "A Unix shell built with Jacob Nemeth, from parsing a command to starting and connecting its processes.",
+      "A Unix shell built from scratch, from the first keystroke to a three-command pipeline.",
     notes: [
-      "We split input into tokens, expanded environment variables and home directories, then searched PATH for the executable.",
-      "Built-ins such as cd need to change the state of the shell itself. External commands run in child processes, with file descriptors redirected for input, output and pipes.",
-      "The shell connects up to three commands in one pipeline. It also tracks background jobs and shows the last three valid commands on exit.",
+      "Jacob Nemeth and I wrote a shell in C that parses commands, expands environment variables and home directories, and searches PATH for executables.",
+      "We ran external programs in child processes and connected them with pipes and file redirection. The shell supports pipelines of up to three commands, tracks background jobs and handles built-ins such as cd in the parent process.",
     ],
   },
   {
     name: "Hacked News",
     slug: "hacked-news",
     category: "Web & apps",
-    summary:
-      "A Flask news reader that collects Hacker News stories in the background and lets readers vote on them.",
+    summary: "A Hacker News reader that fetches stories before anyone opens the feed.",
     notes: [
-      "A scheduled task fetches new stories from the Hacker News API. Keeping that work outside the request lets a reader open the feed without waiting for the upstream service.",
-      "Flask renders the feed with Jinja templates and stores application data in SQLite. Auth0 handles sign-in, and the app distinguishes readers from administrators.",
-      "The application runs on an Ubuntu server with Nginx in front of Gunicorn. Certbot manages the HTTPS certificates.",
+      "I moved story collection into a scheduled job. Readers can open the latest saved feed and vote on stories without waiting for a request to the Hacker News API.",
+      "I built the app with Flask and SQLite, added sign-in and reader permissions with Auth0, and deployed it on Ubuntu behind Nginx and Gunicorn.",
     ],
   },
 ];

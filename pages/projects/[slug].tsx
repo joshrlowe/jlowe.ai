@@ -27,12 +27,13 @@ export default function ProjectPage({
   project: Project;
   archive?: ArchiveCopy;
 }) {
+  const cover = project.image ? new URL(project.image, "https://jlowe.ai").href : undefined;
   return (
     <main className={styles.interior} key={project.slug}>
       <SEO
         title={`${project.title} — Josh Lowe`}
         description={project.summary}
-        image={project.image ?? undefined}
+        image={cover}
         url={`https://jlowe.ai/projects/${project.slug}`}
       />
       <JsonLd
@@ -40,7 +41,7 @@ export default function ProjectPage({
           title: project.title,
           description: project.summary,
           slug: project.slug,
-          image: project.image ?? undefined,
+          image: cover,
           dateCreated: `${project.year}-01-01`,
         })}
         id="project"
@@ -57,9 +58,7 @@ export default function ProjectPage({
         <Arrow direction="right" /> {archive.heading}
       </Link>
       <article className={styles.detail}>
-        <small>
-          {project.year} · {project.category} · {project.status}
-        </small>
+        <small>{project.years}</small>
         <h1>{project.title}</h1>
         <p className={styles.introduction}>{project.summary}</p>
         <div className={styles.links}>
@@ -94,7 +93,7 @@ export default function ProjectPage({
           Selected projects <Arrow direction="right" />
         </Link>
         <Link href="/#contact">
-          Get in touch <Arrow />
+          {archive.contactLink} <Arrow />
         </Link>
       </div>
     </main>

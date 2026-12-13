@@ -117,7 +117,6 @@
   background-color: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 .filters,
-.filters div,
 .links,
 .end {
   display: flex;
@@ -129,10 +128,6 @@
   margin: 48px 0 36px;
   gap: 20px;
 }
-.filters div {
-  gap: 7px;
-}
-.filters button,
 .filters select {
   min-height: 42px;
   padding: 0 18px;
@@ -151,10 +146,6 @@
 }
 .filters select:focus-visible {
   outline: 2px solid var(--accent);
-}
-.filters button[aria-pressed="true"] {
-  background: var(--ink);
-  color: #08090e;
 }
 .filters span {
   font: 13px var(--mono);
@@ -200,34 +191,15 @@
 .art {
   position: relative;
   overflow: hidden;
-  color: #f4b486;
-  background: radial-gradient(ellipse at 30% 130%, #413033, transparent 80%), #10111d;
+  background: #0a101b;
   border-radius: 5px;
   aspect-ratio: 2;
   border: 1px solid #ffffff1f;
   transition: border-color 0.3s;
 }
-.art[data-slug="nutrillava"] {
-  color: #94e2c7;
-  background: linear-gradient(140deg, #0c171e, #193735);
-}
-.art[data-slug="mia-mitigation-in-fed-learning"],
-.art[data-slug="swesphere"] {
-  color: #9ec8ff;
-  background: linear-gradient(140deg, #0b111e, #192747);
-}
-.art[data-slug="c-shell"] {
-  color: #e5b1ff;
-  background: linear-gradient(140deg, #171122, #2a1c32);
-}
-.art svg {
-  font-family: var(--mono);
-  width: 100%;
-  height: 100%;
-}
 .art img {
   object-fit: cover;
-  object-position: top;
+  object-position: center;
 }
 .project:hover .art {
   border-color: color-mix(in srgb, var(--accent) 52%, transparent);
@@ -294,9 +266,6 @@
   .filters {
     gap: 12px;
   }
-  .filters button {
-    padding: 0 13px;
-  }
   .grid {
     gap: 45px 24px;
   }
@@ -313,7 +282,6 @@
     margin: 28px 0;
     gap: 14px;
   }
-  .filters button,
   .filters select {
     font-size: 13px;
     padding-inline: 14px;
@@ -373,15 +341,6 @@
 }
 
 @media (max-width: 520px) {
-  .filters div {
-    display: grid;
-    grid-template-columns: 1fr 1.45fr;
-    width: 100%;
-  }
-  .filters button {
-    justify-content: center;
-    padding-inline: 8px;
-  }
   .filters select {
     max-width: 61%;
   }

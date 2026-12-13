@@ -1,28 +1,14 @@
 import { useRef, useState, useContext, useEffect, type FormEvent } from "react";
-import { Arrow, ContactOpen } from "./Layout";
-import { landingDefaults, type LandingCopy, type SiteCopy } from "@/lib/siteCopy";
+import { Arrow, BackToTop, ContactOpen } from "./Layout";
+import { landingDefaults, type LandingCopy } from "@/lib/siteCopy";
 import styles from "./Portfolio.module.css";
 
-const fallbackAddress = landingDefaults.email;
-
-export function Contact({
-  direct,
-  landing = landingDefaults,
-  site,
-}: {
-  direct: boolean;
-  landing?: LandingCopy;
-  site?: SiteCopy;
-}) {
-  const address = landing.email || fallbackAddress;
-  const mail = "mailto:" + address;
-  const githubUrl = site?.githubUrl || "https://github.com/joshrlowe";
-  const linkedinUrl = site?.linkedinUrl || "https://www.linkedin.com/in/joshrlowe";
+export function Contact({ landing = landingDefaults }: { landing?: LandingCopy }) {
+  const address = landing.email || landingDefaults.email;
   const dialog = useRef<HTMLDialogElement>(null);
   const setOpen = useContext(ContactOpen);
-  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed" | "draft">("idle");
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed">("idle");
   const [copy, setCopy] = useState("");
-  const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
   useEffect(() => () => setOpen(false), [setOpen]);
   useEffect(() => {
@@ -47,18 +33,6 @@ export function Contact({
       return;
     }
     setError("");
-    const href =
-      mail +
-      "?subject=" +
-      encodeURIComponent("Portfolio inquiry from " + data.name) +
-      "&body=" +
-      encodeURIComponent(data.message + "\n\n" + data.name + "\n" + data.email);
-    setDraft(href);
-    if (!direct) {
-      setStatus("draft");
-      window.location.href = href;
-      return;
-    }
     setStatus("sending");
     try {
       const response = await fetch("/api/contact/message", {
@@ -66,6 +40,11 @@ export function Contact({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
+      if (response.status === 429) {
+        setStatus("idle");
+        setError("Too many messages. Please try again later.");
+        return;
+      }
       if (response.status === 400) {
         setStatus("idle");
         setError("Please check your name, email and message.");
@@ -96,7 +75,7 @@ export function Contact({
       </button>
       <div className={styles.methods}>
         <div>
-          <a href={mail} title={address}>
+          <a href={"mailto:" + address}>
             Email <Arrow />
           </a>
           <button
@@ -120,18 +99,9 @@ export function Contact({
           </button>
           <span role="status">{copy}</span>
         </div>
-        <a href={linkedinUrl}>
-          {site?.linkedinLabel || "LinkedIn"} <Arrow />
-        </a>
-        <a href={githubUrl}>
-          {site?.githubLabel || "GitHub"} <Arrow />
-        </a>
       </div>
       <div className={styles.foot}>
-        <a href={mail}>{address}</a>
-        <a href="#home" className={styles.scroll}>
-          Back to top <Arrow direction="up" />
-        </a>
+        <BackToTop />
       </div>
       <dialog
         ref={dialog}
@@ -155,9 +125,9 @@ export function Contact({
           >
             ×
           </button>
-          <h2 id="message-title">{status === "sent" ? "Message sent" : "Send a message"}</h2>
+          <h2 id="message-title">{status === "sent" ? "Message sent" : landing.sendLabel}</h2>
           {status === "sent" ? (
-            <p role="status">Thanks for getting in touch.</p>
+            <p role="status">Thanks for writing. Your message is on its way.</p>
           ) : (
             <form onSubmit={submit}>
               <label>
@@ -176,21 +146,12 @@ export function Contact({
                 Message
                 <textarea name="message" maxLength={2000} rows={4} required />
               </label>
-              {!direct && (
-                <p>This preview opens a draft in your email app. Send it there to reach me.</p>
-              )}
               {error && <p role="alert">{error}</p>}
               {status === "failed" && (
-                <p role="alert">
-                  Delivery failed. <a href={draft}>Continue in your email app</a>
-                </p>
-              )}
-              {status === "draft" && (
-                <p role="status">If your email app didn’t open, write to {address}.</p>
+                <p role="alert">Your message couldn’t be sent. Try again or email {address}.</p>
               )}
               <button className={styles.action} disabled={status === "sending"}>
-                {!direct ? "Open email draft" : status === "sending" ? "Sending…" : "Send message"}{" "}
-                <Arrow />
+                {status === "sending" ? "Sending…" : "Send message"} <Arrow />
               </button>
             </form>
           )}

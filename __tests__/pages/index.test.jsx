@@ -13,8 +13,8 @@ jest.mock("@/components/SEO", () => {
   };
 });
 
-jest.mock("@/lib/config", () => ({
-  getEmailConfig: () => null,
+jest.mock("@/lib/prisma", () => ({
+  pageContent: { findUnique: async () => null },
 }));
 
 jest.mock("@/lib/stellarProjects", () => ({
@@ -38,11 +38,13 @@ describe("Home", () => {
   });
 
   it("renders the arrival landing and its sections", () => {
-    render(<Home direct={false} selected={[record]} />);
+    render(<Home selected={[record]} />);
     expect(screen.getByRole("heading", { level: 1, name: "Josh Lowe" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "About me" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Selected projects" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "More about me" })).toHaveAttribute("href", "/about");
+    expect(screen.getByRole("heading", { name: "Let’s talk" })).toBeInTheDocument();
+    expect(screen.queryByText(/Orlando|GitHub|LinkedIn|joshlowe.cs@gmail.com/)).toBeNull();
     expect(screen.getByTestId("seo")).toHaveAttribute(
       "data-title",
       "Josh Lowe — Machine Learning & Software Engineering"
@@ -54,6 +56,6 @@ describe("Home", () => {
     expect(publishedProjects).toHaveBeenCalled();
     expect(result.revalidate).toBe(60);
     expect(result.props.selected).toEqual([record]);
-    expect(result.props.direct).toBe(false);
+    expect(result.props.landing.roleOneDetail).toBe("Leidos");
   });
 });

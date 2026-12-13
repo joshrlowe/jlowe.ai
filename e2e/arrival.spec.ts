@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-test("the homepage intro runs once and can be replayed or skipped", async ({ page }) => {
+test("the homepage intro runs once and can be replayed without skip or pause controls", async ({
+  page,
+}) => {
   await page.goto("/", { waitUntil: "domcontentloaded" });
   const hasWebGL = await page.evaluate(
     () => !!document.createElement("canvas").getContext("webgl2")
@@ -9,19 +11,18 @@ test("the homepage intro runs once and can be replayed or skipped", async ({ pag
 
   const skip = page.getByRole("button", { name: "Skip intro" });
   const replay = page.getByRole("button", { name: "Replay intro" });
-  await expect(skip).toBeVisible();
+  await expect(skip).toHaveCount(0);
   await expect(page.locator("canvas")).toHaveAttribute("data-entry", "complete");
   await expect(page.getByRole("heading", { name: "Josh Lowe" })).toBeVisible();
 
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(replay).toBeVisible();
   await expect(skip).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Pause|Play animation/ })).toHaveCount(0);
   await replay.click();
-  await expect(skip).toBeVisible();
-  await page.keyboard.press("Escape");
+  await expect(page.locator("canvas")).toHaveAttribute("data-entry", "flight");
+  await expect(skip).toHaveCount(0);
   await expect(replay).toBeVisible();
-  await replay.click();
-  await skip.click();
   await expect(page.getByRole("link", { name: "Explore work" })).toBeVisible();
 });
 
@@ -64,7 +65,11 @@ test("the main navigation opens the full biography and unfiltered project list",
   const cards = page.locator('main a[href^="/projects/"]');
   const total = await cards.count();
   expect(total).toBeGreaterThan(3);
-  await page.getByRole("button", { name: "Machine learning", exact: true }).click();
+  await expect(page.getByRole("group", { name: "Category" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Pitch Vision" })).toBeVisible();
+  await expect(cards.filter({ hasText: "CineMR" }).locator("small")).toHaveText("2025–2026");
+  await expect(cards.filter({ hasText: "Pitch Vision" }).locator("small")).toHaveText("2026");
+  await page.getByRole("combobox", { name: "Technology" }).selectOption({ index: 1 });
   await expect(cards).not.toHaveCount(total);
   await projects.click();
   await expect(cards).toHaveCount(total);
@@ -107,4 +112,42 @@ test("the carousel wraps and retains its selection across the project archive", 
   await page.goBack();
   await expect(card).toBeInViewport();
   await expect(card).toContainText("NutriLLaVA");
+});
+
+test("the home page leads with Leidos and returns through the scene", async ({ page }) => {
+  await page.goto("/#contact");
+  await expect(page.locator("#intro + p + div > p").first()).toContainText("Software Engineer");
+  await expect(page.locator("#intro + p + div > p").last()).toContainText("M.S.");
+  await expect(page.getByText(/Orlando|GitHub|LinkedIn|joshlowe.cs@gmail.com/)).toHaveCount(0);
+  const top = page.getByRole("link", { name: "Back to top" });
+  await expect(top).toBeInViewport();
+  const from = await page.evaluate(() => window.scrollY);
+  await top.click();
+  await page.waitForTimeout(320);
+  const during = await page.evaluate(() => window.scrollY);
+  expect(during).toBeLessThan(from);
+  expect(during).toBeGreaterThan(0);
+  await expect(page.getByRole("heading", { name: "Josh Lowe" })).toBeFocused();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test("contact submits in the site and keeps the message if delivery fails", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/#contact");
+  let attempts = 0;
+  await page.route("**/api/contact/message", (route) => {
+    attempts++;
+    return route.fulfill({ status: attempts === 1 ? 502 : 200, json: { ok: attempts > 1 } });
+  });
+  await page.getByRole("button", { name: "Send a message" }).click();
+  await page.getByLabel("Your name").fill("Example");
+  await page.getByLabel("Email address", { exact: true }).fill("visitor@example.com");
+  const message = page.getByRole("textbox", { name: "Message", exact: true });
+  await message.fill("Testing");
+  const send = page.getByRole("button", { name: "Send message" });
+  await send.click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible();
+  await expect(message).toHaveValue("Testing");
+  await send.click();
+  await expect(page.getByRole("heading", { name: "Message sent" })).toBeVisible();
 });

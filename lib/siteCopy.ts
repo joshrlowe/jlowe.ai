@@ -5,34 +5,29 @@ export const siteDefaults = {
   navProjects: "Projects",
   navContact: "Contact",
   homeLabel: "Josh Lowe, home",
-  githubUrl: "https://github.com/joshrlowe",
-  githubLabel: "GitHub",
-  linkedinUrl: "https://www.linkedin.com/in/joshrlowe",
-  linkedinLabel: "LinkedIn",
   seoTitle: "Josh Lowe — Machine Learning & Software Engineering",
   seoDescription:
-    "AI/ML Engineer building production-grade intelligent systems. View my projects, experience, and technical expertise.",
+    "I’m Josh Lowe, a software engineer at Leidos building computer vision systems for satellite imagery. Explore my work in machine learning and software engineering.",
 };
 
 export const landingDefaults = {
   name: "Josh Lowe",
   lead: "Machine Learning & Software Engineering",
-  roleOne: "M.S. in Computer Science ’27",
-  roleOneDetail: "University of Central Florida",
-  roleTwo: "Software Engineer",
-  roleTwoDetail: "Leidos",
+  roleOne: "Software Engineer",
+  roleOneDetail: "Leidos",
+  roleTwo: "M.S. in Computer Science ’27",
+  roleTwoDetail: "University of Central Florida",
   primaryCta: "Explore work",
-  secondaryCta: "Get in touch",
-  city: "Orlando, FL",
+  secondaryCta: "Let’s talk",
   aboutHeading: "About me",
   aboutFirst:
-    "I build machine learning systems for satellite imagery at Leidos. Before that I was a co-first author of CineMR at UCF’s AI MIND Lab, where the model measures a cardiac MRI before it answers.",
+    "At Leidos, I build software that helps analysts spot changes in satellite imagery. One of the hardest parts is telling a real change on the ground from a shift in the camera angle.",
   aboutSecond:
-    "I studied mathematics and computer science at Florida State, then tested financial software at CSC. I still care about the same question. What would it take to convince me that a system works?",
+    "I work on both sides of that problem. I develop computer vision models to compare images and build the Kubernetes platform that runs them. I’m also finishing my master’s in computer science at UCF.",
   aboutMore: "More about me",
   selectedSlugs: ["cinemr", "cross-model-apr-benchmark", "nutrillava"],
-  contactHeading: "Get in touch",
-  contactPrompt: "Have something interesting in mind?",
+  contactHeading: "Let’s talk",
+  contactPrompt: "Tell me what you’re building or ask me about a project.",
   email: "joshlowe.cs@gmail.com",
   sendLabel: "Send a message",
 };
@@ -40,13 +35,13 @@ export const landingDefaults = {
 export const aboutDefaults = {
   seoTitle: "About Josh Lowe",
   seoDescription:
-    "Learn about Josh Lowe — MS CS student at UCF, AI/ML researcher, and software engineer.",
+    "How I build ML systems for satellite imagery at Leidos, my work on cardiac MRI at UCF, and my background in computer science and mathematics.",
   backLabel: "Introduction",
   name: "Josh Lowe",
   introduction:
-    "I’m a computer science graduate student at the University of Central Florida and a software engineer at Leidos. I work on machine learning for imagery, and on whether a result still holds when the test is fair.",
+    "I’m a software engineer at Leidos. I work on a question that sounds simple until you put two satellite images side by side. What actually changed on the ground?",
   second:
-    "I studied computer science and mathematics at Florida State. A testing internship at CSC put both subjects to work. The question I left with is the one I still use. What would it take to convince me that a system works?",
+    "A different viewing angle can make the same building look like it moved. I’m developing a way to bring both images into a common overhead view, then identify individual objects and compare them over time. I also design the infrastructure that runs those models.",
   resumeLabel: "Download résumé",
   resumeHref: "/josh-lowe-resume.pdf",
   experienceHeading: "Experience",
@@ -55,25 +50,25 @@ export const aboutDefaults = {
       org: "Leidos",
       dates: "Sep 2026 – Present",
       role: "Software Engineer",
-      body: "I design a machine learning platform on Kubernetes for change detection in satellite imagery. The workflows use instance segmentation, and a separate pipeline reprojects images into an orthographic view with multi-view geometry and diffusion models.",
+      body: "I’m building a highly available ML platform on RKE2 Kubernetes. KEDA scales workloads as jobs arrive, and HAMi lets them share GPUs. I use Helm and Skaffold to deploy the platform. On the vision side, I work on instance segmentation and use multi-view geometry and diffusion models to align satellite images.",
     },
     {
       org: "Leidos",
       dates: "May 2026 – Sep 2026",
       role: "AI Data Science Intern",
-      body: "I built a natural-language assistant so an analyst can find an area of interest, retrieve imagery, and run change detection in conversation instead of through a manual interface. I also built a pipeline that checks simulation data against the OGC CDB 1.2 ontology.",
+      body: "I built a conversational assistant that lets geospatial analysts find an area, retrieve satellite imagery and run change detection in one exchange. I also built a pipeline to convert simulation data to the OGC CDB 1.2 standard and validate the results.",
     },
     {
       org: "AI MIND Lab, UCF",
       dates: "Dec 2025 – Sep 2026",
       role: "Research Assistant",
-      body: "I was a co-first author of CineMR. The model calls cardiac imaging tools before it answers. We built 11,531 question-answer pairs from three public MRI datasets, and every answer comes from a clinical rule. A second training stage raised correct tool use from 78.9% to 99.8%.",
+      body: "As co-first author of CineMR, I built a benchmark of 11,531 questions and answers from three cardiac MRI datasets. I derived the answers from clinical guidelines and kept each patient in a single data split. I helped train the model to call imaging tools before answering, using LoRA fine-tuning and reinforcement learning.",
     },
     {
-      org: "CSC",
+      org: "Corporation Service Company (CSC)",
       dates: "Jun 2023 – Aug 2023",
       role: "QA Engineer Intern",
-      body: "I wrote more than 35 test suites in Azure DevOps and 13 Cypress regression scripts for a fintech application. I found 17 defects before release.",
+      body: "I caught 17 defects before a financial application went live. I wrote more than 35 test suites in Azure DevOps and integrated 13 automated Cypress regression tests into the release pipeline.",
     },
   ],
   educationHeading: "Education",
@@ -92,27 +87,35 @@ export const aboutDefaults = {
   skillsHeading: "Technical skills",
   skills: [
     {
-      name: "Machine learning",
-      items: "Python, PyTorch, Hugging Face Transformers, Flower, OpenCV, scikit-learn",
+      name: "Computer vision & ML",
+      items: "Python, PyTorch, OpenCV, Hugging Face Transformers, scikit-learn, Flower, Opacus",
     },
-    { name: "Web development", items: "TypeScript, React, Next.js, FastAPI, Flask, PostgreSQL" },
-    { name: "Systems & testing", items: "C, Kubernetes, Cypress, Playwright, Azure DevOps" },
+    {
+      name: "ML infrastructure",
+      items: "Kubernetes (RKE2), KEDA, HAMi, Helm, Docker, AWS, Bedrock",
+    },
+    {
+      name: "Software & data",
+      items: "TypeScript, C, C++, SQL, FastAPI, PostgreSQL, Redis, Next.js, React",
+    },
+    { name: "Testing", items: "Playwright, Cypress, Jest, Azure DevOps" },
   ],
   outsideHeading: "Outside of work",
   outside:
     "I lift weights, read, follow Philadelphia sports, and take an interest in business. At Florida State I also spent time mentoring students, from helping them set academic goals to running résumé workshops.",
   projectsLink: "Explore all projects",
-  contactLink: "Get in touch",
+  contactLink: "Let’s talk",
 };
 
 export const archiveDefaults = {
   seoTitle: "All projects — Josh Lowe",
-  seoDescription: "Explore my portfolio of AI, machine learning, and full-stack development projects.",
+  seoDescription:
+    "Explore my portfolio of AI, machine learning, and full-stack development projects.",
   backLabel: "Selected projects",
   heading: "All projects",
-  empty: "No projects match both filters.",
-  clear: "Clear filters",
-  contactLink: "Get in touch",
+  empty: "No projects match this technology.",
+  clear: "Clear filter",
+  contactLink: "Let’s talk",
 };
 
 export type SiteCopy = typeof siteDefaults;
@@ -129,10 +132,16 @@ export const copyDefaults = {
 
 export type CopyKey = keyof typeof copyDefaults;
 
-export const projectCategories = ["Machine learning", "Web & apps", "Systems", "Literature review"] as const;
+export const projectCategories = [
+  "Machine learning",
+  "Web & apps",
+  "Systems",
+  "Literature review",
+] as const;
 
 export function withDefaults<T extends Record<string, unknown>>(defaults: T, stored: unknown): T {
-  if (!stored || typeof stored !== "object" || Array.isArray(stored)) return structuredClone(defaults);
+  if (!stored || typeof stored !== "object" || Array.isArray(stored))
+    return structuredClone(defaults);
   const value = stored as Partial<T>;
   const merged = structuredClone(defaults);
   for (const key of Object.keys(defaults) as (keyof T)[]) {

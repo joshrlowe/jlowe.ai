@@ -38,15 +38,11 @@ export default function Projects({
   const router = useRouter();
   const { slug } = useContext(FeaturedProject);
   const featured = slug ?? featuredProjects(projects, selectedSlugs)[0]?.slug;
-  const categories = [...new Set(projects.map((x) => x.category))];
   const tools = [...new Set(projects.flatMap((x) => x.tools))].sort((a, b) => a.localeCompare(b));
-  const category = categories.find((x) => x === router.query.category) ?? "";
   const tool = tools.find((x) => x === router.query.tool) ?? "";
-  const results = projects.filter(
-    (p) => (!category || category === p.category) && (!tool || p.tools.includes(tool))
-  );
-  function filter(category: string, tool: string) {
-    const query = { ...(category ? { category } : {}), ...(tool ? { tool } : {}) };
+  const results = tool ? projects.filter((project) => project.tools.includes(tool)) : projects;
+  function filter(tool: string) {
+    const query = tool ? { tool } : {};
     void router.replace({ pathname: router.pathname, query }, undefined, {
       shallow: true,
       scroll: false,
@@ -71,23 +67,7 @@ export default function Projects({
       </ProjectsLink>
       <h1>{archive.heading}</h1>
       <div className={styles.filters}>
-        <div role="group" aria-label="Category">
-          {["", ...categories].map((c) => (
-            <button
-              key={c}
-              type="button"
-              aria-pressed={c === category}
-              onClick={() => filter(c, tool)}
-            >
-              {c || "All"}
-            </button>
-          ))}
-        </div>
-        <select
-          aria-label="Technology"
-          value={tool}
-          onChange={(e) => filter(category, e.target.value)}
-        >
+        <select aria-label="Technology" value={tool} onChange={(e) => filter(e.target.value)}>
           <option value="">All technologies</option>
           {tools.map((t) => (
             <option key={t} value={t}>
@@ -102,7 +82,7 @@ export default function Projects({
       {!results.length && (
         <div className={styles.empty}>
           {archive.empty}
-          <button type="button" onClick={() => filter("", "")}>
+          <button type="button" onClick={() => filter("")}>
             {archive.clear} <Arrow direction="right" />
           </button>
         </div>
@@ -111,9 +91,7 @@ export default function Projects({
         {results.map((project) => (
           <Link key={project.slug} className={styles.project} href={"/projects/" + project.slug}>
             <ProjectPreview project={project} featured={project.slug === featured} />
-            <small>
-              {project.year} · {project.category}
-            </small>
+            <small>{project.years}</small>
             <h2>
               {project.title}
               <Arrow />

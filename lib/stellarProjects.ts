@@ -24,6 +24,7 @@ export async function publishedProjects(slug?: string) {
       techStack: true,
       links: true,
       startDate: true,
+      releaseDate: true,
       repositoryLink: true,
       status: true,
       backgroundImage: true,
@@ -45,10 +46,15 @@ export async function publishedProjects(slug?: string) {
     const notes = row.longDescription?.trim()
       ? row.longDescription.replaceAll("\\n", "\n").split(/\n\n+/).filter(Boolean)
       : (curated?.notes ?? []);
+    const year = row.startDate.getUTCFullYear();
+    const end =
+      row.releaseDate?.getUTCFullYear() ?? (row.status === "InProgress" ? "Present" : year);
+    const cover = curated ? `/images/projects/${curated.slug}.webp` : null;
     return {
       slug: row.slug!,
       title: row.title?.trim() || curated?.name || "",
-      year: row.startDate.getUTCFullYear(),
+      year,
+      years: end === year ? String(year) : `${year}–${end}`,
       category: row.category?.trim() || curated?.category || "Other",
       status: row.status === "InProgress" ? "In progress" : "Completed",
       tools: [...new Set(technologies)],
@@ -56,7 +62,7 @@ export async function publishedProjects(slug?: string) {
       notes,
       repo: url(links?.github) ?? url(row.repositoryLink),
       demo: url(links?.live),
-      image: url(row.backgroundImage),
+      image: url(row.backgroundImage) ?? cover,
     };
   });
 }
@@ -68,9 +74,10 @@ export function projectPreview({
   title,
   summary,
   year,
+  years,
   category,
   tools,
   image,
 }: Project): Preview {
-  return { slug, title, summary, year, category, tools, image };
+  return { slug, title, summary, year, years, category, tools, image };
 }
