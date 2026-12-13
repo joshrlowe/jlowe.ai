@@ -1,4 +1,4 @@
-import { revealAt, flightEnd } from "./flight";
+import { arrivalDuration, revealAt, flightEnd } from "./flight";
 import { eclipse } from "./eclipse";
 import { steps } from "./rays";
 
@@ -52,7 +52,9 @@ export const lens = /* glsl */ `
     ${eclipse}
 
     vec3 lensAt(vec2 screen, vec2 sky, float skyScale, float size) {
-      float t=uTime;
+      // Slow the orbit, turbulence and glint together. The rest of the sky
+      // and the camera keep their original clocks.
+      float t=.22*uTime;
       float distance=uCamera.z;
       float angle=.165+uPointer.x*.068+.024*sin(.51*t)+.036*distance;
       float tilt=.14+.065*uPointer.y+.024*sin(.64*t)-.019*distance;
@@ -97,8 +99,13 @@ export const lens = /* glsl */ `
       // Keep the central shadow dark except where the near disk crosses it.
       bloom *= mix(.025,1.,smoothstep(.375,.45,radius));
       bloom += vec3(1.,.48,.11)*.42*exp(-abs(p.y+tilt*.65)*42.-abs(p.x+.48)*3.);
-      vec3 light=disk*2.03+bloom*intensity;
-      // A thin warm core through silvery gas. Let the flare subside as the name appears.
+      // The disk brightens first. Scattered light peaks a moment later.
+      float phase=2.*PI*uTime/5.4;
+      float settled=smoothstep(1.3,${arrivalDuration},uArrival);
+      float pulse=settled*(.5+.5*cos(phase));
+      float halo=settled*(.5+.5*cos(phase-.46));
+      vec3 light=disk*(2.03+.98*pulse)+bloom*intensity*(1.+.89*halo);
+      // Compress the highlights to retain the fine bands in the disk.
       float white=1.-exp(-light.r*.91);
       float hot=1.-exp(-light.g*.92);
       vec3 metal=mix(uCool,uHot,hot);
@@ -106,7 +113,10 @@ export const lens = /* glsl */ `
       // At a distance the luminous core is small and nearly white.
       vec3 core=mix(uHot,vec3(1.),.3+.58*smoothstep(0.,1.7,distance));
       color+=lightUp*(white*metal+core*.44*hot*hot)*.81;
-      color+=uRim*lightUp*ring*.15;
+      color+=uRim*lightUp*ring*(.15+.36*pulse);
+      float scatter=.28*exp(-delta*6.)+.36*wing;
+      vec3 glow=mix(uCool,uHot,.42)*scatter*halo*smoothstep(.39,.49,radius);
+      color+=glow*max(vec3(0.),1.-color);
       color+=uCool*.26*exp(-abs(p.y)*3.7-abs(p.x)*.95)*lightUp*smoothstep(.16,.53,radius);
       return color;
     }
