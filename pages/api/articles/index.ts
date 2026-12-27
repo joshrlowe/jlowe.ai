@@ -7,7 +7,7 @@
 
 import type { NextApiRequest, NextApiResponse } from "next";
 import prisma from "../../../lib/prisma";
-import { getToken } from "next-auth/jwt";
+import { getAdminToken } from "@/lib/auth/adminToken";
 import { handleApiError } from "../../../lib/utils/apiErrorHandler";
 import {
   parsePagination,
@@ -80,7 +80,7 @@ async function handleGetRequest(req: NextApiRequest, res: NextApiResponse) {
 async function handlePostRequest(req: NextApiRequest, res: NextApiResponse) {
   try {
     // Check authentication
-    const token = await getToken({ req });
+    const token = await getAdminToken(req);
     if (!token) {
       return res.status(401).json({ message: "Authentication required" });
     }

@@ -4,7 +4,8 @@ import type { NextAuthOptions } from "next-auth";
 import CredentialsModule from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import prisma from "../../../lib/prisma";
-import { checkRateLimit } from "../../../lib/utils/rateLimit";
+import { checkRateLimit, loginRateLimit } from "../../../lib/utils/rateLimit";
+import { decodeAdminToken } from "@/lib/auth/adminToken";
 
 // Handle next-auth ESM/CJS interop - webpack bundling may export as { default: fn }
 const NextAuth =
@@ -53,6 +54,7 @@ export const authOptions: NextAuthOptions = {
             id: user.id,
             email: user.email,
             role: user.role,
+            adminUpdatedAt: user.updatedAt.getTime(),
           };
         } catch (error) {
           console.error("[Auth] Error during authentication:", (error as Error).message);
@@ -61,6 +63,7 @@ export const authOptions: NextAuthOptions = {
       },
     }),
   ],
+  jwt: { decode: decodeAdminToken },
   session: {
     strategy: "jwt",
     maxAge: 60 * 60, // 1 hour in seconds
@@ -74,6 +77,7 @@ export const authOptions: NextAuthOptions = {
         token.id = user.id;
         token.email = user.email;
         token.role = (user as unknown as { role: string }).role;
+        if ("adminUpdatedAt" in user) token.adminUpdatedAt = user.adminUpdatedAt;
       }
       return token;
     },
@@ -98,12 +102,7 @@ export default async function auth(req: NextApiRequest, res: NextApiResponse): P
     req.query.nextauth[1] === "credentials";
 
   if (isCredentialsCallback) {
-    const allowed = await checkRateLimit(req, res, {
-      maxRequests: 5,
-      windowSeconds: 60,
-      keyPrefix: "login",
-      databaseFallback: "Login",
-    });
+    const allowed = await checkRateLimit(req, res, loginRateLimit);
     if (!allowed) return; // checkRateLimit already sent the response
   }
 

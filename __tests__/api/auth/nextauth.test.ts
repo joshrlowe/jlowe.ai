@@ -4,6 +4,7 @@
  */
 
 jest.mock("@/lib/utils/rateLimit", () => ({
+  ...jest.requireActual("@/lib/utils/rateLimit"),
   checkRateLimit: jest.fn(async () => true),
 }));
 

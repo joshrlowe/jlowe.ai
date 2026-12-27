@@ -3,6 +3,7 @@ import type { GetServerSidePropsContext } from "next";
 import { useSession } from "next-auth/react";
 import { requireAuth } from "@/lib/auth";
 import AdminLayout from "@/components/admin/AdminLayout";
+import ChangePassword from "@/components/admin/ChangePassword";
 import { adminStyles, Card, EmptyState } from "@/components/admin/ui";
 import Link from "next/link";
 
@@ -25,7 +26,7 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
 }
 
 export default function AdminDashboard() {
-  const { status } = useSession();
+  const { data: session, status } = useSession();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [recentActivity, setRecentActivity] = useState<ActivityRow[]>([]);
@@ -108,6 +109,7 @@ export default function AdminDashboard() {
             <Link href="/admin/settings" className={adminStyles.buttonSecondary}>
               Settings
             </Link>
+            <ChangePassword email={session?.user?.email ?? ""} />
           </div>
         </Card>
 

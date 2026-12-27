@@ -3,9 +3,8 @@
  */
 
 import type { NextApiRequest, NextApiResponse } from "next";
-import { getToken } from "next-auth/jwt";
 import type { JWT } from "next-auth/jwt";
-import { getConfigValue } from "../config";
+import { getAdminToken } from "../auth/adminToken";
 
 type AuthenticatedHandler = (
   req: NextApiRequest,
@@ -18,10 +17,7 @@ type AuthenticatedHandler = (
  */
 export function withAuth(handler: AuthenticatedHandler) {
   return async (req: NextApiRequest, res: NextApiResponse) => {
-    const token = await getToken({
-      req,
-      secret: getConfigValue("nextAuthSecret"),
-    });
+    const token = await getAdminToken(req);
 
     if (!token) {
       return res.status(401).json({ message: "Unauthorized" });
