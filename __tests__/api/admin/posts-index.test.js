@@ -228,6 +228,7 @@ describe("/api/admin/posts", () => {
           topic: "React",
           slug: "new-post",
           author: "Josh Lowe",
+          content: "Sample article content.",
         },
       });
       const res = createMockResponse();
@@ -236,6 +237,7 @@ describe("/api/admin/posts", () => {
 
       expect(getStatusCode(res)).toBe(201);
       expect(getJsonResponse(res)).toEqual(newPost);
+      expect(prisma.post.create.mock.calls[0][0].data.readingTime).toBe("5 min read");
     });
 
     it("should return 400 when missing required fields", async () => {

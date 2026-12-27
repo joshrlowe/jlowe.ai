@@ -26,6 +26,20 @@ jest.mock("next-auth/jwt", () => ({
   getToken: jest.fn(),
 }));
 
+it.each([
+  ["GET", "findMany"],
+  ["POST", "create"],
+])("reports storage failures for %s", async (method, operation) => {
+  getToken.mockResolvedValue({ id: "editor" });
+  prisma.playlist[operation].mockRejectedValueOnce(new Error("offline"));
+  const res = createMockResponse();
+  await playlistsHandler(
+    createMockRequest({ method, body: { title: "Demo", slug: "demo", description: "Summary" } }),
+    res
+  );
+  expect(getStatusCode(res)).toBe(500);
+});
+
 describe("GET /api/playlists", () => {
   beforeEach(() => {
     jest.clearAllMocks();

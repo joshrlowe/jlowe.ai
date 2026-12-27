@@ -1,7 +1,7 @@
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import HeroTab from "../../../../components/admin/home/HeroTab";
+import { HeroTab } from "@/components/admin/home";
 
 // Mock the shared components
 jest.mock("../../../../components/admin/shared", () => ({
@@ -44,6 +44,37 @@ describe("HeroTab", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it("edits a typing phrase, badge color and calls to action without replacing sibling fields", () => {
+    function Editor() {
+      const [content, setContent] = React.useState(defaultHomeContent);
+      return (
+        <HeroTab
+          homeContent={content}
+          setHomeContent={setContent}
+          saving={false}
+          onSave={mockOnSave}
+        />
+      );
+    }
+    const { container } = render(<Editor />);
+    fireEvent.change(screen.getByDisplayValue("amazing websites"), {
+      target: { value: "web apps" },
+    });
+    expect(screen.getByDisplayValue("web apps")).toBeVisible();
+    expect(screen.getByDisplayValue("powerful apps")).toBeVisible();
+    fireEvent.change(container.querySelector('input[type="color"]'), {
+      target: { value: "#112233" },
+    });
+    expect(screen.getByDisplayValue("#112233")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Primary CTA Link"), { target: { value: "/#contact" } });
+    fireEvent.change(screen.getByLabelText("Secondary CTA Text"), {
+      target: { value: "Explore work" },
+    });
+    for (const value of ["/#contact", "Start a Project", "Explore work", "/projects"]) {
+      expect(screen.getByDisplayValue(value)).toBeVisible();
+    }
   });
 
   it("should render the hero tab with all sections", () => {

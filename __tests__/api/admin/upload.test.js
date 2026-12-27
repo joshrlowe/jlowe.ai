@@ -185,6 +185,22 @@ describe("/api/admin/upload", () => {
       expect(getStatusCode(res)).toBe(200);
     });
 
+    it("returns an upload failure without leaking provider details", async () => {
+      put.mockRejectedValueOnce(new Error("provider internal error"));
+      const req = createMockRequest({
+        method: "POST",
+        body: {
+          file: "data:image/png;base64,dGVzdA==",
+          filename: "demo.png",
+          type: "image/png",
+        },
+      });
+      const res = createMockResponse();
+      await uploadHandler(req, res);
+      expect(getStatusCode(res)).toBe(500);
+      expect(getJsonResponse(res)).toEqual({ message: "Failed to upload file" });
+    });
+
     it("should accept image/gif", async () => {
       const req = createMockRequest({
         method: "POST",

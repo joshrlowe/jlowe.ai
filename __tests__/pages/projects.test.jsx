@@ -1,5 +1,6 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { useRouter } from "next/router";
 import ProjectsPage, { getStaticProps } from "../../pages/projects";
 import { publishedProjects } from "@/lib/stellarProjects";
 
@@ -39,6 +40,28 @@ const projects = [
 describe("Projects page", () => {
   beforeEach(() => {
     publishedProjects.mockResolvedValue(projects);
+  });
+
+  it("sets and clears the technology query without reloading or moving the page", () => {
+    const router = { ...useRouter(), pathname: "/projects" };
+    useRouter.mockReturnValue(router);
+    const { rerender } = render(<ProjectsPage projects={projects} />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Technology" }), {
+      target: { value: "Next.js" },
+    });
+    const options = { shallow: true, scroll: false };
+    expect(router.replace).toHaveBeenCalledWith(
+      { pathname: "/projects", query: { tool: "Next.js" } },
+      undefined,
+      options
+    );
+    rerender(<ProjectsPage projects={[]} />);
+    fireEvent.click(screen.getByRole("button"));
+    expect(router.replace).toHaveBeenLastCalledWith(
+      { pathname: "/projects", query: {} },
+      undefined,
+      options
+    );
   });
 
   it("lists published projects and links to each one", () => {

@@ -38,6 +38,18 @@ describe("Header Component", () => {
   });
 
   describe("Rendering", () => {
+    it("highlights an inactive link temporarily while preserving the current page", () => {
+      render(<Header />);
+      const about = screen.getAllByRole("link", { name: "About" })[0];
+      fireEvent.mouseEnter(about);
+      expect(about.style.color).toBe("var(--color-text-primary)");
+      fireEvent.mouseLeave(about);
+      expect(about.style.color).toBe("var(--color-text-secondary)");
+      const home = screen.getAllByText("Home", { selector: "a" })[0];
+      fireEvent.mouseEnter(home);
+      fireEvent.mouseLeave(home);
+      expect(home.style.color).toBe("var(--color-primary)");
+    });
     it("should render without crashing", () => {
       render(<Header />);
       expect(screen.getByRole("banner")).toBeInTheDocument();

@@ -71,6 +71,15 @@ describe("Project page", () => {
     expect(result.paths).toEqual([{ params: { slug: "ace-service-group" } }]);
   });
 
+  it("loads the published project and site copy for the requested slug", async () => {
+    const result = await getStaticProps({ params: { slug: project.slug } });
+    expect(publishedProjects).toHaveBeenCalledWith(project.slug);
+    expect(result).toEqual({
+      props: { project, site: expect.any(Object), archive: expect.any(Object) },
+      revalidate: 60,
+    });
+  });
+
   it("returns not found when the project is missing", async () => {
     publishedProjects.mockResolvedValue([]);
     const result = await getStaticProps({ params: { slug: "missing" } });

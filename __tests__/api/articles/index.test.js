@@ -137,6 +137,21 @@ describe("POST /api/articles", () => {
     expect(res.json).toHaveBeenCalledWith({ message: "Authentication required" });
   });
 
+  it("reports a database outage during creation", async () => {
+    prisma.post.findUnique.mockResolvedValueOnce(null);
+    prisma.post.create.mockRejectedValueOnce(new Error("offline"));
+    const res = createMockResponse();
+    await handler(
+      createMockRequest(
+        "POST",
+        {},
+        { title: "New Article", topic: "tech", description: "Summary" }
+      ),
+      res
+    );
+    expect(res.status).toHaveBeenCalledWith(500);
+  });
+
   it("creates a new article", async () => {
     const mockPost = {
       id: "1",
@@ -152,6 +167,7 @@ describe("POST /api/articles", () => {
       {
         title: "New Article",
         description: "Test description",
+        content: "A short article.",
         topic: "tech",
       }
     );
@@ -160,7 +176,7 @@ describe("POST /api/articles", () => {
     await handler(req, res);
 
     expect(res.status).toHaveBeenCalledWith(201);
-    expect(prisma.post.create).toHaveBeenCalled();
+    expect(prisma.post.create.mock.calls[0][0].data.readingTime).toBe(5);
   });
 
   it("returns 400 for invalid data", async () => {

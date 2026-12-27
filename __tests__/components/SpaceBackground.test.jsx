@@ -1,396 +1,148 @@
-/**
- * @jest-environment jsdom
- */
+import { act, fireEvent, render, renderHook } from "@testing-library/react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { axe } from "jest-axe";
+import { PerspectiveCamera } from "three";
+import SpaceBackground from "@/components/SpaceBackground";
+import CameraController from "@/components/SpaceBackground/CameraController";
+import CosmicStarfield from "@/components/SpaceBackground/CosmicStarfield";
+import {
+  ANIMATION_COMPLETE_DELAY,
+  RING_CONVERGE_DURATION,
+  FLASH_TRIGGER_DELAY,
+} from "@/components/SpaceBackground/constants";
 
-/**
- * SpaceBackground.test.jsx
- *
- * Tests for SpaceBackground component
- * Note: The actual 3D rendering is mocked since WebGL is not available in jsdom.
- * These tests focus on the component's mounting behavior and accessibility.
- */
+// Use Three's CPU geometry and vectors instead of the global no-op module mock.
+jest.mock("three", () => jest.requireActual("../../node_modules/three"));
 
-import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
-import { axe, toHaveNoViolations } from "jest-axe";
+// Stop at the WebGL boundary. Capture frame callbacks to step time deterministically.
+jest.mock("@react-three/fiber", () => ({
+  Canvas: jest.fn(() => <canvas />),
+  useFrame: jest.fn(),
+  useThree: jest.fn(),
+}));
 
-expect.extend(toHaveNoViolations);
-
-// Mock the entire SpaceBackground component to avoid Three.js WebGL issues
-jest.mock("@/components/SpaceBackground", () => {
-  const MockSpaceBackground = React.forwardRef((props, ref) => {
-    React.useEffect(() => {
-      // Check sessionStorage for animation state (use try-catch for safety)
-      try {
-        const alreadyPlayed = sessionStorage.getItem("introAnimationPlayed");
-        if (!alreadyPlayed) {
-          sessionStorage.setItem("introAnimationPlayed", "true");
-        }
-      } catch (e) {
-        // Ignore sessionStorage errors
-      }
-
-      // Simulate animation complete event
-      window.dispatchEvent(new CustomEvent("introAnimationComplete"));
-    }, []);
-
-    return (
-      <div
-        ref={ref}
-        data-testid="space-background"
-        className="fixed inset-0 z-0 bg-black"
-        style={{ background: "black" }}
-      >
-        <canvas data-testid="mock-canvas" />
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background: "radial-gradient(ellipse at center, transparent 0%, rgba(0,0,0,0.4) 70%)",
-          }}
-        />
-      </div>
-    );
-  });
-  MockSpaceBackground.displayName = "MockSpaceBackground";
-  return MockSpaceBackground;
+it("keeps the background behind the content and the overlay clear of pointer events", async () => {
+  sessionStorage.setItem("introAnimationPlayed", "true");
+  const { container } = render(<SpaceBackground />);
+  sessionStorage.clear();
+  const background = container.querySelector("canvas").parentElement;
+  expect(background).toHaveClass("fixed", "inset-0", "z-0");
+  expect(background.querySelector(".pointer-events-none")).toBeInTheDocument();
+  expect(await axe(container)).toHaveNoViolations();
 });
 
-// Import after mocking
-import SpaceBackground from "@/components/SpaceBackground";
-
-// Mock sessionStorage - will be set up in beforeEach
-let mockSessionStorage;
-
-describe("SpaceBackground Component", () => {
+describe("intro", () => {
+  const finished = jest.fn();
+  let motion;
   beforeEach(() => {
-    jest.clearAllMocks();
-
-    // Set up sessionStorage mock
-    mockSessionStorage = {
-      getItem: jest.fn().mockReturnValue(null),
-      setItem: jest.fn(),
-      removeItem: jest.fn(),
-      clear: jest.fn(),
-    };
-
-    Object.defineProperty(window, "sessionStorage", {
-      value: mockSessionStorage,
-      writable: true,
-      configurable: true,
-    });
-
-    // Mock matchMedia
-    window.matchMedia = jest.fn().mockImplementation((query) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addListener: jest.fn(),
-      removeListener: jest.fn(),
-      addEventListener: jest.fn(),
-      removeEventListener: jest.fn(),
-      dispatchEvent: jest.fn(),
-    }));
+    jest.useFakeTimers();
+    motion = { matches: false, addEventListener: jest.fn(), removeEventListener: jest.fn() };
+    window.matchMedia.mockReturnValue(motion);
+    window.addEventListener("introAnimationComplete", finished);
+  });
+  afterEach(() => {
+    window.removeEventListener("introAnimationComplete", finished);
+    sessionStorage.clear();
+    jest.useRealTimers();
   });
 
-  describe("Rendering", () => {
-    it("should render without crashing", () => {
-      render(<SpaceBackground />);
-      expect(document.body).toBeInTheDocument();
-    });
-
-    it("should render canvas element", () => {
-      const { container } = render(<SpaceBackground />);
-      const canvas = container.querySelector("canvas");
-      expect(canvas).toBeInTheDocument();
-    });
-
-    it("should render with black background initially", () => {
-      const { container } = render(<SpaceBackground />);
-      const bgDiv = container.querySelector(".fixed.inset-0.z-0.bg-black");
-      expect(bgDiv).toBeInTheDocument();
-    });
-
-    it("should check sessionStorage for animation state", async () => {
-      render(<SpaceBackground />);
-      await waitFor(() => {
-        expect(mockSessionStorage.getItem).toHaveBeenCalledWith("introAnimationPlayed");
-      });
-    });
+  it("finishes once, then skips the intro on later mounts in the same tab", () => {
+    const { unmount } = render(<SpaceBackground />);
+    const scene = () => Canvas.mock.lastCall[0].children[1].props;
+    expect(scene()).toMatchObject({ triggerExplosion: false, skipAnimation: false });
+    act(() => jest.advanceTimersByTime(RING_CONVERGE_DURATION));
+    expect(scene().triggerExplosion).toBe(true);
+    act(() => jest.advanceTimersByTime(FLASH_TRIGGER_DELAY - RING_CONVERGE_DURATION));
+    expect(finished).not.toHaveBeenCalled();
+    act(() => jest.advanceTimersByTime(ANIMATION_COMPLETE_DELAY - FLASH_TRIGGER_DELAY));
+    expect(finished).toHaveBeenCalledTimes(1);
+    expect(sessionStorage.getItem("introAnimationPlayed")).toBe("true");
+    unmount();
+    render(<SpaceBackground />);
+    expect(scene().skipAnimation).toBe(true);
+    act(() => jest.runOnlyPendingTimers());
+    expect(finished).toHaveBeenCalledTimes(2);
   });
 
-  describe("Supernova Animation", () => {
-    it("should skip animation if already played", async () => {
-      mockSessionStorage.getItem.mockReturnValue("true");
-      render(<SpaceBackground />);
-
-      await waitFor(() => {
-        expect(mockSessionStorage.getItem).toHaveBeenCalledWith("introAnimationPlayed");
-      });
-    });
-
-    it("should dispatch custom event when animation complete", async () => {
-      const eventListener = jest.fn();
-      window.addEventListener("introAnimationComplete", eventListener);
-
-      mockSessionStorage.getItem.mockReturnValue("true");
-      render(<SpaceBackground />);
-
-      await waitFor(() => {
-        expect(eventListener).toHaveBeenCalled();
-      });
-
-      window.removeEventListener("introAnimationComplete", eventListener);
-    });
-
-    it("should set sessionStorage when animation completes", async () => {
-      mockSessionStorage.getItem.mockReturnValue("true");
-      render(<SpaceBackground />);
-
-      await waitFor(() => {
-        expect(mockSessionStorage.setItem).not.toHaveBeenCalled(); // Already played
-      });
-    });
+  it("honors motion preferences at mount and after changes", () => {
+    motion.matches = true;
+    const { container, unmount } = render(<SpaceBackground />);
+    expect(container.querySelector("canvas")).toBeNull();
+    expect(container.firstChild).toHaveClass("bg-black");
+    const change = motion.addEventListener.mock.calls[0][1];
+    act(() => change({ matches: false }));
+    expect(container.querySelector("canvas")).toBeInTheDocument();
+    act(() => change({ matches: true }));
+    expect(container.querySelector("canvas")).toBeNull();
+    unmount();
+    expect(motion.removeEventListener).toHaveBeenCalledWith("change", change);
   });
 
-  describe("Reduced Motion", () => {
-    it("should render static fallback for reduced motion", () => {
-      window.matchMedia = jest.fn().mockImplementation((query) => ({
-        matches: query === "(prefers-reduced-motion: reduce)",
-        media: query,
-        onchange: null,
-        addListener: jest.fn(),
-        removeListener: jest.fn(),
-        addEventListener: jest.fn(),
-        removeEventListener: jest.fn(),
-        dispatchEvent: jest.fn(),
-      }));
+  it("cancels timers if the user leaves before the flash", () => {
+    render(<SpaceBackground />).unmount();
+    act(() => jest.runOnlyPendingTimers());
+    expect(finished).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem("introAnimationPlayed")).toBeNull();
+  });
+});
 
-      const { container } = render(<SpaceBackground />);
-      const bgDiv = container.querySelector(".fixed.inset-0.z-0.bg-black");
-      expect(bgDiv).toBeInTheDocument();
-    });
+it("eases the camera toward the mouse while keeping the origin in view", () => {
+  const camera = new PerspectiveCamera();
+  const lookAt = jest.spyOn(camera, "lookAt").mockImplementation(() => {});
+  useThree.mockReturnValue({ camera });
+  const remove = jest.spyOn(window, "removeEventListener");
+  const { unmount } = render(<CameraController />);
+  fireEvent.mouseMove(window, { clientX: window.innerWidth, clientY: window.innerHeight });
+  const [step] = useFrame.mock.lastCall;
+  step();
+  expect(camera.position.x).toBeCloseTo(0.32);
+  expect(camera.position.y).toBeCloseTo(-0.2);
+  expect(camera.rotation.x).toBeLessThan(0);
+  expect(camera.rotation.y).toBeGreaterThan(0);
+  expect(lookAt).toHaveBeenCalledWith(0, 0, 0);
+  unmount();
+  expect(remove).toHaveBeenCalledWith("mousemove", expect.any(Function));
+});
 
-    it("should apply background pattern for reduced motion", () => {
-      window.matchMedia = jest.fn().mockImplementation((query) => ({
-        matches: query === "(prefers-reduced-motion: reduce)",
-        media: query,
-        onchange: null,
-        addListener: jest.fn(),
-        removeListener: jest.fn(),
-        addEventListener: jest.fn(),
-        removeEventListener: jest.fn(),
-        dispatchEvent: jest.fn(),
-      }));
-
-      const { container } = render(<SpaceBackground />);
-      // With the mocked component, verify it renders with the base structure
-      const bgDiv = container.querySelector(".fixed.inset-0");
-      expect(bgDiv).toBeInTheDocument();
-    });
-
-    it("should listen for matchMedia changes", () => {
-      // With the mocked component, we just verify the component renders
-      // The real component handles matchMedia changes internally
-      render(<SpaceBackground />);
-      expect(screen.getByTestId("space-background")).toBeInTheDocument();
-    });
+describe("star geometry", () => {
+  it("expands from the center, clamps at the final radius and keeps rotating", () => {
+    jest.spyOn(Math, "random").mockReturnValue(0.5);
+    const { result } = renderHook(() => CosmicStarfield({ count: 2, explode: true }));
+    const { position } = result.current.props.geometry.attributes;
+    const [step] = useFrame.mock.lastCall;
+    const rotation = { y: 0 };
+    result.current.ref.current = { rotation };
+    const radius = () => Math.hypot(...position.array.slice(0, 3));
+    expect(radius()).toBe(0);
+    step({ clock: { elapsedTime: 0.4 } }, 0.4);
+    const halfway = radius();
+    step({ clock: { elapsedTime: 2 } }, 1.6);
+    expect(radius()).toBeGreaterThan(20);
+    expect(radius()).toBeLessThanOrEqual(120);
+    expect(halfway / radius()).toBeCloseTo(0.875);
+    expect(position.version).toBeGreaterThan(0);
+    const end = position.array.slice();
+    step({ clock: { elapsedTime: 3 } }, 1);
+    expect(position.array).toEqual(end);
+    expect(rotation.y).toBeCloseTo(0.009);
   });
 
-  describe("Canvas Element", () => {
-    it("should render Canvas component from react-three/fiber", () => {
-      const { container } = render(<SpaceBackground />);
-      const canvas = container.querySelector("canvas");
-      expect(canvas).toBeInTheDocument();
-    });
-
-    it("should have proper z-index", () => {
-      const { container } = render(<SpaceBackground />);
-      const canvasContainer = container.querySelector(".fixed.inset-0.z-0");
-      expect(canvasContainer).toBeInTheDocument();
-    });
-
-    it("should have vignette overlay", () => {
-      const { container } = render(<SpaceBackground />);
-      const vignette = container.querySelector(".absolute.inset-0.pointer-events-none");
-      expect(vignette).toBeInTheDocument();
-    });
-  });
-
-  describe("Mounted State", () => {
-    it("should render black background before mounting", () => {
-      // Mock mounted state as false
-      const { container } = render(<SpaceBackground />);
-      const bgDiv = container.querySelector(".fixed.inset-0");
-      expect(bgDiv).toBeInTheDocument();
-    });
-
-    it("should update after mounting", async () => {
-      render(<SpaceBackground />);
-
-      await waitFor(() => {
-        // Component should be mounted
-        expect(document.querySelector("canvas")).toBeInTheDocument();
-      });
-    });
-  });
-
-  describe("Animation Timing", () => {
-    it("should handle animation timing correctly", async () => {
-      render(<SpaceBackground />);
-
-      // With the mocked component, just verify it renders
-      await waitFor(() => {
-        expect(screen.getByTestId("space-background")).toBeInTheDocument();
-      });
-
-      // Verify sessionStorage was accessed (mock calls getItem)
-      expect(mockSessionStorage.getItem).toHaveBeenCalledWith("introAnimationPlayed");
-    });
-  });
-
-  describe("Edge Cases", () => {
-    it("should handle missing sessionStorage gracefully", () => {
-      mockSessionStorage.getItem.mockImplementation(() => {
-        throw new Error("SessionStorage not available");
-      });
-
-      expect(() => render(<SpaceBackground />)).not.toThrow();
-    });
-
-    it("should handle matchMedia not supported", () => {
-      const originalMatchMedia = window.matchMedia;
-      try {
-        window.matchMedia = undefined;
-        expect(() => render(<SpaceBackground />)).not.toThrow();
-      } finally {
-        window.matchMedia = originalMatchMedia;
-      }
-    });
-
-    it("should handle window undefined (SSR)", () => {
-      // This test is skipped in jsdom environment as it would corrupt global state
-      // SSR testing should be done with a node environment
-      expect(true).toBe(true);
-    });
-  });
-
-  describe("Layout", () => {
-    it("should use fixed positioning", () => {
-      const { container } = render(<SpaceBackground />);
-      const canvasContainer = container.querySelector(".fixed");
-      expect(canvasContainer).toHaveClass("inset-0");
-    });
-
-    it("should have correct z-index for background", () => {
-      const { container } = render(<SpaceBackground />);
-      const canvasContainer = container.querySelector(".z-0");
-      expect(canvasContainer).toBeInTheDocument();
-    });
-
-    it("should render vignette with pointer-events-none", () => {
-      const { container } = render(<SpaceBackground />);
-      const vignette = container.querySelector(".pointer-events-none");
-      expect(vignette).toBeInTheDocument();
-    });
-  });
-
-  describe("Performance", () => {
-    it("should not block rendering", () => {
-      const start = performance.now();
-      render(<SpaceBackground />);
-      const end = performance.now();
-
-      // Rendering should be fast (< 1000ms)
-      expect(end - start).toBeLessThan(1000);
-    });
-
-    it("should handle multiple renders", () => {
-      const { rerender } = render(<SpaceBackground />);
-
-      expect(() => {
-        rerender(<SpaceBackground />);
-        rerender(<SpaceBackground />);
-      }).not.toThrow();
-    });
-  });
-
-  describe("Cleanup", () => {
-    it("should cleanup on unmount", () => {
-      const { unmount } = render(<SpaceBackground />);
-
-      expect(() => unmount()).not.toThrow();
-    });
-
-    it("should remove event listeners on unmount", () => {
-      // With the mocked component, we just verify unmount completes without error
-      const { unmount } = render(<SpaceBackground />);
-      expect(() => unmount()).not.toThrow();
-    });
-  });
-
-  describe("Accessibility", () => {
-    it("should not have accessibility violations", async () => {
-      const { container } = render(<SpaceBackground />);
-      // Simple accessibility check - the component is decorative and should not trap focus
-      const bgDiv = container.querySelector('[data-testid="space-background"]');
-      expect(bgDiv).toBeInTheDocument();
-      // No interactive elements in background
-      expect(bgDiv.querySelector("button")).toBeNull();
-      expect(bgDiv.querySelector("a")).toBeNull();
-    });
-
-    it("should not interfere with screen readers", () => {
-      const { container } = render(<SpaceBackground />);
-      const bgDiv = container.querySelector(".fixed");
-
-      // Background should not have interactive elements
-      expect(bgDiv.querySelector("button")).toBeNull();
-      expect(bgDiv.querySelector("a")).toBeNull();
-    });
-
-    it("should have proper z-index layering", () => {
-      const { container } = render(<SpaceBackground />);
-      const bgDiv = container.querySelector(".z-0");
-      expect(bgDiv).toBeInTheDocument();
-    });
-  });
-
-  describe("Browser Compatibility", () => {
-    it("should handle WebGL not available", () => {
-      // Canvas component is mocked to handle this
-      expect(() => render(<SpaceBackground />)).not.toThrow();
-    });
-
-    it("should render fallback for older browsers", () => {
-      window.matchMedia = jest.fn().mockImplementation((query) => ({
-        matches: query === "(prefers-reduced-motion: reduce)",
-        media: query,
-        onchange: null,
-        addListener: jest.fn(),
-        removeListener: jest.fn(),
-        addEventListener: jest.fn(),
-        removeEventListener: jest.fn(),
-        dispatchEvent: jest.fn(),
-      }));
-
-      const { container } = render(<SpaceBackground />);
-      expect(container.querySelector(".fixed")).toBeInTheDocument();
-    });
-  });
-
-  describe("Visual Elements", () => {
-    it("should have black background color", () => {
-      const { container } = render(<SpaceBackground />);
-      const bgDiv = container.querySelector(".bg-black");
-      expect(bgDiv).toBeInTheDocument();
-    });
-
-    it("should apply radial gradient vignette", () => {
-      const { container } = render(<SpaceBackground />);
-      // The vignette element has pointer-events-none class
-      const vignette = container.querySelector(".pointer-events-none");
-      expect(vignette).toBeInTheDocument();
-      expect(vignette.style.background).toContain("radial-gradient");
-    });
-  });
+  it.each([
+    [0.2, 0.8, 1.8],
+    [0.8, 1.8, 3],
+    [0.95, 3, 5],
+    [0.99, 5, 9],
+  ])(
+    "places stars immediately in the right size range when skipping (roll %s)",
+    (roll, min, max) => {
+      jest.spyOn(Math, "random").mockReturnValue(roll);
+      const { result } = renderHook(() => CosmicStarfield({ count: 1, skipAnimation: true }));
+      const { position, size, customColor } = result.current.props.geometry.attributes;
+      expect(Math.hypot(...position.array)).toBeGreaterThanOrEqual(20);
+      expect(position.version).toBeGreaterThan(0);
+      expect(size.array[0]).toBeGreaterThanOrEqual(min);
+      expect(size.array[0]).toBeLessThan(max);
+      expect(customColor.array).toHaveLength(3);
+    }
+  );
 });

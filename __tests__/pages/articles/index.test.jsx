@@ -1,7 +1,9 @@
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import ArticlesPage from "../../../pages/articles/index";
+import ArticlesPage, { getStaticProps } from "../../../pages/articles/index";
+import prisma from "@/lib/prisma";
+import { useRouter } from "next/router";
 
 // Mock next/link
 jest.mock("next/link", () => {
@@ -126,6 +128,49 @@ describe("ArticlesPage", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it("applies the topic from a breadcrumb deep link after router hydration", () => {
+    const router = { ...useRouter(), isReady: false, query: {} };
+    useRouter.mockReturnValue(router);
+    const { rerender } = render(<ArticlesPage {...defaultProps} />);
+    expect(screen.getByText("First Post")).toBeVisible();
+    router.isReady = true;
+    router.query.topic = "ai";
+    rerender(<ArticlesPage {...defaultProps} />);
+    expect(screen.queryByText("First Post")).toBeNull();
+    expect(screen.getByText("Second Post")).toBeVisible();
+    router.query = {};
+  });
+
+  it("publishes only approved counts and sorted, unique filters from published posts", async () => {
+    prisma.post.findMany
+      .mockResolvedValueOnce([{ ...mockPosts[0], datePublished: new Date("2024-01-01") }])
+      .mockResolvedValueOnce([...mockPosts, { topic: "tech", tags: null }]);
+    const { props, revalidate } = await getStaticProps();
+    expect(revalidate).toBe(60);
+    expect(prisma.post.findMany).toHaveBeenCalledTimes(2);
+    for (const [query] of prisma.post.findMany.mock.calls) {
+      expect(query.where).toEqual({ status: "Published" });
+    }
+    expect(prisma.post.findMany.mock.calls[0][0].include._count.select.comments).toEqual({
+      where: { approved: true },
+    });
+    expect(props.recentPosts).toEqual([mockPosts[0]]);
+    expect(props.allTopics).toEqual(["ai", "tech"]);
+    expect(props.allTags).toEqual([...mockTags].sort());
+  });
+
+  it("returns a revalidatable empty listing if data cannot be read or serialized", async () => {
+    jest.spyOn(console, "warn").mockImplementation(() => {});
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    prisma.post.findMany
+      .mockRejectedValueOnce(new Error("database unavailable"))
+      .mockResolvedValueOnce([{ id: BigInt(1) }])
+      .mockResolvedValueOnce([]);
+    const fallback = { props: { recentPosts: [], allTopics: [], allTags: [] }, revalidate: 60 };
+    await expect(getStaticProps()).resolves.toEqual(fallback);
+    await expect(getStaticProps()).resolves.toEqual(fallback);
   });
 
   it("should render the articles page with SEO", () => {

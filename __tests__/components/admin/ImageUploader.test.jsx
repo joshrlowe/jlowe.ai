@@ -164,6 +164,47 @@ describe("ImageUploader", () => {
     });
   });
 
+  it("rejects plain HTTP image URLs without replacing the existing gallery", () => {
+    render(<ImageUploader images={["/images/cover.webp"]} onChange={mockOnChange} />);
+    fireEvent.click(screen.getByRole("button", { name: "URL" }));
+    fireEvent.change(screen.getByPlaceholderText(/Enter image URL/), {
+      target: { value: "http://example.test/image.jpg" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(notify).toHaveBeenCalledWith("Use an HTTPS link or a local image path.", "error");
+    expect(mockOnChange).not.toHaveBeenCalled();
+  });
+
+  it("supports keyboard and pointer activation, but declines a multi-file drop", () => {
+    const { container } = render(<ImageUploader images={[]} onChange={mockOnChange} />);
+    const input = container.querySelector('input[type="file"]');
+    const picker = screen.getByRole("button", { name: "Choose image" });
+    const choose = jest.spyOn(input, "click");
+    fireEvent.keyDown(picker, { key: "Enter" });
+    fireEvent.keyDown(picker, { key: " " });
+    fireEvent.keyDown(picker, { key: "Tab" });
+    fireEvent.click(picker);
+    expect(choose).toHaveBeenCalledTimes(3);
+    const file = createMockFile("cover.png", 10, "image/png");
+    expect(fireEvent.dragOver(picker)).toBe(false);
+    fireEvent.drop(picker, { dataTransfer: { files: [file, file] } });
+    expect(notify).toHaveBeenCalledWith("Drop one image at a time.", "error");
+    expect(uploadProjectFile).not.toHaveBeenCalled();
+  });
+
+  it("moves alt text and crop metadata with their image when changing gallery order", () => {
+    const first = "/images/first.jpg";
+    const second = { url: "/images/second.jpg", alt: "Second image", position: "top" };
+    const { rerender } = render(<ImageUploader images={[first, second]} onChange={mockOnChange} />);
+    fireEvent.click(screen.getByRole("button", { name: "Earlier" }));
+    expect(mockOnChange).toHaveBeenLastCalledWith([second, first]);
+    rerender(<ImageUploader images={[second, first]} onChange={mockOnChange} />);
+    expect(screen.getByLabelText("Alt text for image 1")).toHaveValue(second.alt);
+    expect(screen.getByLabelText("Crop focus for image 1")).toHaveValue("top");
+    fireEvent.click(screen.getByRole("button", { name: "Later" }));
+    expect(mockOnChange).toHaveBeenLastCalledWith([first, second]);
+  });
+
   describe("File Upload", () => {
     it("accepts a dropped image through the same direct upload path", async () => {
       const onChange = jest.fn();

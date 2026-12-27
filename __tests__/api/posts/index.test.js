@@ -26,6 +26,13 @@ describe("POST /api/posts", () => {
   });
 
   describe("GET requests", () => {
+    it("does not return an empty successful list when storage is down", async () => {
+      prisma.post.findMany.mockRejectedValueOnce(new Error("offline"));
+      const res = createMockResponse();
+      await postsHandler(createMockRequest({ method: "GET" }), res);
+      expect(getStatusCode(res)).toBe(500);
+      expect(prisma.post.count).not.toHaveBeenCalled();
+    });
     it("should return all published posts by default", async () => {
       const mockPosts = [
         { id: "1", title: "Post 1", status: "Published" },
@@ -128,7 +135,14 @@ describe("POST /api/posts", () => {
     it("returns 405 for unauthenticated POST (handler removed for security; use /api/admin/posts)", async () => {
       const req = createMockRequest({
         method: "POST",
-        body: { title: "x", description: "y", postType: "Article", topic: "t", slug: "s", author: "a" },
+        body: {
+          title: "x",
+          description: "y",
+          postType: "Article",
+          topic: "t",
+          slug: "s",
+          author: "a",
+        },
       });
       const res = createMockResponse();
       await postsHandler(req, res);

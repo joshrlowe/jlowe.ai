@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import message from "@/pages/api/contact/message";
 import { sendContactMessage } from "@/lib/email/contact";
+import { sendEmail } from "@/lib/email/resend";
 import { allowContact } from "@/lib/email/contactLimit";
 import { SESv2Client } from "@aws-sdk/client-sesv2";
 
@@ -17,11 +18,12 @@ const send = jest.fn();
 const env = process.env;
 const example = { name: "Example", email: "visitor@example.com", message: "Hello!" };
 
-async function post(body: unknown) {
+async function post(body: unknown, options: Partial<NextApiRequest> = {}) {
   const req = {
     method: "POST",
     headers: { "content-type": "application/json" },
     body,
+    ...options,
   } as NextApiRequest;
   const res = {
     setHeader: jest.fn(),
@@ -50,6 +52,43 @@ describe("contact message", () => {
   });
   afterEach(() => {
     process.env = env;
+  });
+  it.each([
+    [{ method: "GET" }, 405],
+    [{ headers: { "content-type": "text/plain" } }, 400],
+    [{ headers: { "content-type": "application/json", "sec-fetch-site": "cross-site" } }, 400],
+  ] as const)("rejects disallowed requests before consuming quota %#", async (options, status) => {
+    const res = await post(example, options);
+    expect(res.status).toHaveBeenCalledWith(status);
+    if (status === 405) expect(res.setHeader).toHaveBeenCalledWith("Allow", "POST");
+    expect(allowContact).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+    expect(mockResend).not.toHaveBeenCalled();
+  });
+  it("uses Resend when only that provider is configured", async () => {
+    delete process.env.CONTACT_AWS_ROLE_ARN;
+    process.env.RESEND_API_KEY = "test";
+    process.env.RESEND_FROM_EMAIL = "sender@example.test";
+    process.env.OWNER_EMAIL = "owner@example.test";
+    mockResend.mockResolvedValueOnce({ error: null });
+    const res = await post(example);
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(mockResend).toHaveBeenCalledWith(
+      expect.objectContaining({
+        from: "sender@example.test",
+        replyTo: example.email,
+        text: "Example <visitor@example.com>\n\nHello!",
+      })
+    );
+    expect(send).not.toHaveBeenCalled();
+  });
+  it("keeps provider errors out of the response and never retries via another provider", async () => {
+    jest.spyOn(console, "warn").mockImplementation(() => {});
+    send.mockRejectedValueOnce(new Error("internal provider detail"));
+    const res = await post(example);
+    expect(res.status).toHaveBeenCalledWith(502);
+    expect(res.json).toHaveBeenCalledWith({ error: "Delivery failed." });
+    expect(mockResend).not.toHaveBeenCalled();
   });
   it("blocks local delivery by default even with provider credentials", async () => {
     delete process.env.VERCEL;
@@ -141,25 +180,49 @@ describe("contact message", () => {
 });
 
 describe("lead digest mail transport", () => {
+  const digest = {
+    to: "owner@example.test",
+    subject: "Digest",
+    text: "Summary",
+    html: "<p>Summary</p>",
+  };
+  beforeEach(() => {
+    process.env = {
+      ...env,
+      VERCEL: "1",
+      VERCEL_ENV: "production",
+      RESEND_API_KEY: "test",
+      RESEND_FROM_EMAIL: "sender@example.test",
+      OWNER_EMAIL: digest.to,
+    };
+    delete process.env.DISABLE_CONTACT_DELIVERY;
+  });
   afterEach(() => {
     process.env = env;
   });
 
+  it("forwards the HTML and plain text versions", async () => {
+    mockResend.mockResolvedValueOnce({ error: null });
+    await expect(sendEmail(digest)).resolves.toBe(true);
+    expect(mockResend).toHaveBeenCalledWith({ ...digest, from: "sender@example.test" });
+  });
+
+  it("returns false on missing configuration, rejection or transport failure", async () => {
+    jest.spyOn(console, "warn").mockImplementation(() => {});
+    mockResend
+      .mockResolvedValueOnce({ error: { message: "rejected" } })
+      .mockRejectedValueOnce(new Error("offline"));
+    await expect(sendEmail(digest)).resolves.toBe(false);
+    await expect(sendEmail(digest)).resolves.toBe(false);
+    delete process.env.RESEND_API_KEY;
+    await expect(sendEmail(digest)).resolves.toBe(false);
+    expect(mockResend).toHaveBeenCalledTimes(2);
+  });
+
   it("blocks Resend directly on preview even with credentials", async () => {
-    const { sendEmail } = await import("@/lib/email/resend");
-    process.env = {
-      ...env,
-      VERCEL: "1",
-      VERCEL_ENV: "preview",
-      RESEND_API_KEY: "test",
-      RESEND_FROM_EMAIL: "sender@example.test",
-      OWNER_EMAIL: "owner@example.test",
-      ENABLE_LOCAL_CONTACT_DELIVERY: "true",
-    };
-    delete process.env.DISABLE_CONTACT_DELIVERY;
-    await expect(
-      sendEmail({ to: "owner@example.test", subject: "test", text: "test" })
-    ).resolves.toBe(false);
+    process.env.VERCEL_ENV = "preview";
+    process.env.ENABLE_LOCAL_CONTACT_DELIVERY = "true";
+    await expect(sendEmail(digest)).resolves.toBe(false);
     expect(mockResend).not.toHaveBeenCalled();
   });
 });

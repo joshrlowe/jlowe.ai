@@ -64,3 +64,21 @@ test("an intentional empty selection clears the carousel", async () => {
   expect(await save([])).toBe(200);
   expect(prisma.project.update).toHaveBeenCalledTimes(2);
 });
+
+test("advertises the supported method before beginning a transaction", async () => {
+  getToken.mockResolvedValue({ role: "admin" });
+  const res = { ...createMockResponse(), setHeader: jest.fn() };
+  await selection(createMockRequest({ method: "GET" }), res);
+  expect(getStatusCode(res)).toBe(405);
+  expect(res.setHeader).toHaveBeenCalledWith("Allow", "PUT");
+  expect(prisma.$transaction).not.toHaveBeenCalled();
+});
+
+test("distinguishes simultaneous edits from server errors and never revalidates a failed transaction", async () => {
+  prisma.$transaction
+    .mockRejectedValueOnce({ code: "P2034" })
+    .mockRejectedValueOnce(new Error("offline"));
+  expect(await save(["b"])).toBe(409);
+  expect(await save(["b"])).toBe(500);
+  expect(revalidatePaths).not.toHaveBeenCalled();
+});

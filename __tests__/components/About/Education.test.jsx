@@ -8,6 +8,23 @@ import "@testing-library/jest-dom";
 import Education from "@/components/About/Education/Education";
 
 describe("Education", () => {
+  it("preserves nonstandard dates and renders the list of relevant courses", () => {
+    render(
+      <Education
+        education={[
+          {
+            degree: "BS",
+            startDate: "Fall 2020",
+            endDate: "2024",
+            relevantCoursework: ["Algorithms", "Data science"],
+          },
+        ]}
+      />
+    );
+    expect(screen.getByText(/Fall 2020/)).toBeVisible();
+    expect(screen.getByText("Algorithms")).toBeVisible();
+    expect(screen.getByText("Data science")).toBeVisible();
+  });
   it("returns null when education is not provided", () => {
     const { container } = render(<Education />);
     expect(container.firstChild).toBeNull();

@@ -25,6 +25,20 @@ describe("classifyIntent", () => {
   });
   afterEach(() => jest.restoreAllMocks());
 
+  it("limits the classification prompt to the last three turns and current question", async () => {
+    sendMock.mockResolvedValue(bodyFor("researching"));
+    await classifyIntent("More details?", [
+      { role: "user", content: "older context" },
+      { role: "assistant", content: "First" },
+      { role: "user", content: "Second" },
+      { role: "assistant", content: "Third" },
+    ]);
+    const body = JSON.parse(new TextDecoder().decode(sendMock.mock.calls[0][0].__cmd.body));
+    expect(body.messages[0].content).toBe(
+      "ASSISTANT: First\nUSER: Second\nASSISTANT: Third\n\nMost recent USER message:\nMore details?"
+    );
+  });
+
   it("returns researching for an exploratory ask", async () => {
     sendMock.mockResolvedValue(bodyFor("researching"));
     const intent = await classifyIntent("How does RAG work?", []);

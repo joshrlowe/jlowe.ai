@@ -248,6 +248,95 @@ describe("ProjectsSettingsSection", () => {
     });
   });
 
+  describe("Saving changes", () => {
+    it("starts new projects as drafts and closes the form after save", async () => {
+      render(<ProjectsSettingsSection onError={mockOnError} />);
+      fireEvent.click(await screen.findByText("Create Project"));
+      fireEvent.change(screen.getByTestId("project-title"), { target: { value: "New work" } });
+      fireEvent.change(screen.getByTestId("project-slug"), { target: { value: "new-work" } });
+      fireEvent.submit(screen.getByTestId("project-form"));
+      await waitFor(() =>
+        expect(mockShowToast).toHaveBeenCalledWith("Project created!", "success")
+      );
+      const [url, request] = fetch.mock.calls[1];
+      expect(url).toBe("/api/admin/projects");
+      expect(request.method).toBe("POST");
+      expect(JSON.parse(request.body)).toMatchObject({
+        title: "New work",
+        slug: "new-work",
+        status: "Draft",
+        featured: false,
+      });
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("preserves existing collaborators, dates, technology and attachments on an edit", async () => {
+      const papers = [{ title: "Paper", url: "https://example.test/paper.pdf" }];
+      render(<ProjectsSettingsSection onError={mockOnError} />);
+      const edit = await screen.findByTestId("edit-proj-1");
+      fetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          ...mockProjects[0],
+          slug: "sample",
+          techStack: { frontend: ["React", null], backend: ["SQL"] },
+          teamMembers: [{ name: "Sam" }],
+          startDate: "2026-04-01T12:00:00Z",
+          releaseDate: "2026-05-01",
+          papers: JSON.stringify(papers),
+        }),
+      });
+      fireEvent.click(edit);
+      fireEvent.change(await screen.findByTestId("project-title"), { target: { value: "Edited" } });
+      fireEvent.submit(screen.getByTestId("project-form"));
+      await waitFor(() =>
+        expect(mockShowToast).toHaveBeenCalledWith("Project updated!", "success")
+      );
+      const [url, request] = fetch.mock.calls[2];
+      expect(url).toBe("/api/admin/projects/proj-1");
+      expect(request.method).toBe("PUT");
+      expect(JSON.parse(request.body)).toMatchObject({
+        title: "Edited",
+        slug: "sample",
+        startDate: "2026-04-01",
+        releaseDate: "2026-05-01",
+        techStack: ["React", "SQL"],
+        teamMembers: [{ name: "Sam", email: null }],
+        papers,
+      });
+    });
+
+    it("leaves edits in place on a rejected save and supports either close action", async () => {
+      render(<ProjectsSettingsSection onError={mockOnError} />);
+      fireEvent.click(await screen.findByTestId("edit-proj-1"));
+      fireEvent.change(await screen.findByTestId("project-slug"), { target: { value: "used" } });
+      fetch.mockResolvedValueOnce({ ok: false, json: async () => ({ message: "Slug is taken" }) });
+      fireEvent.submit(screen.getByTestId("project-form"));
+      await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("Slug is taken", "error"));
+      expect(screen.getByTestId("project-slug")).toHaveValue("used");
+      fireEvent.click(screen.getByText("Cancel"));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      fireEvent.click(screen.getByText("Create Project"));
+      fireEvent.click(screen.getByTestId("close-modal"));
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it.each([
+      ["edit", "Failed to load project details"],
+      ["delete", "Failed to delete project"],
+      ["status", "Failed to update status"],
+    ])("reports a failed %s without removing the project", async (action, message) => {
+      render(<ProjectsSettingsSection onError={mockOnError} />);
+      const control = await screen.findByTestId(action + "-proj-1");
+      fetch.mockRejectedValueOnce(new Error("offline"));
+      if (action === "status") fireEvent.change(control, { target: { value: "Draft" } });
+      else fireEvent.click(control);
+      await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(message, "error"));
+      expect(screen.getByTestId("project-proj-1")).toBeVisible();
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+  });
+
   describe("Delete project", () => {
     it("should delete project when confirmed", async () => {
       global.confirm.mockReturnValue(true);
