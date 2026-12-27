@@ -116,33 +116,13 @@ test.describe("Deep Links - Hash Links on Home Page", () => {
 
 test.describe("Deep Links - Hash Link Navigation", () => {
   test("should navigate to hash link and scroll correctly", async ({ page }) => {
-    // Skip in CI - hash URL updates are unreliable in CI environment
-    test.skip(process.env.CI === "true", "Hash navigation URL updates unreliable in CI");
-
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
-    await page.waitForLoadState("load");
-
-    // Find a visible hash link (exclude sr-only skip links)
-    const hashLink = page.getByRole("link", { name: "Explore work" });
-
-    if ((await hashLink.count()) > 0) {
-      const href = await hashLink.getAttribute("href");
-
-      // Click the link
-      await hashLink.click();
-      await page.waitForTimeout(1000);
-
-      // URL should contain hash
-      await expect(page).toHaveURL(new RegExp(href!.replace("#", "\\#")));
-
-      // Target element should be in viewport
-      const targetId = href!.substring(1);
-      const target = page.locator(`#${targetId}`);
-
-      if ((await target.count()) > 0) {
-        await expect(target).toBeInViewport();
-      }
-    }
+    const link = page.getByRole("link", { name: "Explore work" });
+    await expect(link).toHaveAttribute("href", "#projects");
+    await link.click();
+    await expect(page).toHaveURL(/#projects$/);
+    await expect(page.locator("#projects")).toBeInViewport();
   });
 
   test("should maintain scroll position after reload with hash", async ({ page }) => {

@@ -6,17 +6,11 @@ This file captures the project's domain language, naming conventions, and the pa
 
 ## What jlowe.ai is
 
-The personal site / consultancy front for Josh Lowe. It serves three audiences:
-
-1. **Prospective clients** — landing on `/`, `/projects`, and the chat funnel for inbound leads (chat → meeting booking via Cal.com).
-2. **Readers** — long-form `/articles/[topic]/[slug]` SEO content, comments (Comment-moderated by Claude Haiku), playlists.
-3. **Josh as the operator** — admin UI under `/admin/*` for editing every content surface (Welcome, About, Projects, Posts, SiteSettings, comments queue, etc.).
-
-The site doubles as a showcase of personal engineering taste, so visual polish (Three.js / GSAP background, the Liquid-Heat / Supernova palette, animated headings) is load-bearing — not decoration.
+The public portfolio uses the Arrival design. Home, About, project archive and case study pages render with `PortfolioLayout`. The older article layout still includes chat. Admin tools manage projects and copy. See [AGENTS.md](AGENTS.md) for the current workflow and [the development guide](docs/development.md) for setup.
 
 ## Domain vocabulary
 
-- **Welcome** — hero copy on `/` (model: `Welcome`).
+- **Welcome** — legacy hero model. The live landing copy comes from `lib/siteCopy.ts`.
 - **About** — long-form bio, leadership, education, skills, certifications, hobbies (model: `About`; admin surface: `AboutSettingsSection.tsx`).
 - **Project** — case studies / portfolio entries with `ProjectTeamMember` joins (model: `Project`).
 - **Post / Article** — long-form writing under `/articles/[topic]/[slug]` (model: `Post`). The URL says "articles" but the model is `Post`; this is intentional — "post" is the creator-side noun, "article" is the reader-side noun.
@@ -29,9 +23,9 @@ The site doubles as a showcase of personal engineering taste, so visual polish (
 ## Architectural conventions worth preserving
 
 - **Pages Router** — not App Router. Server-only logic lives in `pages/api/*`, `getServerSideProps`, `middleware.ts`. **Auth lives in middleware**, not `getServerSideProps` (`lib/auth.ts:requireAuth` always returns `props: {}`).
-- **API handlers** are wrapped via `createApiHandler({ GET, POST, ... })` with `handleApiError`; admin routes additionally wrap with `withAuth`. Rate limiting is `checkRateLimit` (Upstash, fails open in absence).
-- **Bedrock-only LLMs.** Three Claude variants: chat (Sonnet 3.5 v2), moderation (Haiku 4.5), intent classification (Haiku 3). Region `us-east-1`. Credentials validated lazily.
-- **Inngest for async**, with one `serve(...)` handler at `/api/inngest`. Events typed in `lib/jobs/events.ts`. Local dev requires both `npm run dev` and `npm run jobs:dev`.
+- **API handlers** are wrapped via `createApiHandler({ GET, POST, ... })` with `handleApiError`; admin routes additionally wrap with `withAuth`. Rate limiting is `checkRateLimit` (Upstash with optional database counters for login and contact).
+- **Bedrock-only LLMs.** Chat, moderation and intent classification share a Haiku 4.5 profile. Region `us-east-1`. Credentials validated lazily.
+- **Inngest for async**, with one `serve(...)` handler at `/api/inngest`. Events typed in `lib/jobs/events.ts`. Start `npm run jobs:dev` only for job development.
 - **Vercel Cron**, not Inngest, for nightly digests (`pages/api/cron/qualified-leads-digest.ts`).
 - **Observability via Langfuse**, lazy singleton with frozen no-ops when keys are absent. One trace per chat request, threaded through retrieval / classification / streaming.
 - **Tailwind v4 with `@theme` block.** No shadcn/ui. Token system: Supernova + Liquid Heat dual palette in `styles/globals.css`. Section-scoped overrides start ~line 741.

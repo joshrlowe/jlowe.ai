@@ -2,11 +2,21 @@
 
 [![Test Suite](https://github.com/joshrlowe/jlowe.ai/actions/workflows/test.yml/badge.svg)](https://github.com/joshrlowe/jlowe.ai/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![codecov](https://codecov.io/gh/joshrlowe/jlowe.ai/branch/main/graph/badge.svg)](https://codecov.io/gh/joshrlowe/jlowe.ai)
-[![Node.js Version](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](https://nodejs.org/)
+[![Node.js Version](https://img.shields.io/badge/node-24-brightgreen.svg)](https://nodejs.org/)
 [![Next.js](https://img.shields.io/badge/Next.js-15-black.svg)](https://nextjs.org/)
 
-Personal AI consultancy portfolio built with Next.js, featuring a bold "Supernova" space theme, 3D animations, and a comprehensive admin panel.
+Josh Lowe’s portfolio, research archive and publishing tools. The Arrival homepage pairs a WebGL gravitational lens with a static fallback.
+
+## Quick start
+
+Use Node 24 and a running Docker daemon with Compose v2. No production credentials or data are needed.
+
+```sh
+npm run setup
+npm run dev
+```
+
+Open [localhost:3000](http://localhost:3000). The development server uses the local database by default. See [development](docs/development.md), [CI](.github/WORKFLOW_SETUP.md), [release and recovery](docs/deployment.md) and [shared contributor instructions](AGENTS.md).
 
 ## Tech Stack
 
@@ -26,8 +36,8 @@ Personal AI consultancy portfolio built with Next.js, featuring a bold "Supernov
 
 ### Public Site
 
-- **Home**: Hero with 3D space animation, services, featured projects, tech stack
-- **Projects**: Portfolio with filtering, sorting, search
+- **Home**: Arrival animation, introduction, selected projects and contact
+- **Projects**: Technology filters, project archive and case studies
 - **About**: Professional summary, skills, experience, certifications
 - **Articles**: Blog with posts, playlists, comments, likes
 - **Contact**: Contact form and information
@@ -89,52 +99,6 @@ trackProjectView("123", "My Project");
 
 View analytics in the [Vercel Dashboard](https://vercel.com) under Analytics > Custom Events.
 
-## Quick Start
-
-### Prerequisites
-
-- Node.js 18+
-- PostgreSQL database
-
-### Installation
-
-```bash
-# Clone and install
-git clone <repository-url>
-cd jlowe.ai
-npm install
-
-# Configure environment
-cp .env.example .env
-# Edit .env with your values
-
-# Setup database
-npm run prisma:generate
-npm run prisma:migrate
-npm run seed:admin
-
-# Start development
-npm run dev
-```
-
-Visit `http://localhost:3000`
-
-### Environment Variables
-
-`.env.example` documents every supported variable and is the source of
-truth — copy it to `.env` and fill in what you need. Only these are
-hard-required to boot (`lib/config.ts` throws without them):
-
-| Variable                                | Description                              |
-| --------------------------------------- | ---------------------------------------- |
-| `DATABASE_URL` (or `PRISMA_DATABASE_URL`) | PostgreSQL connection string (either works) |
-| `NEXTAUTH_SECRET`                        | Auth secret (`openssl rand -base64 32`)  |
-
-Everything else (admin seed credentials, AWS/Bedrock, Upstash rate limiting,
-Inngest, Langfuse, Resend, Cal.com, cron auth) is optional — those features
-degrade gracefully when their keys are unset. See `.env.example` for the
-full list with grouping comments.
-
 ## Project Structure
 
 ```
@@ -147,7 +111,7 @@ full list with grouping comments.
 │   ├── Articles/        # Blog components
 │   ├── Project/         # Project components
 │   ├── ui/              # Shared UI components (Button, Card, Badge)
-│   └── SpaceBackground/ # Three.js hero animation (index.tsx + shaders)
+│   └── _design/stellar/ # Arrival scene and portfolio layout
 ├── lib/
 │   ├── analytics.ts     # Event tracking utility
 │   ├── hooks/           # Custom React hooks
@@ -165,35 +129,9 @@ full list with grouping comments.
 └── scripts/             # Migration and seed scripts
 ```
 
-## Design System
+## Portfolio design
 
-### Theme: Supernova
-
-A bold, fiery space theme with true black backgrounds and warm accent colors.
-
-#### Color Palette
-
-| Token                  | Value     | Usage                  |
-| ---------------------- | --------- | ---------------------- |
-| `--color-primary`      | `#E85D04` | Main accent, CTAs      |
-| `--color-secondary`    | `#9D0208` | Secondary accents      |
-| `--color-accent`       | `#FAA307` | Gold highlights        |
-| `--color-cool`         | `#4CC9F0` | Cool blue accent       |
-| `--color-bg-space`     | `#000000` | True black background  |
-| `--color-text-primary` | `#FFFAF0` | Main text (warm white) |
-
-#### Typography
-
-- **Headings**: Space Grotesk
-- **Body**: Plus Jakarta Sans
-- **Code**: JetBrains Mono
-
-### Animations
-
-- **Hero**: Three.js supernova explosion with starfield
-- **Scroll**: GSAP-triggered fade/slide animations
-- **Interactions**: Magnetic buttons, card tilt effects
-- **Accessibility**: Respects `prefers-reduced-motion`
+The live WebGL player and static fallback are in `components/_design/stellar/`. The public routes use the portfolio layout in `pages/_app.tsx`. The article pages retain the older layout and chat surface. Keep draft previews aligned with published project cards.
 
 ## Custom Hooks
 
@@ -231,180 +169,11 @@ function ArticlePage({ slug, topic, readingTime }) {
 }
 ```
 
-## Scripts
+## Development and verification
 
-```bash
-# Development
-npm run dev              # Start dev server
-npm run build            # Production build
-npm run postbuild        # Sitemap via next-sitemap (runs automatically after build)
-npm run start            # Production server
-npm run lint             # ESLint
-npm run lint:nocheck     # Fail if any @ts-nocheck reappears in source
+Run `npm run doctor` for setup diagnostics, `npm run check` for quick validation and `npm run check:full` for release verification. The [development guide](docs/development.md) lists all sandbox commands. See [browser testing](e2e/README.md) for browser installation and screenshot review.
 
-# Database
-npm run prisma:generate  # Generate Prisma client
-npm run prisma:migrate   # Run migrations
-npm run prisma:studio    # Database GUI
-npm run seed:admin       # Create admin user
-npm run seed:content     # Seed example site content
-npm run seed:all         # seed:admin + seed:content
-npm run prisma:migrate-data                 # One-off legacy MongoDB → Postgres migration
-npm run prisma:migrate-resources-to-posts  # One-off legacy resources → posts conversion
-
-# Background jobs (Inngest)
-npm run jobs:dev         # Start the Inngest dev server (pair with `npm run dev`)
-npm run build:embeddings # Trigger event-driven full reindex
-npm run build:embeddings:legacy  # Synchronous reindex (no Inngest)
-
-# Testing
-npm test                 # Run unit/integration tests
-npm run test:watch       # Watch mode
-npm run test:coverage    # Coverage report
-
-# E2E Testing
-npm run test:e2e         # Run Playwright E2E tests
-npm run test:e2e:ui      # Run with interactive UI
-npm run test:e2e:headed  # Run in headed mode (see browser)
-npm run test:e2e:debug   # Debug mode
-npm run test:e2e:report  # View test report
-```
-
-## Background Jobs
-
-Inngest powers background work — currently the embedding regeneration that
-keeps the RAG index in sync with admin content edits. See
-`lib/jobs/README.md` for production deployment notes.
-
-### Local development
-
-```bash
-# Terminal 1 — Next.js (the Inngest serve handler lives at /api/inngest)
-npm run dev
-
-# Terminal 2 — Inngest dev server (registers your functions, runs them)
-npm run jobs:dev
-```
-
-Then visit `http://localhost:8288` for the Inngest dashboard. Editing
-content in the admin panel emits events that re-embed only the changed
-sources. To force a full reindex, run `npm run build:embeddings`.
-
-## Testing
-
-### Unit & Integration Tests
-
-The project uses Jest and React Testing Library for component and utility testing:
-
-- **Location**: `__tests__/`
-- **Coverage**: Components, utilities, API helpers
-- **Commands**: `npm test`, `npm run test:coverage`
-
-### E2E Tests (Playwright)
-
-Comprehensive end-to-end testing suite covering all user journeys:
-
-- **Location**: `e2e/`
-- **Coverage**:
-  - Visual regression (desktop, tablet, mobile)
-  - SEO validation (meta tags, Open Graph, structured data)
-  - Accessibility (WCAG 2.1 AA, keyboard nav, screen readers)
-  - Error handling (404, API failures, form validation)
-  - Performance (load times, FCP, CLS, Web Vitals)
-  - Deep links (hash navigation, query params)
-- **Browsers**: Chromium, Firefox, WebKit, iPhone 12
-- **Total Tests**: ~256 tests across 9 test files
-- **Documentation**: See `e2e/README.md` for full details
-
-#### Quick Start
-
-```bash
-# Install Playwright browsers
-npx playwright install
-
-# Generate baseline screenshots
-npx playwright test visual.spec.ts --update-snapshots
-
-# Run all E2E tests
-npm run test:e2e
-
-# Run with interactive UI (recommended)
-npm run test:e2e:ui
-```
-
-For detailed instructions, see:
-
-- `e2e/README.md` - Complete guide
-- `e2e/IMPLEMENTATION_SUMMARY.md` - Test suite overview
-- `e2e/quick-start.sh` - Quick setup script
-- `__tests__/README.md` - Unit test documentation
-
-## CI/CD
-
-### GitHub Actions Workflow
-
-Automated testing runs on every push and pull request:
-
-```yaml
-# Workflow: .github/workflows/test.yml
-jobs:
-  - lint # Code quality (ESLint)
-  - unit-tests # Jest with the 70% coverage gate enforced
-  - e2e-tests # Playwright (3 browsers × 2 shards)
-  - visual-regression # Screenshot comparison
-  - accessibility # WCAG 2.1 AA compliance
-  - performance # Load times & Web Vitals
-  - test-summary # Overall results
-```
-
-**Status**: All tests must pass before merging to `main`
-
-### Local CI Simulation
-
-```bash
-# Run tests exactly as CI does
-npm ci
-npm run lint
-npm run lint:nocheck
-npm test
-npm run test:e2e
-```
-
-### Branch Protection
-
-Required status checks:
-
-- ✅ Lint & Code Quality
-- ✅ Unit & Integration Tests
-- ✅ E2E Tests (Playwright)
-- ✅ Visual Regression Tests
-- ✅ Accessibility Tests
-- ✅ Performance Tests
-
-See `.github/BRANCH_PROTECTION.md` for setup instructions.
-
-### Coverage Reporting
-
-- **Threshold**: 70% global (statements, branches, functions, lines) via
-  `jest.config.js`
-- **CI**: the unit-tests job runs `npm run test:coverage`, so the 70%
-  threshold is enforced on every push/PR (restored by the jest 30 upgrade —
-  see `docs/decisions/0002-defer-coverage-tooling-fix.md`, resolved)
-
-### Artifacts
-
-Test artifacts available in Actions tab:
-
-- Coverage reports (30 day retention)
-- Playwright reports (30 day retention)
-- Screenshots on failure (7 day retention)
-- Videos on failure (7 day retention)
-
-### Documentation
-
-- `.github/workflows/test.yml` - Workflow configuration
-- `.github/WORKFLOW_SETUP.md` - Setup guide
-- `.github/BRANCH_PROTECTION.md` - Branch protection guide
+Use `npm run dev:configured` only for intentional integration work after verifying the database and credentials in the environment. Background jobs are optional for portfolio development. See the [Inngest guide](lib/jobs/README.md).
 
 ## API Routes
 
@@ -454,43 +223,4 @@ Follows Martin Fowler's refactoring principles:
 
 ## Deployment
 
-### Vercel
-
-1. Connect repository to Vercel
-2. Add environment variables
-3. Deploy — the build only runs `prisma generate`; it never applies
-   migrations. Schema changes reach production via `prisma db push`
-   (see `docs/decisions/0004-db-push-workflow-and-migration-baseline.md`)
-
-### Post-Deployment
-
-```bash
-npx prisma db push  # Apply schema changes (see ADR-0004)
-npm run seed:admin  # Create admin user
-```
-
-## Troubleshooting
-
-### Database Issues
-
-```bash
-npm run prisma:test-connection  # Verify connection
-npm run prisma:migrate          # Apply migrations
-```
-
-### Build Errors
-
-```bash
-npm run prisma:generate  # Regenerate client
-rm -rf .next && npm run build  # Clean build
-```
-
-### Admin Access
-
-- URL: `/admin/login`
-- Credentials: From `.env` (ADMIN_EMAIL/ADMIN_PASSWORD)
-- Run `npm run seed:admin` if user doesn't exist
-
----
-
-Built with Next.js + Prisma + Three.js
+Vercel serves `dev.jlowe.ai` from `dev` and `jlowe.ai` from `main`. See [release and recovery](docs/deployment.md) for approval, verification and rollback steps.

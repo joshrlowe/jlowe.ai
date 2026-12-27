@@ -1,0 +1,27 @@
+# Separate volumes and ports from the previous local clone of production.
+name: jlowe-sandbox
+x-postgres: &postgres
+  image: pgvector/pgvector:pg17
+  environment:
+    POSTGRES_USER: portfolio
+    POSTGRES_PASSWORD: local-only
+    POSTGRES_DB: portfolio
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U portfolio -d portfolio"]
+    interval: 2s
+    timeout: 3s
+    retries: 30
+
+services:
+  development:
+    <<: *postgres
+    ports: ["127.0.0.1:55432:5432"]
+    volumes: ["development:/var/lib/postgresql/data"]
+  test:
+    <<: *postgres
+    profiles: [test]
+    ports: ["127.0.0.1:55433:5432"]
+    tmpfs: [/var/lib/postgresql/data]
+
+volumes:
+  development:

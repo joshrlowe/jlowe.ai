@@ -1,18 +1,13 @@
 import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { awsCredentialsProvider } from "@vercel/oidc-aws-credentials-provider";
 import { getEmailConfig } from "@/lib/config";
+import { deliveryEnabled } from "./delivery";
 import { sendEmail } from "./resend";
 
 const inbox = "joshlowe.cs@gmail.com";
 const subject = "New message from jlowe.ai";
 
-export function contactDeliveryEnabled() {
-  if (process.env.DISABLE_CONTACT_DELIVERY === "1") return false;
-  const hosted =
-    process.env.VERCEL === "1" &&
-    (process.env.VERCEL_ENV === "preview" || process.env.VERCEL_ENV === "production");
-  return hosted || process.env.ENABLE_LOCAL_CONTACT_DELIVERY === "true";
-}
+export const contactDeliveryEnabled = deliveryEnabled;
 
 export async function sendContactMessage(name: string, email: string, message: string) {
   if (!contactDeliveryEnabled()) return false;

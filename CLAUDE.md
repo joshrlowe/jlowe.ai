@@ -1,36 +1,8 @@
-# CLAUDE.md
+# Claude Code
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+@AGENTS.md
 
-## What this is
-
-Personal AI consultancy site (jlowe.ai). Next.js 15 **Pages Router** (not App Router), Prisma + Postgres with pgvector, NextAuth credentials auth, AWS Bedrock for all AI calls, Inngest for background jobs, Langfuse for LLM observability, deployed on Vercel.
-
-## Commands
-
-```bash
-npm run dev                 # Next dev server on :3000
-npm run build               # Runs `prisma generate` then `next build`
-npm run lint                # ESLint (flat config in eslint.config.mjs)
-npm run lint:nocheck        # Greps source for @ts-nocheck — fails CI if any reappear
-
-npm test                    # Jest (jsdom env, MSW 2.x optional)
-npm test -- path/to/file.test.tsx   # Single file
-npm test -- -t "describe/it name"   # Filter by name
-npm run test:coverage       # Threshold is 70% in jest.config.js (CI gate is looser; see README)
-
-npm run test:e2e            # Playwright across chromium/firefox/webkit/mobile
-npm run test:e2e:ui         # Interactive UI mode
-
-npm run prisma:migrate      # `prisma migrate dev` — interactive, run from a real terminal
-npm run prisma:studio       # GUI at :5555
-npm run seed:admin          # Create the admin user from ADMIN_EMAIL/ADMIN_PASSWORD env
-
-# Background jobs (Inngest)
-npm run jobs:dev            # Inngest dev server. Pair with `npm run dev` in a 2nd terminal.
-npm run build:embeddings    # Emit knowledge/reindex.requested → fans out via Inngest
-npm run build:embeddings:legacy   # Synchronous, no Inngest required (reference impl)
-```
+Start with the shared guidance above. See [local commands](docs/development.md) and [release review](docs/deployment.md). The notes below describe the optional services and legacy article layout.
 
 ## Architecture
 
@@ -39,13 +11,13 @@ npm run build:embeddings:legacy   # Synchronous, no Inngest required (reference 
 - `pages/api/*` — public endpoints. `pages/api/admin/*` — admin endpoints, all wrapped with `withAuth` from `lib/utils/authMiddleware.ts`.
 - `middleware.ts` — runtime guard for `/admin/:path*` (redirects to `/admin/login` on missing JWT).
 - `lib/auth.ts:requireAuth` always returns `props: {}` — protection lives in middleware, not in `getServerSideProps`. This is intentional to avoid build-time module-loading issues.
-- `pages/_app.tsx` swaps layouts: admin (`/admin/*`), design sandbox (`/design/*`, robots-noindex), and default (header + footer + ChatWidget).
+- `pages/_app.tsx` swaps layouts: admin (`/admin/*`), Arrival portfolio (home, About, archive and detail pages), and default (header + footer + ChatWidget).
 
 ### API handler patterns (`lib/utils/`)
 
 - `createApiHandler({ GET, POST, ... })` — method routing + uniform error handling via `handleApiError`.
 - `withAuth(handler)` — wraps any handler to require a NextAuth JWT (returns 401 if missing).
-- `checkRateLimit(req, res, { maxRequests, windowSeconds, keyPrefix })` — Upstash sliding-window. **Fails open** when `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` are absent.
+- `checkRateLimit(req, res, { maxRequests, windowSeconds, keyPrefix })` — Upstash sliding-window. Login and contact have database counters when Redis is absent. Other protected hosted routes deny requests if limits cannot be checked.
 - Validators: `validateRequiredFields`, `validateEmail`, `validateMaxLength`, `combineValidations`.
 
 ### RAG pipeline (`lib/rag/`)
@@ -70,13 +42,7 @@ The current function `regenerateEmbeddings` reacts to `content/*.{published,upda
 
 ### LLM stack
 
-Three Claude variants on Bedrock, hardcoded model IDs:
-
-- **Chat**: `anthropic.claude-3-5-sonnet-20241022-v2:0` (`pages/api/chat.ts`, via `streamChatResponse` in `lib/bedrock/client.ts`).
-- **Comment moderation**: `anthropic.claude-haiku-4-5-20251001-v1:0` (`MODERATION_MODEL_ID` constant). Uses `invokeJsonTool` for forced tool-use → typed JSON output.
-- **Intent classification**: `anthropic.claude-3-haiku-20240307-v1:0` (`lib/chat/intent.ts`). One call per user message, runs in parallel with retrieval.
-
-Region defaults to `us-east-1` (`AWS_REGION`). AWS credentials are validated lazily inside `assertCredentials()` — failures only surface at the first Bedrock call, not at boot.
+Chat, moderation and intent classification use the Bedrock Haiku 4.5 inference profile in `lib/aws/bedrock-config.ts`. The default region is `us-east-1`. Local sandbox commands intentionally clear provider credentials.
 
 ### Chat funnel (`/api/chat`)
 
@@ -108,11 +74,10 @@ Lazy-imported singleton with frozen no-op handles when `LANGFUSE_PUBLIC_KEY` / `
 
 ## Critical gotchas
 
-- **Prisma migrations are tracked in git but nothing auto-applies them.** `prisma/migrations/` is committed so migration history is captured in source control, yet neither `postinstall` nor `build` runs `prisma migrate deploy` — production schema changes are applied via `prisma db push` + manual ops (see `docs/decisions/0004-db-push-workflow-and-migration-baseline.md`). When you change the schema, still commit a matching migration alongside it so history stays replayable.
+- **Local sandbox commands apply Prisma migrations. Production does not apply them automatically.** `prisma/migrations/` is committed so migration history is captured in source control, yet neither `postinstall` nor `build` runs `prisma migrate deploy` — production schema changes are applied via `prisma db push` + manual ops (see `docs/decisions/0004-db-push-workflow-and-migration-baseline.md`). When you change the schema, still commit a matching migration alongside it so history stays replayable.
 - **`postinstall` runs `prisma generate`** and `npm run build` runs it again — don't `cp` `node_modules` between machines without re-generating.
 - **TypeScript migration is complete** (commit `357d857`). The `lint:nocheck` script greps for `@ts-nocheck` in `components/`, `pages/`, `lib/`, and `middleware.ts` and fails if any reappear. Don't reintroduce them.
 - **Jest's `moduleNameMapper` strips explicit `.js` extensions** (`'^@/(.*)\\.js$' → '<rootDir>/$1'`). This is a workaround because source files were migrated to `.ts` while many call sites still write `from "./foo.js"`. If a test fails with "module not found" for a relative import, check the extension mapping.
 - **Heavy mocking infrastructure** in `jest.setup.js` and `__mocks__/`: Three.js, react-three/fiber, react-three/drei, GSAP, Prisma, Next.js Image/Link/router/head, react-toastify, react-typed, react-text-transition. The `lib/hooks` mock returns `prefersReducedMotion: true` so animations are skipped. New tests for components touching these libs don't need extra setup.
-- **Coverage threshold**: `jest.config.js` says 70% globally; README says CI gate is 50%. Don't be surprised by the discrepancy.
-- **Bedrock model access** must be granted per-region in the AWS console. Until granted, `invokeJsonTool` raises `AccessDeniedException` and comment moderation fails open to "held" with `model: "error"`. Smoke test: `aws bedrock-runtime invoke-model --model-id <id> --region us-east-1 ...`.
-- **Three.js / GSAP are SSR-pitfalls**: register plugins inside `if (typeof window !== "undefined")` guards. `pages/_app.tsx` already does this for `ScrollTrigger`.
+- **Coverage threshold** is 70% for each global metric. Run `npm run test:coverage`.
+- **WebGL** must initialize in the browser and preserve the static fallback. Check [the visual guide](e2e/README.md).

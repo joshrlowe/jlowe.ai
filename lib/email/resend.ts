@@ -3,6 +3,7 @@
  * when the email is configured. Fails open on missing config or send error.
  */
 
+import { deliveryEnabled } from "./delivery";
 import { getEmailConfig } from "@/lib/config";
 
 interface SendEmailParams {
@@ -14,6 +15,7 @@ interface SendEmailParams {
 }
 
 export async function sendEmail(params: SendEmailParams): Promise<boolean> {
+  if (!deliveryEnabled()) return false;
   const cfg = getEmailConfig();
   if (!cfg) {
     console.warn("[email] email config missing; skipping send");

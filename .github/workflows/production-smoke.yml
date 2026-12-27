@@ -1,0 +1,21 @@
+name: Production smoke
+
+# Verify the public site after Vercel reports a successful production deployment.
+# No write permissions, deployment commands, mail, credentials or admin actions.
+on: deployment_status
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    if: github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --config=playwright.production.config.ts

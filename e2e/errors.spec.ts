@@ -357,51 +357,40 @@ test.describe("Error Handling - Form Validation", () => {
 
 test.describe("Error Handling - Offline Support", () => {
   test("should handle offline state gracefully", async ({ page, context }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
-    await page.waitForLoadState("load");
-
-    // Go offline
     await context.setOffline(true);
+    try {
+      // A client-side link can use a prefetched page. Force an uncached
+      // document navigation and wait for its failure before reconnecting.
+      await expect(page.goto("/about?offline=1")).rejects.toThrow();
+    } finally {
+      await context.setOffline(false);
+    }
 
-    // Try to navigate — the attempt fails; newer Chromium replaces the page
-    // with its own error page (hidden body), so there is nothing in-app to
-    // assert while offline.
-    await page.click('a[href="/about"]').catch(() => {
-      // Navigation may fail, which is expected
-    });
-
-    await page.waitForTimeout(2000);
-
-    // Graceful = the app recovers cleanly once connectivity returns.
-    await context.setOffline(false);
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    // Request a fresh URL so a cached 304 cannot stand in for a successful
+    // post-reconnect document load. Wait for the browser to commit it.
+    const response = await page.goto("/?reconnected=1", { waitUntil: "load" });
+    expect(response?.status()).toBe(200);
     await expect(page.getByRole("heading", { name: "Josh Lowe", exact: true })).toBeVisible();
   });
 });
 
 test.describe("Error Handling - Browser Compatibility", () => {
-  test("should not throw errors in browser console", async ({ page }) => {
-    const errors: string[] = [];
-
-    page.on("pageerror", (error) => {
-      errors.push(error.message);
-    });
-
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    for (const path of ["/", "/about", "/projects", "/contact"]) {
-      // Let the hydration requests finish before replacing the document.
+  // Isolate documents so navigating away cannot cancel another route's CSS
+  // prefetch and turn an aborted WebKit request into a page error.
+  for (const path of ["/", "/about", "/projects", "/contact"]) {
+    test(`renders ${path} without uncaught errors`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      await page.emulateMedia({ reducedMotion: "reduce" });
       const session = page.waitForResponse("**/api/auth/session");
-      await page.goto(path, { waitUntil: "domcontentloaded" });
+      await page.goto(path, { waitUntil: "load" });
       await (await session).finished();
       await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
-    }
-
-    // Filter out expected errors (WebGL, ChunkLoadError, etc.)
-    const criticalErrors = errors.filter(
-      (e) => !e.includes("WebGL") && !e.includes("ChunkLoadError") && !e.includes("fetch")
-    );
-    expect(criticalErrors).toEqual([]);
-  });
+      expect(errors).toEqual([]);
+    });
+  }
 });
 
 test.describe("Error Handling - Graceful Degradation", () => {
