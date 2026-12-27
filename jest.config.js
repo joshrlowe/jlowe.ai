@@ -85,13 +85,13 @@ const config = {
     "!**/.next/**",
   ],
 
-  // Coverage thresholds - 70% minimum for all metrics
+  // Global regression limits for the full Jest run.
   coverageThreshold: {
     global: {
-      statements: 70,
-      branches: 70,
-      functions: 70,
-      lines: 70,
+      statements: 97.7,
+      branches: 90.8,
+      functions: 98.8,
+      lines: 99.7,
     },
   },
 
