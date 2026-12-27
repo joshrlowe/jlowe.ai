@@ -411,29 +411,7 @@ consoleSpy.mockRestore();
 
 ## Coverage Requirements
 
-### Minimum Thresholds
-
-Configure in `jest.config.js`:
-
-```javascript
-coverageThreshold: {
-  global: {
-    statements: 70,
-    branches: 70,
-    functions: 70,
-    lines: 70,
-  },
-}
-```
-
-### Coverage Goals
-
-| Type       | Current | Target | Required |
-| ---------- | ------- | ------ | -------- |
-| Statements | ~70%    | 80%    | 70%      |
-| Branches   | ~60%    | 70%    | 60%      |
-| Functions  | ~70%    | 80%    | 70%      |
-| Lines      | ~70%    | 80%    | 70%      |
+Run `npm run test:coverage -- --maxWorkers=2` to check the [global Jest thresholds](../jest.config.js) used in CI. The minimums are 99.7% lines, 98.8% functions, 97.7% statements and 90.8% branches. Run the complete suite when measuring these totals. A targeted test run can miss code covered by other suites.
 
 ### Excluded from Coverage
 

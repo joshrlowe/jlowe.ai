@@ -12,7 +12,7 @@
     "db:test": "node scripts/sandbox.mjs db:test",
     "dev": "node scripts/sandbox.mjs dev",
     "dev:configured": "next dev",
-    "audit:policy": "node scripts/audit.mjs",
+    "audit:policy": "npm audit --package-lock-only --audit-level=high --fetch-retries=1 --fetch-timeout=20000",
     "typecheck": "tsc --noEmit",
     "check": "npm run lint && npm run lint:nocheck && npm run typecheck && npm test -- --maxWorkers=2 --silent --verbose=false",
     "build:test": "node scripts/sandbox.mjs build",
@@ -108,6 +108,18 @@
     "undici": "^7.24.0"
   },
   "overrides": {
+    "@types/jsdom@21": {
+      "parse5": "8.1.1"
+    },
+    "jsdom@26": {
+      "parse5": "8.1.1"
+    },
+    "@vercel/cli-config@0.3.1": {
+      "zod": "4.6.7"
+    },
+    "inngest": {
+      "zod": "4.6.7"
+    },
     "fast-xml-parser": "^5.8.0",
     "undici": "^7.24.0",
     "@opentelemetry/otlp-transformer": "^0.221.0",
