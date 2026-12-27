@@ -9,6 +9,14 @@ interface RateLimitConfig {
   databaseFallback?: "Login" | "Contact";
 }
 
+// Every attempt to verify a login password draws from the same quota.
+export const loginRateLimit: RateLimitConfig = {
+  maxRequests: 5,
+  windowSeconds: 60,
+  keyPrefix: "login",
+  databaseFallback: "Login",
+};
+
 function deny(res: NextApiResponse): false {
   res.status(429).json({ error: "Too many requests. Please try again later." });
   return false;

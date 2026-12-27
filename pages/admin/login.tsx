@@ -65,6 +65,12 @@ export default function AdminLogin() {
             Admin login
           </h1>
 
+          {router.query?.passwordChanged === "1" && !error && (
+            <p role="status" className="mb-6 text-sm text-[var(--color-text-secondary)]">
+              Password changed. Sign in with your new password.
+            </p>
+          )}
+
           {error && (
             <div className="mb-6 rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">
               {error}

@@ -1,30 +1,10 @@
-/**
- * Tests for lib/auth.js
- *
- * Tests authentication helper functions
- */
+import { getToken } from "next-auth/jwt";
+import { getConfigValue } from "@/lib/config";
+import { decodeAdminToken } from "@/lib/auth/adminToken";
+import { requireAuth, getAdminSession } from "@/lib/auth";
 
-// Mock next-auth/jwt
-const mockGetToken = jest.fn();
-jest.mock("next-auth/jwt", () => ({
-  getToken: mockGetToken,
-}));
-
-// Mock next-auth/next
-jest.mock("next-auth/next", () => ({
-  getServerSession: jest.fn(),
-}));
-
-// Mock lib/config
-const mockGetConfigValue = jest.fn(() => "test-secret");
-jest.mock("../../lib/config", () => ({
-  getConfigValue: mockGetConfigValue,
-}));
-
-// Mock next-auth handler
-jest.mock("../../pages/api/auth/[...nextauth]", () => ({}), { virtual: true });
-
-import { requireAuth, getAdminSession } from "../../lib/auth";
+jest.mock("next-auth/jwt", () => ({ getToken: jest.fn() }));
+jest.mock("@/lib/config", () => ({ getConfigValue: jest.fn(() => "test-secret") }));
 
 describe("auth", () => {
   beforeEach(() => {
@@ -32,48 +12,39 @@ describe("auth", () => {
   });
 
   describe("requireAuth", () => {
-    it("should always return props object", async () => {
-      const context = { req: {}, res: {} };
-
-      const result = await requireAuth(context);
-
-      expect(result).toEqual({ props: {} });
+    it("checks the server-side session even if the edge accepted the cookie", async () => {
+      const req = { headers: {} };
+      getToken.mockResolvedValue({ id: "admin" });
+      await expect(requireAuth({ req })).resolves.toEqual({ props: {} });
+      expect(getToken).toHaveBeenCalledWith({ req, secret: "test-secret", decode: decodeAdminToken });
     });
 
-    it("should work with any context", async () => {
-      const context = {
-        req: { headers: { cookie: "session=abc" } },
-        res: {},
-        params: { id: "123" },
-      };
-
-      const result = await requireAuth(context);
-
-      expect(result).toEqual({ props: {} });
-    });
-
-    it("should not throw errors", async () => {
-      await expect(requireAuth({})).resolves.not.toThrow();
+    it("redirects expired or revoked sessions to login", async () => {
+      getToken.mockResolvedValue(null);
+      await expect(requireAuth({ req: {} })).resolves.toEqual({
+        redirect: { destination: "/admin/login", permanent: false },
+      });
     });
   });
 
   describe("getAdminSession", () => {
     it("should return null when no token exists", async () => {
-      mockGetToken.mockResolvedValue(null);
+      getToken.mockResolvedValue(null);
       const req = { headers: {} };
       const res = {};
 
       const result = await getAdminSession(req, res);
 
       expect(result).toBeNull();
-      expect(mockGetToken).toHaveBeenCalledWith({
+      expect(getToken).toHaveBeenCalledWith({
         req,
         secret: "test-secret",
+        decode: decodeAdminToken,
       });
     });
 
     it("should return session with user data when token exists", async () => {
-      mockGetToken.mockResolvedValue({
+      getToken.mockResolvedValue({
         id: "user-123",
         email: "admin@example.com",
         role: "admin",
@@ -93,17 +64,17 @@ describe("auth", () => {
     });
 
     it("should use nextAuthSecret from config", async () => {
-      mockGetToken.mockResolvedValue(null);
+      getToken.mockResolvedValue(null);
       const req = { headers: {} };
       const res = {};
 
       await getAdminSession(req, res);
 
-      expect(mockGetConfigValue).toHaveBeenCalledWith("nextAuthSecret");
+      expect(getConfigValue).toHaveBeenCalledWith("nextAuthSecret");
     });
 
     it("should handle token with minimal data", async () => {
-      mockGetToken.mockResolvedValue({
+      getToken.mockResolvedValue({
         id: "user-456",
         email: "user@example.com",
       });
@@ -122,7 +93,7 @@ describe("auth", () => {
     });
 
     it("should handle token with extra properties", async () => {
-      mockGetToken.mockResolvedValue({
+      getToken.mockResolvedValue({
         id: "user-789",
         email: "test@example.com",
         role: "editor",

@@ -9,6 +9,8 @@ npm run dev
 
 Setup installs the lockfile, generates Prisma Client, starts PostgreSQL 17 with pgvector, applies migrations and inserts missing fixture rows. No cloud credentials, copied environment files or production data are needed. Open [the local portfolio](http://localhost:3000) or [admin](http://localhost:3000/admin/login). Use the local admin address printed during setup and the password in the ignored file `.env.sandbox-password`. Each checkout has its own sandbox login. Keep the password out of screenshots and logs.
 
+To change the password for the account you’re signed in to, open **Admin dashboard → Quick actions → Change password**. Enter the current password and confirm the new one. Saving ends all admin sessions for that account. Local, dev and production accounts are separate. Changing a local password leaves the original setup file untouched, so save the new password in your password manager.
+
 | Command                              | Purpose                                                                             |
 | ------------------------------------ | ----------------------------------------------------------------------------------- |
 | `npm run doctor`                     | Check Node, dependencies, generated client and Docker                               |

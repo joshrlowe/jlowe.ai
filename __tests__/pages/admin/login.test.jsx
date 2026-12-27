@@ -20,9 +20,11 @@ jest.mock("next-auth/react", () => ({
 // Mock next/router
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
+const mockQuery = {};
 
 jest.mock("next/router", () => ({
   useRouter: () => ({
+    query: mockQuery,
     push: mockPush,
     replace: mockReplace,
   }),
@@ -31,10 +33,17 @@ jest.mock("next/router", () => ({
 describe("AdminLogin", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    delete mockQuery.passwordChanged;
     mockUseSession.mockReturnValue({ status: "unauthenticated" });
   });
 
   describe("Rendering", () => {
+    it("confirms a password change and asks for a fresh sign-in", () => {
+      mockQuery.passwordChanged = "1";
+      render(<AdminLogin />);
+      expect(screen.getByRole("status")).toHaveTextContent("Sign in with your new password.");
+    });
+
     it("should render login form", () => {
       render(<AdminLogin />);
 
