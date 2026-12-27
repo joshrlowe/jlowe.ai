@@ -22,6 +22,8 @@ co-located in this directory and registered by the serve handler at
 
 ## Local development
 
+The default portfolio sandbox clears cloud credentials. Use an isolated local database and explicitly configured development services for end-to-end indexing.
+
 ```bash
 # Terminal 1
 npm run dev

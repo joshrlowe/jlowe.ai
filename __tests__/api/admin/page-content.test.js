@@ -18,6 +18,7 @@ import {
 jest.mock("../../../lib/prisma", () => ({
   __esModule: true,
   default: {
+    project: { findMany: jest.fn() },
     pageContent: {
       findUnique: jest.fn(),
       upsert: jest.fn(),
@@ -278,5 +279,38 @@ describe("/api/admin/page-content", () => {
 
       expect(getStatusCode(res)).toBe(405);
     });
+  });
+});
+
+test.each([
+  ["site", ["/", "/about", "/projects", "/projects/alpha"]],
+  ["landing", ["/", "/projects"]],
+  ["archive", ["/projects", "/projects/alpha"]],
+  ["biography", ["/about"]],
+])("saving %s copy revalidates the affected public routes once", async (pageKey, paths) => {
+  getToken.mockResolvedValue({ role: "admin" });
+  prisma.project.findMany.mockResolvedValue([{ slug: "alpha" }, { slug: "alpha" }, { slug: null }]);
+  const body = { pageKey, content: { heading: "Update" } };
+  prisma.pageContent.upsert.mockResolvedValueOnce(body);
+  const res = { ...createMockResponse(), revalidate: jest.fn() };
+  await pageContentHandler(createMockRequest({ method: "PUT", body }), res);
+  expect(res.json).toHaveBeenCalledWith(body);
+  expect(res.revalidate.mock.calls.map(([path]) => path)).toEqual(paths);
+  if (paths.includes("/projects/alpha")) {
+    expect(prisma.project.findMany).toHaveBeenCalledWith({
+      where: { status: { not: "Draft" }, slug: { not: null } },
+      select: { slug: true },
+    });
+  } else expect(prisma.project.findMany).not.toHaveBeenCalled();
+});
+
+test("unsaved archive copy starts with the portfolio defaults", async () => {
+  getToken.mockResolvedValue({ role: "admin" });
+  prisma.pageContent.findUnique.mockResolvedValueOnce(null);
+  const res = createMockResponse();
+  await pageContentHandler(createMockRequest({ query: { pageKey: "archive" } }), res);
+  expect(getJsonResponse(res)).toMatchObject({
+    pageKey: "archive",
+    content: { heading: "All projects" },
   });
 });

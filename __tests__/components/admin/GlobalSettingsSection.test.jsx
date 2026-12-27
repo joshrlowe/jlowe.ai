@@ -220,6 +220,12 @@ describe("GlobalSettingsSection", () => {
         expect(screen.getByRole("button", { name: /save settings/i })).toBeInTheDocument();
       });
 
+      fireEvent.change(screen.getByDisplayValue(mockSettings.ownerName), {
+        target: { value: "Example owner" },
+      });
+      fireEvent.change(screen.getByPlaceholderText("e.g., AI Engineer & Consultant"), {
+        target: { value: "Example title" },
+      });
       fireEvent.click(screen.getByRole("button", { name: /save settings/i }));
 
       await waitFor(() => {
@@ -228,6 +234,11 @@ describe("GlobalSettingsSection", () => {
           headers: { "Content-Type": "application/json" },
           body: expect.any(String),
         });
+      });
+      const [, request] = fetch.mock.calls.find(([, options]) => options?.method === "PUT");
+      expect(JSON.parse(request.body)).toMatchObject({
+        ownerName: "Example owner",
+        footerTitle: "Example title",
       });
     });
 

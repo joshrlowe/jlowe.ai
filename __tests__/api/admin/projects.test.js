@@ -191,6 +191,19 @@ describe("/api/admin/projects", () => {
       expect(getStatusCode(res)).toBe(400);
     });
 
+    it("distinguishes a database outage from a duplicate slug", async () => {
+      prisma.project.create.mockRejectedValueOnce(new Error("offline"));
+      const res = createMockResponse();
+      await adminProjectsHandler(
+        createMockRequest({
+          method: "POST",
+          body: { title: "Example", slug: "demo", startDate: "2026-01-01" },
+        }),
+        res
+      );
+      expect(getStatusCode(res)).toBe(500);
+    });
+
     it("should handle unique constraint violation", async () => {
       const uniqueError = new Error("Unique constraint");
       uniqueError.code = "P2002";

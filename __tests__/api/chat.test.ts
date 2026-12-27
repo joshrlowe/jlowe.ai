@@ -72,6 +72,9 @@ jest.mock("@/lib/utils/rateLimit", () => ({
 import langfuseMock from "../../__mocks__/langfuse";
 import prismaMock from "../../__mocks__/prisma";
 import handler from "../../pages/api/chat";
+import { searchKnowledge } from "@/lib/rag/vector-search";
+import { checkRateLimit } from "@/lib/utils/rateLimit";
+import type { NextApiRequest, NextApiResponse } from "next";
 
 interface MockRes {
   statusCode: number;
@@ -186,6 +189,75 @@ describe("/api/chat", () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await handler(req as any, res as any);
     expect(res.statusCode).toBe(400);
+  });
+
+  it.each([
+    { role: "system", content: "Hello" },
+    { role: "user", content: 42 },
+  ])("rejects invalid message shapes before storing chat history", async (message) => {
+    const req = createReq({ body: JSON.stringify({ messages: [message] }) });
+    const res = createRes();
+    await handler(req as NextApiRequest, res as unknown as NextApiResponse);
+    expect(res.statusCode).toBe(400);
+    expect(prismaMock.chatSession.upsert).not.toHaveBeenCalled();
+    expect(streamMock).not.toHaveBeenCalled();
+  });
+
+  it("stops before retrieval if the client is rate limited", async () => {
+    (checkRateLimit as jest.Mock).mockImplementationOnce(async (_req, res) => {
+      res.status(429).end();
+      return false;
+    });
+    const res = createRes();
+    await handler(createReq() as NextApiRequest, res as unknown as NextApiResponse);
+    expect(res.statusCode).toBe(429);
+    expect(searchKnowledge).not.toHaveBeenCalled();
+    expect(streamMock).not.toHaveBeenCalled();
+  });
+
+  it("returns an error before starting the stream if retrieval fails", async () => {
+    (searchKnowledge as jest.Mock).mockRejectedValueOnce(new Error("unavailable"));
+    const res = createRes();
+    await handler(createReq() as NextApiRequest, res as unknown as NextApiResponse);
+    expect(res.statusCode).toBe(500);
+    expect(res.headers["content-type"]).toBeUndefined();
+    expect(res.ended).toBe(true);
+    expect(streamMock).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])("closes failed streams cleanly (headers sent %s)", async (started) => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    streamMock.mockImplementationOnce(async function* () {
+      if (started) yield "Partial answer";
+      throw new Error("stream stopped");
+    });
+    const res = createRes();
+    if (!started) delete res.flushHeaders;
+    await handler(createReq() as NextApiRequest, res as unknown as NextApiResponse);
+    expect(res.statusCode).toBe(started ? 200 : 500);
+    expect(res.ended).toBe(true);
+    expect(res.body.join("")).not.toContain("event: citations");
+    expect(prismaMock.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("retains citation numbering, omits sources without a URL and truncates long excerpts", async () => {
+    (searchKnowledge as jest.Mock).mockResolvedValueOnce(
+      ["about", "project", "welcome", "contact"].map((sourceType) => ({
+        ...projectChunk,
+        sourceType,
+        sourceSlug: null,
+        content: "a".repeat(201),
+      }))
+    );
+    const res = createRes();
+    await handler(createReq() as NextApiRequest, res as unknown as NextApiResponse);
+    const line = res.body.find((chunk) => chunk.startsWith("event: citations"))!;
+    const { items } = JSON.parse(line.split("data: ")[1]);
+    expect(items).toMatchObject([
+      { index: 1, url: "/about", snippet: "a".repeat(200) + "…" },
+      { index: 3, url: "/" },
+      { index: 4, url: "/contact" },
+    ]);
   });
 
   it("returns 400 when more than 20 messages are sent", async () => {

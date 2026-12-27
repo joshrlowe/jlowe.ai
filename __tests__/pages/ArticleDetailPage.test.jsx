@@ -6,6 +6,11 @@ import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import ArticleDetailPage, { getStaticPaths, getStaticProps } from "@/pages/articles/[topic]/[slug]";
+import ReactMarkdown from "react-markdown";
+
+jest.mock("react-markdown", () =>
+  jest.fn(jest.requireActual("@/__mocks__/react-markdown").default)
+);
 
 // Mock router
 jest.mock("next/router", () => ({
@@ -56,6 +61,25 @@ describe("ArticleDetailPage", () => {
     expect(screen.getByText("Test Article")).toBeInTheDocument();
   });
 
+  it("keeps inline code separate from language-tagged code blocks", () => {
+    ReactMarkdown.withImplementation(
+      ({ components: { code: Code } }) => (
+        <>
+          <Code inline>inline snippet</Code>
+          <Code className="language-ts">{"let x = 1;\n"}</Code>
+        </>
+      ),
+      () => {
+        render(<ArticleDetailPage post={mockPost} />);
+        expect(screen.getByText("inline snippet").closest("pre")).toBeNull();
+        const block = screen.getByText("let x = 1;");
+        expect(block.closest("pre")).toBeInTheDocument();
+        expect(block).toHaveClass("language-ts");
+        expect(block.textContent).toBe("let x = 1;");
+      }
+    );
+  });
+
   it("renders article description", () => {
     render(<ArticleDetailPage post={mockPost} />);
     expect(screen.getByText("A test article description")).toBeInTheDocument();
@@ -92,6 +116,23 @@ describe("ArticleDetailPage", () => {
     // Date may be formatted differently by locale - check for any reasonable format
     const dateEl = screen.getByText(/Jan(uary)?\s*15/i);
     expect(dateEl).toBeInTheDocument();
+  });
+
+  it("keeps the article readable if the like status request fails", async () => {
+    const error = new Error("offline");
+    const log = jest.spyOn(console, "error").mockImplementation(() => {});
+    const original = global.fetch.getMockImplementation();
+    await global.fetch.withImplementation(
+      (url) => (url.endsWith("/like") ? Promise.reject(error) : original(url)),
+      async () => {
+        render(<ArticleDetailPage post={mockPost} />);
+        await waitFor(
+          () => expect(log).toHaveBeenCalledWith("Error fetching like status:", error),
+          { timeout: 1200 }
+        );
+        expect(screen.getByText("Test Article")).toBeVisible();
+      }
+    );
   });
 
   it("fetches like status on mount", async () => {
@@ -218,6 +259,13 @@ describe("getStaticPaths", () => {
 describe("getStaticProps", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it("returns a 404 before querying when a path segment is missing", async () => {
+    for (const params of [{ topic: "tech" }, { slug: "article" }]) {
+      await expect(getStaticProps({ params })).resolves.toEqual({ notFound: true });
+    }
+    expect(prisma.post.findUnique).not.toHaveBeenCalled();
   });
 
   it("returns post props for published post", async () => {

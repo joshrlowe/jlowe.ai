@@ -22,6 +22,15 @@ jest.mock("@/components/ui", () => ({
 }));
 
 describe("ProfessionalExperience", () => {
+  it("lists the technologies used for an individual role", () => {
+    render(
+      <ProfessionalExperience
+        experience={[{ role: "Engineer", company: "Example", technologies: ["TypeScript", "SQL"] }]}
+      />
+    );
+    expect(screen.getByText("TypeScript")).toBeVisible();
+    expect(screen.getByText("SQL")).toBeVisible();
+  });
   const mockExperience = [
     {
       role: "Senior Software Engineer",

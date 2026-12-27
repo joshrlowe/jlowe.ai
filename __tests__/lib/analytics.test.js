@@ -22,6 +22,7 @@ import {
   trackExternalLink,
   trackSearchQuery,
   trackArticleView,
+  trackReadDuration,
   ANALYTICS_EVENTS,
 } from "@/lib/analytics";
 
@@ -34,6 +35,32 @@ describe("Analytics Utility", () => {
     // jsdom provides window; jsdom 26 makes the global non-configurable, so
     // the SSR (no-window) case lives in analytics.ssr.test.js under the node
     // environment instead of redefining `global.window` here.
+  });
+
+  it("reports reading duration with the expected analytics property names", () => {
+    trackReadDuration({ slug: "post", durationSeconds: 45, completed: false });
+    expect(track).toHaveBeenCalledWith("read_duration", {
+      slug: "post",
+      duration_seconds: 45,
+      completed: false,
+    });
+  });
+
+  it("logs diagnostic information in development without interrupting the page", () => {
+    jest.replaceProperty(process, "env", { ...process.env, NODE_ENV: "development" });
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const log = jest.spyOn(console, "log").mockImplementation(() => {});
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+    trackEvent("unknown");
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("unknown"));
+    expect(track).not.toHaveBeenCalled();
+    const failure = new Error("offline");
+    track.mockImplementationOnce(() => {
+      throw failure;
+    });
+    trackEvent(ANALYTICS_EVENTS.ARTICLE_VIEW);
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("article_view"), {});
+    expect(error).toHaveBeenCalledWith(expect.any(String), failure);
   });
 
   describe("ANALYTICS_EVENTS", () => {

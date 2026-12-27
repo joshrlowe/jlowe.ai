@@ -58,7 +58,10 @@ test("an 11.4 MiB PDF uses direct multipart upload and oversized or invalid file
     size: 11983547,
     slice: () => ({ text: async () => "%PDF-" }),
   } as unknown as File;
-  expect(await uploadProjectFile(file)).toBe(url);
+  const progress = jest.fn();
+  expect(await uploadProjectFile(file, progress)).toBe(url);
+  (upload as jest.Mock).mock.calls[0][2].onUploadProgress({ percentage: 30.6 });
+  expect(progress).toHaveBeenCalledWith(31);
   expect(upload).toHaveBeenCalledWith(
     "projects/cinemr.pdf",
     file,
@@ -71,4 +74,32 @@ test("an 11.4 MiB PDF uses direct multipart upload and oversized or invalid file
     uploadProjectFile({ ...file, slice: () => ({ text: async () => "HTML" }) } as unknown as File)
   ).rejects.toThrow("PDF");
   expect(upload).toHaveBeenCalledTimes(1);
+});
+
+test("rejects unsupported upload requests and reports missing storage without issuing a token", async () => {
+  (getToken as jest.Mock).mockResolvedValue({ role: "admin" });
+  delete process.env.BLOB_READ_WRITE_TOKEN;
+  const req = {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: { type: "blob.generate-client-token" },
+  } as NextApiRequest;
+  for (const [options, status] of [
+    [{ method: "GET" }, 405],
+    [{ headers: { "content-type": "text/plain" } }, 400],
+    [{ headers: { ...req.headers, "sec-fetch-site": "cross-site" } }, 400],
+    [{ body: { type: "other" } }, 400],
+    [{}, 503],
+  ] as const) {
+    const res = {
+      status: jest.fn().mockReturnThis(),
+      setHeader: jest.fn(),
+      json: jest.fn(),
+      end: jest.fn(),
+    } as unknown as NextApiResponse;
+    await endpoint({ ...req, ...options } as NextApiRequest, res);
+    expect(res.status).toHaveBeenCalledWith(status);
+    expect(res.setHeader).toHaveBeenCalledWith("Cache-Control", "no-store");
+  }
+  expect(handleUpload).not.toHaveBeenCalled();
 });

@@ -155,28 +155,22 @@ describe("App", () => {
     }
   });
 
-  it("should prefetch links on mouseenter", async () => {
+  it("only prefetches internal page links after a returning visit", async () => {
+    mockSessionStorage.getItem.mockReturnValue("true");
     render(<App Component={MockComponent} pageProps={{}} />);
-
-    // Wait for mount
-    await act(async () => {});
-
-    // Create a link element and trigger mouseenter
+    fireEvent.mouseEnter(document);
+    expect(mockPrefetch).not.toHaveBeenCalled();
     const link = document.createElement("a");
-    link.href = "/about";
-    link.setAttribute("href", "/about");
     document.body.appendChild(link);
-
-    // Simulate mouseenter on the link
-    await act(async () => {
-      const event = new MouseEvent("mouseenter", { bubbles: true });
-      Object.defineProperty(event, "target", { value: link });
-      link.dispatchEvent(event);
-    });
-
-    // Prefetch should have been called
-    // Note: This may not work perfectly due to event handling complexity
-    document.body.removeChild(link);
+    try {
+      for (const href of ["/api/posts", "https://example.test", "/about"]) {
+        link.setAttribute("href", href);
+        fireEvent.mouseEnter(link);
+      }
+      expect(mockPrefetch.mock.calls).toEqual([["/about"]]);
+    } finally {
+      link.remove();
+    }
   });
 
   it("should render skip to content link", () => {

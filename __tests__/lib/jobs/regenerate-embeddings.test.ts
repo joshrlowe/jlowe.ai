@@ -6,6 +6,7 @@
  */
 
 import { regenerateEmbeddingsHandler } from "@/lib/jobs/regenerate-embeddings";
+import { startTrace } from "@/lib/observability/langfuse";
 
 jest.mock("@/lib/observability/langfuse", () => ({
   startTrace: jest.fn().mockResolvedValue({
@@ -82,6 +83,56 @@ const ABOUT_SOURCE = {
 describe("regenerateEmbeddingsHandler", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it("removes a deleted project without loading or embedding it again", async () => {
+    deleteSourceChunksMock.mockResolvedValueOnce({ deleted: 2 });
+    const result = await regenerateEmbeddingsHandler({
+      event: { name: "content/project.deleted", data: { projectId: "old" } },
+      step: buildFakeStep(),
+    });
+    expect(result).toEqual({ kind: "deleted", deleted: 2 });
+    expect(deleteSourceChunksMock).toHaveBeenCalledWith("project", "old");
+    expect(loadOneSourceMock).not.toHaveBeenCalled();
+  });
+
+  it.each(["contact", "welcome"])(
+    "sweeps stale %s chunks when the singleton is missing",
+    async (type) => {
+      sweepSingletonChunksMock.mockResolvedValueOnce({ deleted: 1 });
+      loadOneSourceMock.mockResolvedValueOnce(null);
+      const result = await regenerateEmbeddingsHandler({
+        event: { name: `content/${type}.upserted`, data: {} },
+        step: buildFakeStep(),
+      });
+      expect(sweepSingletonChunksMock).toHaveBeenCalledWith(type);
+      expect(loadOneSourceMock).toHaveBeenCalledWith(type);
+      expect(result.kind).toBe("skipped");
+      expect(upsertSourceChunksMock).not.toHaveBeenCalled();
+    }
+  );
+
+  it("skips unrelated events without any indexing steps", async () => {
+    const step = buildFakeStep();
+    const result = await regenerateEmbeddingsHandler({ event: { name: "other", data: {} }, step });
+    expect(result).toEqual({ kind: "skipped", reason: "unhandled event: other" });
+    expect(step.run).not.toHaveBeenCalled();
+    expect(step.sendEvent).not.toHaveBeenCalled();
+  });
+
+  it("flushes the trace and propagates errors to the retry mechanism", async () => {
+    const error = new Error("storage unavailable");
+    loadOneSourceMock.mockRejectedValueOnce(error);
+    await expect(
+      regenerateEmbeddingsHandler({
+        event: { name: "content/post.updated", data: { postId: "post-1" } },
+        step: buildFakeStep(),
+      })
+    ).rejects.toBe(error);
+    const trace = await jest.mocked(startTrace).mock.results[0].value;
+    expect(trace.end).toHaveBeenCalledWith(undefined, { error: error.message });
+    expect(trace.flush).toHaveBeenCalledTimes(1);
+    expect(deleteSourceChunksMock).not.toHaveBeenCalled();
   });
 
   describe("content/post.updated", () => {

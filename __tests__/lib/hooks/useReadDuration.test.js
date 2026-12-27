@@ -85,28 +85,54 @@ describe("useReadDuration", () => {
 
     unmount();
 
-    // May or may not be called depending on timing - check if called, duration is > 0
-    if (onUnmount.mock.calls.length > 0) {
-      expect(onUnmount.mock.calls[0][0].durationSeconds).toBeGreaterThan(0);
-    }
+    expect(onUnmount).not.toHaveBeenCalled();
   });
 
   it("should pause and resume based on document visibility", () => {
-    // This tests the visibility API integration conceptually
-    // The actual document.hidden property is read-only in jsdom
-    // We verify the hook responds to visibility changes via its state
-
+    const hidden = jest.spyOn(document, "hidden", "get");
+    const setHidden = (value) => {
+      hidden.mockReturnValue(value);
+      act(() => document.dispatchEvent(new Event("visibilitychange")));
+    };
     const { result } = renderHook(() => useReadDuration({ slug: "test-article" }));
-
-    // Initially active
+    act(() => jest.advanceTimersByTime(3000));
+    expect(result.current.durationSeconds).toBe(3);
+    setHidden(true);
+    expect(result.current.isActive).toBe(false);
+    act(() => jest.advanceTimersByTime(60000));
+    expect(result.current.durationSeconds).toBe(3);
+    setHidden(false);
     expect(result.current.isActive).toBe(true);
+    act(() => jest.advanceTimersByTime(2000));
+    expect(result.current.durationSeconds).toBe(5);
+  });
 
-    // Duration should increase over time when active
-    act(() => {
-      jest.advanceTimersByTime(3000);
+  it("starts hidden, then reports once per article with the latest callback and no leftover timer", () => {
+    const hidden = jest.spyOn(document, "hidden", "get").mockReturnValue(true);
+    const initial = jest.fn();
+    const updated = jest.fn();
+    const next = jest.fn();
+    const { result, rerender, unmount } = renderHook((props) => useReadDuration(props), {
+      initialProps: { slug: "first", onUnmount: initial },
     });
-
-    expect(result.current.durationSeconds).toBeGreaterThan(0);
+    expect(result.current.isActive).toBe(false);
+    act(() => jest.advanceTimersByTime(12000));
+    hidden.mockReturnValue(false);
+    act(() => document.dispatchEvent(new Event("visibilitychange")));
+    act(() => jest.advanceTimersByTime(2500));
+    rerender({ slug: "first", onUnmount: updated });
+    expect(initial).not.toHaveBeenCalled();
+    expect(updated).not.toHaveBeenCalled();
+    act(() => jest.advanceTimersByTime(1500));
+    rerender({ slug: "second", onUnmount: next });
+    expect(updated).toHaveBeenCalledTimes(1);
+    expect(updated).toHaveBeenCalledWith({ slug: "first", durationSeconds: 4 });
+    expect(result.current.durationSeconds).toBe(0);
+    act(() => jest.advanceTimersByTime(1000));
+    unmount();
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(next).toHaveBeenCalledWith({ slug: "second", durationSeconds: 1 });
+    expect(jest.getTimerCount()).toBe(0);
   });
 
   it("should not track without slug", () => {

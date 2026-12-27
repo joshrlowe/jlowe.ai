@@ -42,11 +42,30 @@ describe("chunkMarkdown", () => {
     const codeLines = Array.from({ length: 200 })
       .map((_, i) => `console.log("line ${i}");`)
       .join("\n");
-    const md = `# Code\n\n\`\`\`js\n${codeLines}\n\`\`\``;
+    const md = `# Code\n\n${longBody(1, 8)}\n\n\`\`\`js\n${codeLines}\n\`\`\``;
     const chunks = chunkMarkdown(md);
+    expect(chunks[0].content).toContain("Paragraph 1");
+    expect(chunks[0].content).not.toContain("console.log");
     const codeChunk = chunks.find((c) => c.content.includes("console.log"));
     expect(codeChunk).toBeDefined();
     expect(codeChunk!.content.match(/console\.log/g)?.length).toBe(200);
+  });
+
+  it("splits one large paragraph into overlapping, complete sentences under the same heading", () => {
+    const text = longBody(1, 80);
+    const chunks = chunkMarkdown("# Overview\n\n" + text);
+    expect(chunks.length).toBeGreaterThan(1);
+    for (const [i, chunk] of chunks.entries()) {
+      expect(chunk.headingPath).toEqual(["Overview"]);
+      expect(chunk.tokenCount).toBeLessThanOrEqual(500);
+      expect(chunk.content).toMatch(/^Paragraph /);
+      expect(chunk.content.endsWith(".")).toBe(true);
+      if (i > 0) {
+        const lastSentence = chunks[i - 1].content.split("\n\n").at(-1);
+        expect(chunk.content).toContain(lastSentence);
+      }
+    }
+    expect(chunks.at(-1)?.content).toContain("sentence 80 ");
   });
 
   it("emits chunkIndex starting at 0", () => {

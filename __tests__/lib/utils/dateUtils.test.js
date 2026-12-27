@@ -8,10 +8,17 @@ import {
   formatAdminDate,
   formatDateTime,
   formatMonthYear,
+  formatMonthYearUTC,
   formatDateUTC,
 } from "../../../lib/utils/dateUtils";
 
 describe("dateUtils", () => {
+  it("uses UTC for month boundaries and distinguishes present from invalid dates", () => {
+    expect(formatMonthYearUTC("2026-01-01T00:00:00Z")).toBe("January 2026");
+    expect(formatMonthYearUTC(new Date("2025-12-31T21:00:00-04:00"))).toBe("January 2026");
+    expect(formatMonthYearUTC(null)).toBe("Present");
+    expect(formatMonthYearUTC("invalid")).toBe("");
+  });
   describe("formatDate", () => {
     it("formats ISO date string", () => {
       const result = formatDate("2024-01-15T12:00:00");

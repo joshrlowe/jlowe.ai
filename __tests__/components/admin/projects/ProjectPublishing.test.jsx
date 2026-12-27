@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import ProjectForm from "@/components/admin/projects/ProjectForm";
+import { ProjectForm } from "@/components/admin/projects";
 import { uploadProjectFile } from "@/lib/projectUpload";
 
 jest.mock("@/lib/projectUpload", () => ({ uploadProjectFile: jest.fn() }));
@@ -57,6 +57,12 @@ test("a review can be previewed and saved with its paper, reference, carousel po
   edit("Category", "Literature review");
   edit("What I reviewed", "I compared evaluation methods.");
   edit("Key finding", "Results varied by task.");
+  edit("Highlight (optional)", "12");
+  edit("What the number means", "Studies");
+  edit("Fallback image", "/images/demo.png");
+  const name = screen.getByPlaceholderText("Name");
+  fireEvent.change(name, { target: { value: "Collaborator" } });
+  fireEvent.click(within(name.parentElement).getByRole("button", { name: "Add" }));
   click("Make cover");
   edit("Alt text for image 1", "An example trajectory");
   edit("Crop focus for image 1", "top");
@@ -82,6 +88,10 @@ test("a review can be previewed and saved with its paper, reference, carousel po
     expect.objectContaining({
       featured: true,
       featuredOrder: 2,
+      metric: "12",
+      metricLabel: "Studies",
+      backgroundImage: "/images/demo.png",
+      teamMembers: [expect.objectContaining({ name: "Collaborator" })],
       papers: [{ title: "Planning", url }],
       outcome: "Results varied by task.",
       images: [
@@ -93,4 +103,29 @@ test("a review can be previewed and saved with its paper, reference, carousel po
       }),
     })
   );
+});
+
+test("a failed PDF upload keeps manual links editable and supports reordering and removal", async () => {
+  render(<Editor save={jest.fn()} />);
+  uploadProjectFile.mockRejectedValueOnce(new Error("Storage unavailable"));
+  const file = screen.getByLabelText("Paper file");
+  const picker = jest.spyOn(file, "click").mockImplementation(() => {});
+  fireEvent.click(screen.getByRole("button", { name: "Upload PDF" }));
+  expect(picker).toHaveBeenCalled();
+  fireEvent.change(file, {
+    target: { files: [new File(["pdf"], "demo.pdf", { type: "application/pdf" })] },
+  });
+  expect(await screen.findByRole("alert")).toHaveTextContent("Storage unavailable");
+  for (const index of [1, 2]) {
+    fireEvent.click(screen.getByRole("button", { name: "Add PDF link" }));
+    fireEvent.change(screen.getByLabelText("Paper title " + index), {
+      target: { value: "Paper " + index },
+    });
+  }
+  fireEvent.click(screen.getByRole("button", { name: "Make primary" }));
+  expect(screen.getByLabelText("Paper title 1")).toHaveValue("Paper 2");
+  const row = screen.getByLabelText("Paper title 2").parentElement;
+  fireEvent.click(within(row).getByRole("button", { name: "Remove" }));
+  expect(screen.queryByLabelText("Paper title 2")).toBeNull();
+  expect(screen.getByLabelText("Paper title 1")).toHaveValue("Paper 2");
 });

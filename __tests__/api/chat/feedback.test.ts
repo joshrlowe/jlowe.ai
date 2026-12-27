@@ -70,6 +70,16 @@ describe("/api/chat/feedback", () => {
     expect(res.statusCode).toBe(405);
   });
 
+  it("returns 400 on invalid JSON before submitting feedback", async () => {
+    const res = createRes();
+    await handler(
+      createReq("POST", "{") as Parameters<typeof handler>[0],
+      res as unknown as Parameters<typeof handler>[1]
+    );
+    expect(res.statusCode).toBe(400);
+    expect(res.ended).toBe(true);
+  });
+
   it("returns 400 for missing traceId", async () => {
     const req = createReq("POST", { score: 1 });
     const res = createRes();

@@ -91,6 +91,25 @@ describe("/api/comments", () => {
   });
 
   describe("GET", () => {
+    it("associates the current visitor's votes with nested replies", async () => {
+      prisma.comment.findMany.mockResolvedValueOnce([{ id: "root", replies: [{ id: "reply" }] }]);
+      prisma.commentVote.findMany.mockResolvedValueOnce([{ commentId: "reply", voteType: "like" }]);
+      const res = createMockResponse();
+      await commentsHandler(
+        createMockRequest({
+          query: { postId: "post1" },
+          headers: { "x-forwarded-for": "192.0.2.1, 192.0.2.2" },
+        }),
+        res
+      );
+      expect(prisma.commentVote.findMany).toHaveBeenCalledWith({
+        where: { commentId: { in: ["root", "reply"] }, userIP: "192.0.2.1" },
+      });
+      expect(getJsonResponse(res)).toEqual([
+        { id: "root", userVote: null, replies: [{ id: "reply", userVote: "like", replies: [] }] },
+      ]);
+    });
+
     it("filters on moderationStatus=approved by default", async () => {
       prisma.comment.findMany.mockResolvedValue([]);
       prisma.commentVote.findMany.mockResolvedValue([]);
@@ -204,6 +223,37 @@ describe("/api/comments", () => {
         title: "AI From Scratch",
         topic: "ai",
       });
+    });
+
+    it("rejects malformed addresses and missing reply parents before scoring", async () => {
+      const invalid = createMockResponse();
+      await commentsHandler(
+        createMockRequest({ method: "POST", body: { ...baseBody, authorEmail: "invalid" } }),
+        invalid
+      );
+      expect(getStatusCode(invalid)).toBe(400);
+      prisma.comment.findUnique.mockResolvedValueOnce(null);
+      const missing = createMockResponse();
+      await commentsHandler(
+        createMockRequest({ method: "POST", body: { ...baseBody, parentId: "missing" } }),
+        missing
+      );
+      expect(getStatusCode(missing)).toBe(404);
+      expect(scoreComment).not.toHaveBeenCalled();
+      expect(prisma.comment.create).not.toHaveBeenCalled();
+    });
+
+    it("holds comments on unexpected moderation failures and keeps the error private", async () => {
+      jest.spyOn(console, "error").mockImplementation(() => {});
+      scoreComment.mockRejectedValueOnce(new Error("unexpected"));
+      const res = createMockResponse();
+      await commentsHandler(createMockRequest({ method: "POST", body: baseBody }), res);
+      expect(prisma.comment.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ approved: false, moderationStatus: "held" }),
+        })
+      );
+      expect(getJsonResponse(res)).toEqual({ id: "c1", createdAt: expect.any(Date) });
     });
 
     it("approves a clean comment and persists status='approved'", async () => {

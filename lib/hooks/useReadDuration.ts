@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 
 interface UseReadDurationOptions {
   slug?: string;
@@ -16,82 +16,51 @@ export function useReadDuration({
   onUnmount,
 }: UseReadDurationOptions = {}): UseReadDurationResult {
   const [durationSeconds, setDurationSeconds] = useState(0);
-  const [isActive, setIsActive] = useState(true);
-  const startTimeRef = useRef<number | null>(null);
-  const accumulatedTimeRef = useRef(0);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [isActive, setIsActive] = useState(Boolean(slug));
+  const report = useRef(onUnmount);
 
-  const updateDuration = useCallback(() => {
-    if (startTimeRef.current && isActive) {
-      const elapsed = (Date.now() - startTimeRef.current) / 1000;
-      setDurationSeconds(Math.floor(accumulatedTimeRef.current + elapsed));
-    }
-  }, [isActive]);
-
-  const handleVisibilityChange = useCallback(() => {
-    if (document.hidden) {
-      if (startTimeRef.current) {
-        accumulatedTimeRef.current += (Date.now() - startTimeRef.current) / 1000;
-        startTimeRef.current = null;
-      }
-      setIsActive(false);
-    } else {
-      startTimeRef.current = Date.now();
-      setIsActive(true);
-    }
-  }, []);
+  // The analytics callback captures current scroll depth. Keep it fresh without
+  // ending the reading session on each render.
+  useEffect(() => {
+    report.current = onUnmount;
+  }, [onUnmount]);
 
   useEffect(() => {
+    setDurationSeconds(0);
     if (!slug) {
+      setIsActive(false);
       return;
     }
 
-    startTimeRef.current = Date.now();
-    accumulatedTimeRef.current = 0;
-    // Resets active state when slug changes (article navigation).
+    let elapsedMs = 0;
+    let visibleSince: number | null = null;
+    let interval: ReturnType<typeof setInterval> | undefined;
 
-    setIsActive(true);
+    const seconds = () =>
+      Math.floor((elapsedMs + (visibleSince === null ? 0 : Date.now() - visibleSince)) / 1000);
 
-    intervalRef.current = setInterval(updateDuration, 1000);
-
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-      }
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-
-      let finalDuration = accumulatedTimeRef.current;
-      if (startTimeRef.current) {
-        finalDuration += (Date.now() - startTimeRef.current) / 1000;
-      }
-      finalDuration = Math.floor(finalDuration);
-
-      if (onUnmount && finalDuration > 0) {
-        onUnmount({
-          slug,
-          durationSeconds: finalDuration,
-        });
-      }
-    };
-  }, [slug, onUnmount, updateDuration, handleVisibilityChange]);
-
-  useEffect(() => {
-    if (isActive) {
-      intervalRef.current = setInterval(updateDuration, 1000);
-    } else {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
+    function updateVisibility() {
+      setIsActive(!document.hidden);
+      if (document.hidden && visibleSince !== null) {
+        elapsedMs += Date.now() - visibleSince;
+        visibleSince = null;
+        clearInterval(interval);
+        setDurationSeconds(seconds());
+      } else if (!document.hidden && visibleSince === null) {
+        visibleSince = Date.now();
+        interval = setInterval(() => setDurationSeconds(seconds()), 1000);
       }
     }
 
+    updateVisibility();
+    document.addEventListener("visibilitychange", updateVisibility);
     return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-      }
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", updateVisibility);
+      const durationSeconds = seconds();
+      if (durationSeconds > 0) report.current?.({ slug, durationSeconds });
     };
-  }, [isActive, updateDuration]);
+  }, [slug]);
 
   return {
     durationSeconds,

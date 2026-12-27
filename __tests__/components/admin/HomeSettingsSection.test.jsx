@@ -251,6 +251,18 @@ describe("HomeSettingsSection", () => {
   });
 
   describe("Save home content", () => {
+    it("restores the save button after a failed content update", async () => {
+      render(<HomeSettingsSection onError={mockOnError} />);
+      fireEvent.click(await screen.findByText("Hero Section"));
+      const save = screen.getByTestId("save-hero");
+      global.fetch.mockResolvedValueOnce({ ok: false });
+      fireEvent.click(save);
+      await waitFor(() =>
+        expect(mockShowToast).toHaveBeenCalledWith("Failed to save content", "error")
+      );
+      expect(save).toBeEnabled();
+    });
+
     it("should save hero content successfully", async () => {
       render(<HomeSettingsSection onError={mockOnError} />);
 

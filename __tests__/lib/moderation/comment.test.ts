@@ -79,6 +79,13 @@ describe("scoreComment", () => {
     });
   });
 
+  it("rejects missing model output as a malformed response", async () => {
+    const invoke = jest.fn().mockResolvedValue({ input: null, usage: {} });
+    await expect(scoreComment(baseInput, { invoke })).rejects.toMatchObject({
+      kind: "malformed_response",
+    });
+  });
+
   it("wraps non-ModerationError exceptions as bedrock_failure", async () => {
     const invoke = jest.fn().mockRejectedValue(new Error("boom"));
 

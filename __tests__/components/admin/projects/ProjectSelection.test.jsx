@@ -77,6 +77,17 @@ test("add, reorder and remove are reversible until saved", () => {
   expect(screen.queryByText("Pitch Vision")).toBeNull();
   expect(global.fetch).not.toHaveBeenCalled();
 });
+test("a network error preserves the draft until the editor closes it", async () => {
+  global.fetch.mockRejectedValueOnce(new Error("offline"));
+  click("Move Code Repair Benchmark down");
+  click("Save selection");
+  expect(await screen.findByRole("alert")).toHaveTextContent("Check your connection");
+  expect(screen.getByRole("button", { name: "Move Code Repair Benchmark down" })).toBeDisabled();
+  click("Close modal");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(onSaved).not.toHaveBeenCalled();
+});
+
 test("a save conflict leaves the draft order visible", async () => {
   global.fetch.mockResolvedValue({ ok: false, json: async () => ({ message: "Reload Projects" }) });
   click("Move CineMR up");

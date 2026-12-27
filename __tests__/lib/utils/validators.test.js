@@ -7,9 +7,25 @@ import {
   validateArrayField,
   validateArrayFields,
   combineValidations,
+  validateEmail,
+  validateMaxLength,
 } from "../../../lib/utils/validators";
 
 describe("validators", () => {
+  it("checks the email length boundary and handles missing values", () => {
+    expect(validateEmail(null)).toEqual({ isValid: false, message: "Email is required" });
+    const address = "a".repeat(64) + "@" + ("b".repeat(61) + ".").repeat(3) + "org";
+    expect(validateEmail(address).isValid).toBe(true);
+    expect(validateEmail(address + "x").isValid).toBe(false);
+  });
+
+  it("allows exactly the configured length and names oversized fields", () => {
+    expect(validateMaxLength("abc", "Name", 3).isValid).toBe(true);
+    expect(validateMaxLength("abcd", "Name", 3)).toEqual({
+      isValid: false,
+      message: "Name must be 3 characters or fewer",
+    });
+  });
   describe("validateRequiredFields", () => {
     it("returns valid when all fields present", () => {
       const data = { title: "Test", description: "Desc" };

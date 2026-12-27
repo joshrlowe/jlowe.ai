@@ -160,7 +160,7 @@ describe("/api/admin/projects/[id]", () => {
       const req = createMockRequest({
         method: "PUT",
         query: { id: "project-1" },
-        body: { title: "Updated Title" },
+        body: { title: "Updated Title", status: "Completed" },
       });
       const res = createMockResponse();
 
@@ -170,6 +170,7 @@ describe("/api/admin/projects/[id]", () => {
         where: { id: "project-1" },
         data: expect.objectContaining({
           title: "Updated Title",
+          status: "Completed",
         }),
         include: { teamMembers: true },
       });
@@ -381,4 +382,19 @@ describe("/api/admin/projects/[id]", () => {
       expect(getStatusCode(res)).toBe(405);
     });
   });
+});
+
+test("changing publication dates and the summary updates legacy descriptions too", async () => {
+  getToken.mockResolvedValue({ role: "admin" });
+  prisma.project.findUnique.mockResolvedValueOnce({ id: "sample", slug: "sample" });
+  prisma.project.update.mockResolvedValueOnce({ id: "sample", slug: "sample" });
+  const body = { shortDescription: "New summary", startDate: "2026-03-02", releaseDate: null };
+  const res = createMockResponse();
+  await projectsIdHandler(createMockRequest({ method: "PUT", query: { id: "sample" }, body }), res);
+  expect(getStatusCode(res)).toBe(200);
+  expect(prisma.project.update).toHaveBeenCalledWith(
+    expect.objectContaining({
+      data: { ...body, description: "New summary", startDate: new Date("2026-03-02") },
+    })
+  );
 });

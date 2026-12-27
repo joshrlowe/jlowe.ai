@@ -419,7 +419,7 @@ Configure in `jest.config.js`:
 coverageThreshold: {
   global: {
     statements: 70,
-    branches: 60,
+    branches: 70,
     functions: 70,
     lines: 70,
   },
@@ -693,22 +693,7 @@ import { fetchData } from "@/lib/api";
 
 ## CI Integration
 
-Tests run automatically on:
-
-- Push to `main` or `develop` branches
-- Pull requests to `main` or `develop`
-- Manual workflow dispatch
-
-See `.github/workflows/test.yml` for full configuration.
-
-### Local CI Simulation
-
-```bash
-# Run tests exactly as CI does
-npm ci  # Clean install
-npm run lint
-npm run test:coverage
-```
+See the [workflow guide](../.github/WORKFLOW_SETUP.md) for triggers and required jobs. Run `npm run check` locally or `npm run check:full` for coverage, migration checks, build and browser verification.
 
 ## Adding New Tests
 

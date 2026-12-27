@@ -4,7 +4,7 @@
 
 import React from "react";
 import { render, screen } from "@testing-library/react";
-import { getServiceIcon, ServiceIcon, ICON_KEYS } from "../../../components/icons/ServiceIcons";
+import { getServiceIcon, ServiceIcon, ICON_KEYS } from "../../../components/icons";
 
 describe("ServiceIcons", () => {
   describe("getServiceIcon", () => {

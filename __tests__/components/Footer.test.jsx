@@ -5,10 +5,10 @@
  */
 
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { axe, toHaveNoViolations } from "jest-axe";
 import Footer from "@/components/Footer";
-import { __resetFooterDataCacheForTests } from "@/lib/hooks/useFooterData";
+import { useFooterData, __resetFooterDataCacheForTests } from "@/lib/hooks/useFooterData";
 
 expect.extend(toHaveNoViolations);
 
@@ -34,7 +34,35 @@ describe("Footer Component", () => {
     });
   });
 
+  it("shares the pending contact and settings requests between simultaneous mounts", async () => {
+    const settings = { siteName: "Demo" };
+    fetch
+      .mockResolvedValueOnce({ ok: true, json: async () => mockContactData })
+      .mockResolvedValueOnce({ ok: true, json: async () => settings });
+    const first = renderHook(useFooterData);
+    const second = renderHook(useFooterData);
+    await waitFor(() =>
+      expect(second.result.current).toEqual({ contact: mockContactData, settings })
+    );
+    expect(first.result.current).toEqual(second.result.current);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
   describe("Rendering", () => {
+    it("restores navigation and social link styling when the pointer leaves", async () => {
+      render(<Footer />);
+      const github = screen.getByRole("link", { name: "GitHub" });
+      await waitFor(() =>
+        expect(github).toHaveAttribute("href", mockContactData.socialMediaLinks.github)
+      );
+      for (const link of [github, screen.getByRole("link", { name: "About" })]) {
+        fireEvent.mouseEnter(link);
+        expect(link.style.color).toBe("var(--color-primary)");
+        fireEvent.mouseLeave(link);
+        expect(link.style.color).toBe("var(--color-text-secondary)");
+      }
+      expect(github.style.boxShadow).toBe("none");
+    });
     it("should render without crashing", () => {
       render(<Footer />);
       expect(screen.getByRole("contentinfo")).toBeInTheDocument();

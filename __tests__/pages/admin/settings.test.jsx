@@ -38,8 +38,13 @@ jest.mock("@/components/admin/AdminLayout", () => {
 
 // Mock the copy editor. The page only switches which key it shows.
 jest.mock("@/components/admin/CopySection", () => {
-  return function MockCopySection({ pageKey }) {
-    return <div data-testid={`${pageKey}-settings`}>{pageKey}</div>;
+  return function MockCopySection({ pageKey, onError }) {
+    return (
+      <div data-testid={`${pageKey}-settings`}>
+        {pageKey}
+        <button onClick={() => onError("Unable to save copy")}>Simulate save failure</button>
+      </div>
+    );
   };
 });
 
@@ -55,6 +60,16 @@ describe("AdminSettings", () => {
       data: { user: { email: "admin@example.com" } },
       status: "authenticated",
     });
+  });
+
+  it("dismisses a save error without losing the selected section", () => {
+    render(<AdminSettings />);
+    fireEvent.click(screen.getByText("About"));
+    fireEvent.click(screen.getByText("Simulate save failure"));
+    expect(screen.getByText("Unable to save copy")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByText("Unable to save copy")).toBeNull();
+    expect(screen.getByTestId("biography-settings")).toBeVisible();
   });
 
   describe("Loading state", () => {

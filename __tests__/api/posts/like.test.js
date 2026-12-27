@@ -244,6 +244,17 @@ describe("GET /api/posts/[topic]/[slug]/like", () => {
   });
 });
 
+it.each(["POST", "GET"])(
+  "reports an unavailable post lookup for %s without changing likes",
+  async (method) => {
+    prisma.post.findUnique.mockRejectedValueOnce(new Error("offline"));
+    const res = createMockResponse();
+    await likeHandler(createMockRequest(method, { topic: "tech", slug: "test-post" }), res);
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(prisma.like.create).not.toHaveBeenCalled();
+  }
+);
+
 describe("Unsupported methods", () => {
   it("returns 405 for unsupported methods", async () => {
     const req = createMockRequest("DELETE", { topic: "tech", slug: "test-post" });
