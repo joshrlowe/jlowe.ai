@@ -13,9 +13,11 @@ Both tiers require lint, TypeScript, Jest coverage, dependency policy, all migra
 
 Enable the GitHub dependency graph for the public repository. Dependency Review blocks newly introduced high or critical findings on PRs. Weekly Dependabot updates stay grouped. The npm lockfile audit runs independently of Snyk credentials and fails on registry or report errors. No live integration credentials are needed in GitHub Actions.
 
-The December lockfile includes two high advisories. [The policy](../scripts/audit.mjs) warns only for the existing paths and versions through January 24, 2027. Critical findings, other high findings and expired exceptions fail the check. Remove exceptions as soon as compatible fixes pass testing.
+Run `npm run audit:policy` for the same lockfile audit as CI. Every high or critical finding blocks the build. There is no advisory allowlist.
 
-- [Zod](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) comes through Inngest and the Vercel Blob dependency chain. Validate background jobs and uploads when updating their packages.
-- [parse5](https://github.com/advisories/GHSA-wp8c-jm64-5g84) comes through Jest's jsdom test environment. Validate the test runner before upgrading. Avoid a forced dependency downgrade.
+Keep the [scoped overrides](../package.json) under review when updating their parents. Remove each pin once a clean install independently resolves a patched dependency and the checks pass.
+
+- Inngest and Vercel Blob's CLI configuration dependency use [Zod](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) 4.6.7. Inngest still uses Zod's v3 compatibility exports. Recheck job registration, event handling and uploads when updating these packages.
+- Jest's jsdom and its types resolve [parse5](https://github.com/advisories/GHSA-wp8c-jm64-5g84) 8.1.1. Exercise the full Jest suite on Node 24 when updating the DOM environment.
 
 See [local checks](../docs/development.md), [branch protection](BRANCH_PROTECTION.md) and [deployment](../docs/deployment.md).
