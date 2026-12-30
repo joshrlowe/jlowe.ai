@@ -3,6 +3,7 @@ export const DEV_HOST = "dev.jlowe.ai";
 export function isPublicDevPath(pathname: string) {
   return (
     pathname === "/admin/login" ||
+    pathname === "/api/health" ||
     pathname.startsWith("/api/auth") ||
     pathname.startsWith("/api/inngest") ||
     pathname.startsWith("/api/cron")

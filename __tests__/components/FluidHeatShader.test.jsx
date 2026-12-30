@@ -2,7 +2,7 @@ import { act, render, renderHook } from "@testing-library/react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import FluidHeatShader from "@/components/_design/FluidHeatShader";
 
-jest.mock("three", () => jest.requireActual("../../node_modules/three"));
+jest.mock("three", () => jest.requireActual("../../node_modules/three/build/three.module.js"));
 jest.mock("@react-three/fiber", () => ({
   Canvas: jest.fn(() => <canvas />),
   useFrame: jest.fn(),

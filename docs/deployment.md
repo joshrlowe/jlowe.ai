@@ -21,6 +21,21 @@ The test build replays the migration history on a disposable database. It does n
 
 Route 53 and the Vercel OIDC provider are defined in [Velocity Terraform](https://github.com/joshrlowe/velocity/tree/main/infra/terraform). Changes there require separate planning. This project does not apply Terraform. Keep SES and Bedrock access separate. Only production should receive live mail credentials.
 
+## Before releasing authenticator support
+
+1. Check the connected database and a usable restore point. Apply only the reviewed additive [admin MFA migration](../prisma/migrations/20261230000000_admin_mfa/migration.sql) under the target environment's approval. Verify the table and foreign key before deploying. The login query and readiness check require it.
+2. Give Preview and Development different random `NONPROD_AUTH_SECRET` values. Keep `NEXTAUTH_SECRET` confined to Production. Existing immutable builds retain their original settings. Rotate the previously shared production secret in a separately approved release and retire stale deployments where appropriate.
+3. Provision a persistent, independently generated 32-byte hex `ADMIN_MFA_KEY` for each database. Escrow that key separately from the database in the owner's secret manager. Only environments sharing a database should share its MFA key. Keep production keys out of nonproduction and CI. Never overwrite an existing MFA key without a verified re-encryption and recovery plan.
+4. Check `/api/health`, login, enrollment and recovery, including old session denial. Each admin opts in using the [dashboard instructions](development.md#two-step-verification). Once any account enrolls, a pre-MFA application build would allow password-only access. Use an MFA-aware rollback target, or restrict all admin and authentication traffic before any incompatible rollback.
+
+## Recovery exercise
+
+Use `npm run build:test` followed by `npm run test:recovery`. The drill restores a custom PostgreSQL archive into a new database in the test container. It checks project rows, migration names, index definitions and triggers, verifies a sample upload after deletion and restoration, then routes a loopback proxy between two local servers running the test build. A simulated schema failure on the restored copy must fail the probe. Traffic is then returned to the healthy server and checked. The drill removes its generated database and files. This measures local failover only.
+
+For hosted recovery, inspect **Backups → Point in time** for the exact database before relying on retention. [Prisma's plan limits](https://www.prisma.io/docs/postgres/database/point-in-time-recovery) give eligible Free databases up to 12 hours of history, no daily snapshots and a ten-minute delay. Older databases may lack a window. Record the actual oldest and newest times, test date, duration and acceptable data loss. If the window is missing or too short, arrange an independent encrypted backup or a suitable plan before a risky change.
+
+With approval, restore to a fresh, access-restricted recovery database, disable outbound integrations and compare the schema, project data, constraints and indexes. Keep live data out of developer and CI fixtures. For Blob, preserve a separate protected archive with object paths, content types and SHA-256 checksums. Restore a sample to an isolated path, fetch and compare bytes, verify references, and clean up the drill. A Vercel code rollback does not restore database rows or uploaded objects. Never replace live data during a rehearsal.
+
 ## Recovery
 
 1. Pause releases. Record the failing route, error and current commit. Run `vercel inspect https://jlowe.ai` and `vercel rollback status jlowe-ai` in the linked project. Confirm the previous healthy deployment ID, project, production target, Ready state and original commit in Vercel. Check that it previously served the production domain.

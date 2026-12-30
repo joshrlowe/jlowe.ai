@@ -4,6 +4,7 @@ import { useSession } from "next-auth/react";
 import { requireAuth } from "@/lib/auth";
 import AdminLayout from "@/components/admin/AdminLayout";
 import ChangePassword from "@/components/admin/ChangePassword";
+import Authenticator from "@/components/admin/Authenticator";
 import { adminStyles, Card, EmptyState } from "@/components/admin/ui";
 import Link from "next/link";
 
@@ -110,6 +111,7 @@ export default function AdminDashboard() {
               Settings
             </Link>
             <ChangePassword email={session?.user?.email ?? ""} />
+            <Authenticator />
           </div>
         </Card>
 

@@ -2,6 +2,7 @@ import { FormEvent, useState, useEffect } from "react";
 import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/router";
 import { Button, Card, Field, TextInput } from "@/components/admin/ui";
+import RecoverPassword from "@/components/admin/RecoverPassword";
 
 export default function AdminLogin() {
   const router = useRouter();
@@ -14,6 +15,9 @@ export default function AdminLogin() {
       : "/admin/dashboard";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [recovering, setRecovering] = useState(false);
+  const [recovered, setRecovered] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -34,6 +38,7 @@ export default function AdminLogin() {
         redirect: false,
         email,
         password,
+        ...(code && { code }),
       });
 
       if (result?.error) {
@@ -62,52 +67,95 @@ export default function AdminLogin() {
       <div className="w-full max-w-[28rem]">
         <Card className="p-8 sm:p-10">
           <h1 className="mb-8 text-center font-heading text-3xl tracking-[-0.035em] text-[var(--color-primary)] sm:text-4xl">
-            Admin login
+            {recovering ? "Recover password" : "Admin login"}
           </h1>
 
-          {router.query?.passwordChanged === "1" && !error && (
-            <p role="status" className="mb-6 text-sm text-[var(--color-text-secondary)]">
-              Password changed. Sign in with your new password.
-            </p>
-          )}
+          {recovering ? (
+            <RecoverPassword
+              onClose={(changed) => {
+                setRecovered(changed);
+                setRecovering(false);
+              }}
+            />
+          ) : (
+            <>
+              {router.query?.enrolled === "1" && !error && !recovered && (
+                <p role="status" className="mb-6 text-sm">
+                  Authenticator enabled. Wait for the next code before signing in.
+                </p>
+              )}
+              {(router.query?.passwordChanged === "1" || recovered) && !error && (
+                <p role="status" className="mb-6 text-sm text-[var(--color-text-secondary)]">
+                  Password changed. Sign in with your new password.
+                  {recovered && " Use a fresh authenticator code."}
+                </p>
+              )}
 
-          {error && (
-            <div className="mb-6 rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">
-              {error}
-            </div>
-          )}
+              {error && (
+                <div className="mb-6 rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">
+                  {error}
+                </div>
+              )}
 
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <Field label="Email">
-              <TextInput
-                type="email"
-                name="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
+              <form onSubmit={handleSubmit} className="space-y-5">
+                <Field label="Email">
+                  <TextInput
+                    type="email"
+                    name="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    disabled={loading}
+                    placeholder="admin@example.com"
+                  />
+                </Field>
+
+                <Field label="Password">
+                  <TextInput
+                    type="password"
+                    name="password"
+                    autoComplete="current-password"
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    disabled={loading}
+                  />
+                </Field>
+
+                <Field
+                  label="Authenticator or recovery code"
+                  hint="Only if two-step verification is enabled."
+                >
+                  <TextInput
+                    name="code"
+                    type="password"
+                    autoComplete="one-time-code"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    disabled={loading}
+                  />
+                </Field>
+                <Button type="submit" disabled={loading} className="mt-2 w-full">
+                  {loading ? "Logging in…" : "Login"}
+                </Button>
+              </form>
+              <button
+                type="button"
+                className="mt-4 w-full text-sm text-[var(--color-primary)] underline"
                 disabled={loading}
-                placeholder="admin@example.com"
-              />
-            </Field>
-
-            <Field label="Password">
-              <TextInput
-                type="password"
-                name="password"
-                autoComplete="current-password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                disabled={loading}
-              />
-            </Field>
-
-            <Button type="submit" disabled={loading} className="mt-2 w-full">
-              {loading ? "Logging in…" : "Login"}
-            </Button>
-          </form>
+                onClick={() => {
+                  setRecovering(true);
+                  setError("");
+                  setCode("");
+                  setPassword("");
+                }}
+              >
+                Forgot password?
+              </button>
+            </>
+          )}
         </Card>
       </div>
     </div>

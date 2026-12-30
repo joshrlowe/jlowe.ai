@@ -293,8 +293,19 @@ model AdminUser {
   role         String   @default("admin")
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+  mfa          AdminMfa?
 
   @@map("admin_users")
+}
+
+model AdminMfa {
+  adminId        String    @id
+  admin          AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  encryptedSeed  String
+  lastStep       Int
+  recoveryHashes String[]
+
+  @@map("admin_mfa")
 }
 
 model SiteSettings {

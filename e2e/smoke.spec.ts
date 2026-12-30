@@ -30,5 +30,5 @@ test("a visitor can open the contact dialog without sending mail", async ({ page
 test("signed-out admin requests stay behind login", async ({ page }) => {
   await page.goto("/admin/dashboard");
   await expect(page).toHaveURL(/\/admin\/login(\?|$)/);
-  await expect(page.locator('input[type="password"]')).toBeVisible();
+  await expect(page.locator('input[name="password"][type="password"]')).toBeVisible();
 });
