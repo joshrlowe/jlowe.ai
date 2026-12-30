@@ -3,6 +3,10 @@ export const maximumPasswordBytes = 72;
 
 export function passwordError(current: unknown, next: unknown, confirmation: unknown) {
   if (typeof current !== "string" || !current) return "Enter your current password.";
+  return newPasswordError(next, confirmation, current);
+}
+
+export function newPasswordError(next: unknown, confirmation: unknown, current = "") {
   if (typeof next !== "string" || Array.from(next).length < minimumPasswordLength) {
     return `Use at least ${minimumPasswordLength} characters for your new password.`;
   }

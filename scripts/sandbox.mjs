@@ -14,6 +14,9 @@ const env = {
   PRISMA_DATABASE_URL: url,
   NEXTAUTH_URL: "http://localhost:3000",
   NEXTAUTH_SECRET: randomBytes(32).toString("hex"),
+  VERCEL_ENV: "",
+  NONPROD_AUTH_SECRET: "",
+  ADMIN_MFA_KEY: randomBytes(32).toString("hex"),
   NEXT_TELEMETRY_DISABLED: "1",
   DISABLE_CONTACT_DELIVERY: "1",
   AWS_EC2_METADATA_DISABLED: "true",
@@ -70,6 +73,11 @@ function prepare() {
   if (!development) run("node", "scripts/check-drift.mjs");
   run("tsx", "scripts/seed-portfolio.ts");
   if (development) {
+    const keyFile = ".env.sandbox-mfa-key";
+    if (!existsSync(keyFile)) {
+      writeFileSync(keyFile, env.ADMIN_MFA_KEY, { flag: "wx", mode: 0o600 });
+    }
+    env.ADMIN_MFA_KEY = readFileSync(keyFile, "utf8").trim();
     const passwordFile = ".env.sandbox-password";
     if (!existsSync(passwordFile)) {
       writeFileSync(passwordFile, randomBytes(24).toString("base64url"), {
@@ -124,6 +132,11 @@ switch (task) {
   case "build":
     prepare();
     run("npm", "run", "build");
+    break;
+  case "recovery":
+    prepare();
+    if (!existsSync(".next/BUILD_ID")) throw new Error("Run npm run build:test first");
+    run("node", "scripts/recovery-drill.mjs");
     break;
   case "browser":
     prepare();

@@ -1,12 +1,13 @@
 import { getToken } from "next-auth/jwt";
 import { NextResponse, type NextRequest } from "next/server";
 import { devAccessDecision } from "@/lib/auth/devAccess";
+import { sessionSecret } from "@/lib/auth/sessionSecret";
 
 export default async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const token = await getToken({
     req,
-    secret: process.env.NEXTAUTH_SECRET,
+    secret: sessionSecret(),
   });
 
   const decision = devAccessDecision({

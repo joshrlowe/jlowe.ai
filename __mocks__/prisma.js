@@ -77,6 +77,7 @@ const prisma = {
   like: createMockModel([]),
   newsletterSubscription: createMockModel([]),
   adminUser: createMockModel([]),
+  adminMfa: createMockModel([]),
   siteSettings: createMockModel([mockSiteSettings], mockSiteSettings),
   pageContent: createMockModel([]),
   activityLog: createMockModel(mockActivityLogs),

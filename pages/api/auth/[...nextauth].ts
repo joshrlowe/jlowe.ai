@@ -6,6 +6,8 @@ import bcrypt from "bcryptjs";
 import prisma from "../../../lib/prisma";
 import { checkRateLimit, loginRateLimit } from "../../../lib/utils/rateLimit";
 import { decodeAdminToken } from "@/lib/auth/adminToken";
+import { sessionSecret } from "@/lib/auth/sessionSecret";
+import { verifyFactor } from "@/lib/auth/mfa";
 
 // Handle next-auth ESM/CJS interop - webpack bundling may export as { default: fn }
 const NextAuth =
@@ -25,6 +27,7 @@ export const authOptions: NextAuthOptions = {
       credentials: {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
+        code: { label: "Authenticator or recovery code", type: "text" },
       },
       async authorize(credentials) {
         try {
@@ -35,6 +38,7 @@ export const authOptions: NextAuthOptions = {
 
           const user = await prisma.adminUser.findUnique({
             where: { email: credentials.email },
+            include: { mfa: true },
           });
 
           if (!user) {
@@ -44,21 +48,36 @@ export const authOptions: NextAuthOptions = {
 
           const isPasswordValid = await bcrypt.compare(credentials.password, user.passwordHash);
 
-          if (!isPasswordValid) {
+          if (!isPasswordValid || user.role !== "admin") {
             console.warn("[Auth] Login failed: invalid password");
             throw new Error("Invalid email or password");
           }
 
-          console.log("[Auth] Login successful");
+          if (user.mfa) {
+            if (!credentials.code) throw new Error("Enter your authenticator or recovery code.");
+            if (!(await verifyFactor(user.mfa, credentials.code.trim()))) {
+              throw new Error("Invalid or previously used code. Try a fresh code.");
+            }
+          }
           return {
             id: user.id,
             email: user.email,
             role: user.role,
             adminUpdatedAt: user.updatedAt.getTime(),
+            ...(user.mfa && { factorVerifiedAt: Date.now() }),
           };
         } catch (error) {
-          console.error("[Auth] Error during authentication:", (error as Error).message);
-          throw error;
+          if (
+            error instanceof Error &&
+            [
+              "Email and password required",
+              "Invalid email or password",
+              "Enter your authenticator or recovery code.",
+              "Invalid or previously used code. Try a fresh code.",
+            ].includes(error.message)
+          )
+            throw error;
+          throw new Error("Sign-in temporarily unavailable.");
         }
       },
     }),
@@ -78,6 +97,7 @@ export const authOptions: NextAuthOptions = {
         token.email = user.email;
         token.role = (user as unknown as { role: string }).role;
         if ("adminUpdatedAt" in user) token.adminUpdatedAt = user.adminUpdatedAt;
+        if ("factorVerifiedAt" in user) token.factorVerifiedAt = user.factorVerifiedAt;
       }
       return token;
     },
@@ -89,7 +109,7 @@ export const authOptions: NextAuthOptions = {
       return session;
     },
   },
-  secret: process.env.NEXTAUTH_SECRET,
+  secret: sessionSecret(),
 };
 
 export default async function auth(req: NextApiRequest, res: NextApiResponse): Promise<void> {

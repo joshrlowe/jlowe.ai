@@ -41,7 +41,7 @@ jobs:
         with:
           node-version-file: .nvmrc
       - if: github.event_name == 'pull_request'
-        uses: actions/dependency-review-action@v4
+        uses: actions/dependency-review-action@v5
         with:
           fail-on-severity: high
       - run: npm run audit:policy
@@ -74,6 +74,9 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Replay migrations, check drift, seed and build once
         run: npm run build:test
+      - name: Rehearse database restore, asset restore and local traffic rollback
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: npm run test:recovery
       - uses: actions/upload-artifact@v4
         with:
           name: next-build

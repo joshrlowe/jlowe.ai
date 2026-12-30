@@ -12,7 +12,7 @@ import {
 } from "@/components/SpaceBackground/constants";
 
 // Use Three's CPU geometry and vectors instead of the global no-op module mock.
-jest.mock("three", () => jest.requireActual("../../node_modules/three"));
+jest.mock("three", () => jest.requireActual("../../node_modules/three/build/three.module.js"));
 
 // Stop at the WebGL boundary. Capture frame callbacks to step time deterministically.
 jest.mock("@react-three/fiber", () => ({

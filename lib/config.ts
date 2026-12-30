@@ -1,3 +1,5 @@
+import { sessionSecret } from "./auth/sessionSecret";
+
 /**
  * Environment Configuration
  *
@@ -48,7 +50,7 @@ export function getConfig(): Config {
     throw new Error("DATABASE_URL or PRISMA_DATABASE_URL must be set in environment variables");
   }
 
-  const nextAuthSecret = process.env.NEXTAUTH_SECRET;
+  const nextAuthSecret = sessionSecret();
   if (!nextAuthSecret) {
     throw new Error("NEXTAUTH_SECRET must be set in environment variables");
   }

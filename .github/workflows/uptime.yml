@@ -1,0 +1,27 @@
+name: Site health
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  health:
+    name: Check ${{ matrix.site }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [main, dev]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/uptime.mjs "${{ matrix.site }}"
+      - if: failure()
+        run: |
+          echo "Review the failed endpoint above, the last Vercel deployment, and the [recovery guide](${{ github.server_url }}/${{ github.repository }}/blob/main/docs/deployment.md)." >> "$GITHUB_STEP_SUMMARY"

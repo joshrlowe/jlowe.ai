@@ -11,6 +11,16 @@ Setup installs the lockfile, generates Prisma Client, starts PostgreSQL 17 with 
 
 To change the password for the account you’re signed in to, open **Admin dashboard → Quick actions → Change password**. Enter the current password and confirm the new one. Saving ends all admin sessions for that account. Local, dev and production accounts are separate. Changing a local password leaves the original setup file untouched, so save the new password in your password manager.
 
+### Two-step verification
+
+Open **Quick actions → Two-step verification → Set up authenticator**. Scan the QR code in your authenticator app or enter the manual key. Store the eight single-use recovery codes separately from the device. Enter the current password and the app code to finish. Nothing changes until confirmation. Sign back in with the next code. Keep setup screens out of reports, screenshots and logs.
+
+- **Lost device** — Sign in with your password and an unused recovery code. Within five minutes, select **Replace authenticator** to enroll a replacement and invalidate the old codes.
+- **Forgotten password** — Select **Forgot password?** on the login screen. You need the account email, a fresh authenticator code and one unused recovery code. A successful reset invalidates old sessions and keeps two-step verification enabled.
+- **Missing both proofs or never enrolled** — There is no public override. The owner must verify control of the hosting account independently before any manually approved recovery. Never send passwords, QR codes or recovery codes through chat or a ticket.
+
+The local sandbox stores a separate encryption key in the ignored `.env.sandbox-mfa-key`. Keep it while using the local database. Changing a session key signs users out. Changing the encryption key without migrating enrolled seeds will prevent authenticator verification.
+
 | Command                              | Purpose                                                                             |
 | ------------------------------------ | ----------------------------------------------------------------------------------- |
 | `npm run doctor`                     | Check Node, dependencies, generated client and Docker                               |
@@ -20,6 +30,7 @@ To change the password for the account you’re signed in to, open **Admin dashb
 | `npm run check`                      | Lint, enforce TypeScript checks and run Jest                                        |
 | `npm run audit:policy`               | Check the lockfile against the npm registry                                         |
 | `npm run build:test`                 | Check migrations against the test DB and build with fixtures                        |
+| `npm run test:recovery`              | After a test build, restore fixtures to a disposable database and exercise fallback |
 | `npm run test:smoke`                 | Exercise desktop and mobile Chrome on a dedicated local server                      |
 | `npm run check:full`                 | Run the audit, lint, types, coverage, build, browser matrix and Linux visual checks |
 | `docker compose --profile test down` | Stop both databases while preserving the development volume                         |

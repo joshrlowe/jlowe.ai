@@ -104,7 +104,7 @@ const config = {
   // Transform ignore patterns (for ESM packages)
   // MSW 2.x and its dependencies need to be transformed
   transformIgnorePatterns: [
-    "node_modules/(?!(react-github-calendar|react-activity-calendar|msw|@mswjs|uuid)/)",
+    "node_modules/(?!(react-github-calendar|react-activity-calendar|three|msw|@mswjs|uuid)/)",
   ],
 
   // Module file extensions
@@ -121,4 +121,13 @@ const config = {
 };
 
 // createJestConfig is exported this way to ensure that next/jest can load the Next.js config which is async
-export default createJestConfig(config);
+export default async () => {
+  const merged = await createJestConfig(config)();
+  // Next prepends its own node_modules exclusion. Allow SWC to load Three's ESM build.
+  merged.transformIgnorePatterns = merged.transformIgnorePatterns.map((pattern) =>
+    pattern.startsWith("/node_modules/")
+      ? pattern.replace("/node_modules/", "/node_modules/(?!three/)")
+      : pattern
+  );
+  return merged;
+};
