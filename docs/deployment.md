@@ -43,3 +43,7 @@ With approval, restore to a fresh, access-restricted recovery database, disable 
 3. **Only with explicit rollback approval**, run `vercel rollback <previous-healthy-deployment-id>` in the correct team scope. Check `vercel rollback status jlowe-ai` and inspect the live domain again to verify the deployment ID.
 4. Run `npx playwright test --config=playwright.production.config.ts` and recheck the failing route. Record the result. Revert or fix the offending change through a PR.
 5. Automatic production domain assignment pauses after rollback. Review the corrected deployment, obtain release approval and run `vercel promote <approved-deployment-id>` to resume it. Verify the domain, commit and smoke checks again.
+
+## Operational readiness
+
+See [monitoring, backup activation and recovery](resilience.md) for the development enrollment policy, production schema discrepancies and rehearsal steps. A healthy readiness endpoint alone does not certify schema parity.

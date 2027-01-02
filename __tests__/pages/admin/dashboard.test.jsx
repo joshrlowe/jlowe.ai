@@ -11,6 +11,7 @@ import AdminDashboard, { getServerSideProps } from "@/pages/admin/dashboard";
 const mockUseSession = jest.fn();
 
 jest.mock("next-auth/react", () => ({
+  signOut: jest.fn(),
   useSession: () => mockUseSession(),
   SessionProvider: ({ children }) => children,
 }));
@@ -59,9 +60,7 @@ describe("AdminDashboard", () => {
           published: 2,
           drafts: 1,
           other: 0,
-          recent: [
-            { title: "Project 1", status: "Published", updatedAt: "2024-01-15" },
-          ],
+          recent: [{ title: "Project 1", status: "Published", updatedAt: "2024-01-15" }],
         }),
     });
   });
@@ -98,7 +97,7 @@ describe("AdminDashboard", () => {
       const context = { req: {}, res: {} };
       await getServerSideProps(context);
 
-      expect(requireAuth).toHaveBeenCalledWith(context);
+      expect(requireAuth).toHaveBeenCalledWith(context, { enrollmentScreen: true });
     });
 
     it("should return props from requireAuth", async () => {
@@ -127,4 +126,14 @@ describe("AdminDashboard", () => {
       expect(console.error).toHaveBeenCalled();
     });
   });
+});
+
+test("the enrollment screen has no project data or admin navigation", async () => {
+  const { signOut } = require("next-auth/react");
+  render(<AdminDashboard enrollmentOnly />);
+  expect(screen.getByText("Secure your admin account")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Two-step verification" })).toBeVisible();
+  expect(screen.queryByText("Recent projects")).toBeNull();
+  await act(async () => screen.getByRole("button", { name: "Sign out" }).click());
+  expect(signOut).toHaveBeenCalledWith({ callbackUrl: "/admin/login" });
 });

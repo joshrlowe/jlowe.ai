@@ -4,7 +4,7 @@
 
 import type { NextApiRequest, NextApiResponse } from "next";
 import type { JWT } from "next-auth/jwt";
-import { getAdminToken } from "../auth/adminToken";
+import { getAdminToken, getEnrollmentToken } from "../auth/adminToken";
 
 type AuthenticatedHandler = (
   req: NextApiRequest,
@@ -15,9 +15,9 @@ type AuthenticatedHandler = (
 /**
  * Creates an authenticated API handler wrapper
  */
-export function withAuth(handler: AuthenticatedHandler) {
+export function withAuth(handler: AuthenticatedHandler, options?: { enrollment: true }) {
   return async (req: NextApiRequest, res: NextApiResponse) => {
-    const token = await getAdminToken(req);
+    const token = await (options?.enrollment ? getEnrollmentToken(req) : getAdminToken(req));
 
     if (!token) {
       return res.status(401).json({ message: "Unauthorized" });

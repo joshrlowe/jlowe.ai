@@ -1,16 +1,24 @@
 import type { GetServerSidePropsContext, GetServerSidePropsResult } from "next";
 import type { IncomingMessage } from "http";
-import { getAdminToken } from "./auth/adminToken";
+import { needsEnrollment } from "./auth/mfaPolicy";
+import { getAdminToken, getEnrollmentToken } from "./auth/adminToken";
 
 /**
  * Require authentication - redirect if not logged in.
  * Use this in getServerSideProps for protected pages.
  */
 export async function requireAuth(
-  context: GetServerSidePropsContext
+  context: GetServerSidePropsContext,
+  options?: { enrollmentScreen: true }
 ): Promise<GetServerSidePropsResult<Record<string, unknown>>> {
-  if (!(await getAdminToken(context.req))) {
+  const token = await getEnrollmentToken(context.req);
+  if (!token) {
     return { redirect: { destination: "/admin/login", permanent: false } };
+  }
+  if (needsEnrollment(token)) {
+    return options?.enrollmentScreen
+      ? { props: { enrollmentOnly: true } }
+      : { redirect: { destination: "/admin/dashboard", permanent: false } };
   }
   return { props: {} };
 }

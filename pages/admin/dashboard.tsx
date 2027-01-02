@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { GetServerSidePropsContext } from "next";
-import { useSession } from "next-auth/react";
+import { signOut, useSession } from "next-auth/react";
 import { requireAuth } from "@/lib/auth";
 import AdminLayout from "@/components/admin/AdminLayout";
 import ChangePassword from "@/components/admin/ChangePassword";
@@ -23,10 +23,39 @@ interface ActivityRow {
 }
 
 export async function getServerSideProps(context: GetServerSidePropsContext) {
-  return requireAuth(context);
+  return requireAuth(context, { enrollmentScreen: true });
 }
 
-export default function AdminDashboard() {
+export default function AdminDashboard({ enrollmentOnly = false }: { enrollmentOnly?: boolean }) {
+  if (enrollmentOnly) {
+    return (
+      <main className="admin-aurora min-h-screen bg-[var(--color-bg-dark)] px-5 py-16">
+        <div className="mx-auto max-w-lg">
+          <Card className="space-y-5 p-6 sm:p-8">
+            <h1 className="text-2xl font-semibold text-[var(--color-primary)]">
+              Secure your admin account
+            </h1>
+            <p className="text-sm text-[var(--color-text-secondary)]">
+              Set up an authenticator and save your recovery codes to unlock the dashboard. After
+              setup, sign in again with a fresh code.
+            </p>
+            <Authenticator />
+            <button
+              type="button"
+              className="block text-sm underline"
+              onClick={() => signOut({ callbackUrl: "/admin/login" })}
+            >
+              Sign out
+            </button>
+          </Card>
+        </div>
+      </main>
+    );
+  }
+  return <DashboardContent />;
+}
+
+function DashboardContent() {
   const { data: session, status } = useSession();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);

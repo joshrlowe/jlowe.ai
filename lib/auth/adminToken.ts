@@ -1,5 +1,6 @@
 import { decode, getToken, type GetTokenParams, type JWTDecodeParams } from "next-auth/jwt";
 import { getConfigValue } from "../config";
+import { needsEnrollment } from "./mfaPolicy";
 import prisma from "../prisma";
 
 // Server only. The edge middleware cannot check for a password change in Postgres.
@@ -23,10 +24,16 @@ export async function decodeAdminToken(params: JWTDecodeParams) {
   return token;
 }
 
-export function getAdminToken(req: GetTokenParams["req"]) {
+// Only the MFA endpoint and the dashboard enrollment screen accept this session.
+export function getEnrollmentToken(req: GetTokenParams["req"]) {
   return getToken({
     req,
     secret: getConfigValue("nextAuthSecret"),
     decode: decodeAdminToken,
   });
+}
+
+export async function getAdminToken(req: GetTokenParams["req"]) {
+  const token = await getEnrollmentToken(req);
+  return token && !needsEnrollment(token) ? token : null;
 }

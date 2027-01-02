@@ -3,11 +3,16 @@ import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { once } from "node:events";
-import { readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
+import { readFileSync, mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
+import { PrismaClient } from "@prisma/client";
+import { snapshot, restore } from "./ops/backup.mjs";
+import { withDrillKey } from "./ops/drill-key.mjs";
+import { testAdmin } from "./ops/rollback.mjs";
+import { audit } from "./ops/schema.mjs";
 import { probe } from "./uptime.mjs";
 
 const original = "postgresql://portfolio:local-only@127.0.0.1:55433/portfolio";
@@ -112,12 +117,43 @@ const traffic = createServer(async (req, res) => {
     res.writeHead(503).end();
   }
 });
+const database = new PrismaClient({ datasourceUrl: original });
+let admin;
 let created = false;
 try {
   const count = Number(sql("portfolio", "SELECT count(*) FROM projects WHERE id LIKE 'fixture-%'"));
   assert(count > 0, "Expected sandbox fixtures");
+  assert((await audit(original)).ok, "Schema and ledger audit failed");
+  // Exercise the exact historical moderation migration without changing any
+  // application table. These two fixture rows must keep their visibility.
+  const moderation = readFileSync(
+    "prisma/migrations/20260508120000_comment_moderation/migration.sql",
+    "utf8"
+  );
+  const check = sql(
+    "portfolio",
+    `BEGIN;
+    CREATE TEMP TABLE comments (approved boolean DEFAULT true, "createdAt" timestamp);
+    SET LOCAL search_path = pg_temp;
+    INSERT INTO comments (approved) VALUES (true),(false);
+    ${moderation}
+    SELECT bool_and("moderationStatus" = CASE WHEN approved THEN 'approved' ELSE 'held' END) FROM comments;
+    ROLLBACK;`
+  );
+  assert(check.endsWith("t\nROLLBACK"), "Moderation backfill failed");
+  const stable = await launch("portfolio");
+  admin = await testAdmin(database);
+  await admin.enroll(stable);
   const baseline = fingerprint("portfolio");
   const dump = docker(["pg_dump", "-Fc", "--no-owner", "--no-acl", "-U", "portfolio", "portfolio"]);
+  const source = readFileSync("public/images/email-logo.png");
+  const recovered = join(work, "decrypted");
+  await withDrillKey(async (home, recipient) => {
+    await snapshot(join(home, "archive"), recipient, dump, [
+      { bytes: source, pathname: "upload.png", contentType: "image/png" },
+    ]);
+    restore(join(home, "archive"), recovered);
+  });
   docker(["createdb", "-U", "portfolio", restored]);
   created = true;
   docker(
@@ -132,7 +168,7 @@ try {
       "-d",
       restored,
     ],
-    dump
+    readFileSync(join(recovered, "database"))
   );
   assert.equal(fingerprint(restored), baseline);
   console.log(
@@ -142,34 +178,31 @@ try {
     Date.now() - start,
     "ms"
   );
-  const file = join(work, "upload.png"),
-    archive = join(work, "backup.png");
-  const source = readFileSync("public/images/email-logo.png");
-  writeFileSync(file, source);
-  writeFileSync(archive, readFileSync(file));
-  rmSync(file);
-  writeFileSync(file, readFileSync(archive));
-  assert.equal(hash(readFileSync(file)), hash(source));
-  console.log("Restored the sample upload byte for byte");
-  const stable = await launch("portfolio");
+  assert.equal(hash(readFileSync(join(recovered, "blob-0"))), hash(source));
+  console.log("Restored the encrypted sample upload byte for byte");
   const candidate = await launch(restored);
   const origin = await listen(traffic);
   upstream = stable;
   await probe(origin);
   upstream = candidate;
   await probe(origin);
+  await admin.verify(candidate);
   // Simulate a failed schema rollout only in the newly restored database.
   sql(restored, "ALTER TABLE admin_mfa RENAME TO unavailable_mfa");
   await assert.rejects(probe(origin), /health failed \(503\)/);
   const rollback = Date.now();
   upstream = stable;
   await probe(origin);
+  await admin.verify(upstream);
+  console.log("Restored and fallback builds both enforced MFA and accepted fresh codes");
   console.log(
     "Detected the failed candidate and verified fallback on loopback in",
     Date.now() - rollback,
     "ms"
   );
 } finally {
+  await admin?.remove();
+  await database.$disconnect();
   traffic.close();
   traffic.closeAllConnections();
   for (const child of children) child.kill("SIGTERM");

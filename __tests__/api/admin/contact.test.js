@@ -1,15 +1,14 @@
-import { getServerSession } from "next-auth";
+import { getAdminSession } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { inngest } from "@/lib/jobs/client";
 import updateContact from "@/pages/api/admin/contact";
 import { createMockRequest, createMockResponse } from "../../setup/api-test-utils";
 
-jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
-jest.mock("@/pages/api/auth/[...nextauth]", () => ({ authOptions: {} }));
+jest.mock("@/lib/auth", () => ({ getAdminSession: jest.fn() }));
 jest.mock("@/lib/jobs/client", () => ({ inngest: { send: jest.fn() } }));
 
 const emailAddress = "contact@example.test";
-beforeEach(() => getServerSession.mockResolvedValue({ user: { id: "editor" } }));
+beforeEach(() => getAdminSession.mockResolvedValue({ user: { id: "editor" } }));
 
 async function save(body, method = "PUT") {
   const res = { ...createMockResponse(), setHeader: jest.fn() };
@@ -18,7 +17,7 @@ async function save(body, method = "PUT") {
 }
 
 test("requires a session, PUT, and an email before replacing any contact details", async () => {
-  getServerSession.mockResolvedValueOnce(null);
+  getAdminSession.mockResolvedValueOnce(null);
   expect((await save({ emailAddress })).statusCode).toBe(401);
   const read = await save({}, "GET");
   expect(read.statusCode).toBe(405);

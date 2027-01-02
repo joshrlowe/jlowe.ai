@@ -35,6 +35,15 @@ test("enable an authenticator, require a second factor and recover with two proo
     await page.goto("/admin/login");
     await login(password);
     const button = page.getByRole("button", { name: "Two-step verification" });
+    if (process.env.PW_REQUIRE_MFA === "1") {
+      await expect(page.getByText("Secure your admin account")).toBeVisible();
+      await expect(page.getByText("Recent projects")).toHaveCount(0);
+      for (const route of ["summary", "about", "contact", "password"]) {
+        expect((await context.request.get("/api/admin/" + route)).status()).toBe(401);
+      }
+      await page.goto("/admin/settings");
+      await expect(page).toHaveURL(/admin\/dashboard$/);
+    }
     await button.click();
     await page.getByRole("button", { name: "Set up authenticator" }).click();
     const setup = page.getByRole("form", { name: "Set up authenticator" });
@@ -63,6 +72,8 @@ test("enable an authenticator, require a second factor and recover with two proo
     await expect(page.getByRole("status")).toContainText("Password changed");
     await login(replacement, backup[1]);
     await expect(button).toBeVisible();
+    await expect(page.getByText("Recent projects")).toBeVisible();
+    expect((await context.request.get("/api/admin/summary")).status()).toBe(200);
     const row = await db.adminMfa.findUniqueOrThrow({ where: { adminId: id } });
     expect(row.recoveryHashes.length).toBe(6);
     expect(row.encryptedSeed.includes(secret!)).toBe(false);

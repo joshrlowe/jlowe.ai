@@ -16,14 +16,9 @@ import {
 } from "@/__tests__/setup/api-test-utils";
 import handler from "@/pages/api/admin/about";
 
-// Mock next-auth
-jest.mock("next-auth", () => ({
-  getServerSession: jest.fn(),
-}));
-
-// Mock authOptions
-jest.mock("@/pages/api/auth/[...nextauth]", () => ({
-  authOptions: {},
+// Mock the admin session
+jest.mock("@/lib/auth", () => ({
+  getAdminSession: jest.fn(),
 }));
 
 // Mock prisma
@@ -37,7 +32,7 @@ jest.mock("@/lib/prisma", () => ({
   },
 }));
 
-import { getServerSession } from "next-auth";
+import { getAdminSession } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 
 describe("/api/admin/about", () => {
@@ -47,7 +42,7 @@ describe("/api/admin/about", () => {
 
   describe("authentication", () => {
     it("should return 401 when not authenticated", async () => {
-      getServerSession.mockResolvedValue(null);
+      getAdminSession.mockResolvedValue(null);
 
       const req = createMockRequest({
         method: "PUT",
@@ -62,7 +57,7 @@ describe("/api/admin/about", () => {
     });
 
     it("should allow request when authenticated", async () => {
-      getServerSession.mockResolvedValue({ user: { email: "admin@test.com" } });
+      getAdminSession.mockResolvedValue({ user: { email: "admin@test.com" } });
       prisma.about.deleteMany.mockResolvedValue({});
       prisma.about.create.mockResolvedValue({
         id: "about-1",
@@ -91,7 +86,7 @@ describe("/api/admin/about", () => {
 
   describe("HTTP methods", () => {
     it("should return 405 for GET requests", async () => {
-      getServerSession.mockResolvedValue({ user: { email: "admin@test.com" } });
+      getAdminSession.mockResolvedValue({ user: { email: "admin@test.com" } });
 
       const req = createMockRequest({ method: "GET" });
       const res = createMockResponse();
@@ -106,7 +101,7 @@ describe("/api/admin/about", () => {
     });
 
     it("should return 405 for POST requests", async () => {
-      getServerSession.mockResolvedValue({ user: { email: "admin@test.com" } });
+      getAdminSession.mockResolvedValue({ user: { email: "admin@test.com" } });
 
       const req = createMockRequest({
         method: "POST",
@@ -124,7 +119,7 @@ describe("/api/admin/about", () => {
     });
 
     it("should return 405 for DELETE requests", async () => {
-      getServerSession.mockResolvedValue({ user: { email: "admin@test.com" } });
+      getAdminSession.mockResolvedValue({ user: { email: "admin@test.com" } });
 
       const req = createMockRequest({ method: "DELETE" });
       const res = createMockResponse();
@@ -138,7 +133,7 @@ describe("/api/admin/about", () => {
 
   describe("validation", () => {
     it("should return 400 when professionalSummary is missing", async () => {
-      getServerSession.mockResolvedValue({ user: { email: "admin@test.com" } });
+      getAdminSession.mockResolvedValue({ user: { email: "admin@test.com" } });
 
       const req = createMockRequest({
         method: "PUT",
@@ -157,7 +152,7 @@ describe("/api/admin/about", () => {
     });
 
     it("should return 400 when professionalSummary is empty string", async () => {
-      getServerSession.mockResolvedValue({ user: { email: "admin@test.com" } });
+      getAdminSession.mockResolvedValue({ user: { email: "admin@test.com" } });
 
       const req = createMockRequest({
         method: "PUT",
@@ -173,7 +168,7 @@ describe("/api/admin/about", () => {
     });
 
     it("should return 400 when professionalSummary is not a string", async () => {
-      getServerSession.mockResolvedValue({ user: { email: "admin@test.com" } });
+      getAdminSession.mockResolvedValue({ user: { email: "admin@test.com" } });
 
       const req = createMockRequest({
         method: "PUT",
@@ -235,7 +230,7 @@ describe("/api/admin/about", () => {
     };
 
     it("should delete existing about data before creating new", async () => {
-      getServerSession.mockResolvedValue({ user: { email: "admin@test.com" } });
+      getAdminSession.mockResolvedValue({ user: { email: "admin@test.com" } });
       prisma.about.deleteMany.mockResolvedValue({ count: 1 });
       prisma.about.create.mockResolvedValue({ id: "about-1", ...validBody });
 
@@ -251,7 +246,7 @@ describe("/api/admin/about", () => {
     });
 
     it("should create new about record with all fields", async () => {
-      getServerSession.mockResolvedValue({ user: { email: "admin@test.com" } });
+      getAdminSession.mockResolvedValue({ user: { email: "admin@test.com" } });
       prisma.about.deleteMany.mockResolvedValue({});
       prisma.about.create.mockResolvedValue({ id: "about-1", ...validBody });
 
@@ -278,7 +273,7 @@ describe("/api/admin/about", () => {
     });
 
     it("should return 200 with created about data", async () => {
-      getServerSession.mockResolvedValue({ user: { email: "admin@test.com" } });
+      getAdminSession.mockResolvedValue({ user: { email: "admin@test.com" } });
       prisma.about.deleteMany.mockResolvedValue({});
       prisma.about.create.mockResolvedValue({ id: "about-1", ...validBody });
 
@@ -295,7 +290,7 @@ describe("/api/admin/about", () => {
     });
 
     it("should default empty arrays for missing optional fields", async () => {
-      getServerSession.mockResolvedValue({ user: { email: "admin@test.com" } });
+      getAdminSession.mockResolvedValue({ user: { email: "admin@test.com" } });
       prisma.about.deleteMany.mockResolvedValue({});
       prisma.about.create.mockResolvedValue({
         id: "about-1",
@@ -335,7 +330,7 @@ describe("/api/admin/about", () => {
 
   describe("error handling", () => {
     it("should return 500 when prisma throws error", async () => {
-      getServerSession.mockResolvedValue({ user: { email: "admin@test.com" } });
+      getAdminSession.mockResolvedValue({ user: { email: "admin@test.com" } });
       prisma.about.deleteMany.mockRejectedValue(new Error("Database error"));
 
       const req = createMockRequest({
@@ -355,7 +350,7 @@ describe("/api/admin/about", () => {
     });
 
     it("should return 500 when create fails", async () => {
-      getServerSession.mockResolvedValue({ user: { email: "admin@test.com" } });
+      getAdminSession.mockResolvedValue({ user: { email: "admin@test.com" } });
       prisma.about.deleteMany.mockResolvedValue({});
       prisma.about.create.mockRejectedValue(new Error("Create failed"));
 
@@ -390,7 +385,7 @@ const skills = ['js', 'py'];
 \`\`\`
 `;
 
-      getServerSession.mockResolvedValue({ user: { email: "admin@test.com" } });
+      getAdminSession.mockResolvedValue({ user: { email: "admin@test.com" } });
       prisma.about.deleteMany.mockResolvedValue({});
       prisma.about.create.mockResolvedValue({
         id: "about-1",
@@ -419,7 +414,7 @@ const skills = ['js', 'py'];
 
   describe("professional experience with isOngoing", () => {
     it("should save isOngoing field for ongoing experience", async () => {
-      getServerSession.mockResolvedValue({ user: { email: "admin@test.com" } });
+      getAdminSession.mockResolvedValue({ user: { email: "admin@test.com" } });
       prisma.about.deleteMany.mockResolvedValue({});
       prisma.about.create.mockResolvedValue({
         id: "about-1",
@@ -468,7 +463,7 @@ const skills = ['js', 'py'];
     });
 
     it("should save isOngoing as false for completed experience", async () => {
-      getServerSession.mockResolvedValue({ user: { email: "admin@test.com" } });
+      getAdminSession.mockResolvedValue({ user: { email: "admin@test.com" } });
       prisma.about.deleteMany.mockResolvedValue({});
       prisma.about.create.mockResolvedValue({
         id: "about-1",
@@ -518,7 +513,7 @@ const skills = ['js', 'py'];
     });
 
     it("should handle multiple experiences with mixed isOngoing values", async () => {
-      getServerSession.mockResolvedValue({ user: { email: "admin@test.com" } });
+      getAdminSession.mockResolvedValue({ user: { email: "admin@test.com" } });
       prisma.about.deleteMany.mockResolvedValue({});
       prisma.about.create.mockResolvedValue({ id: "about-1" });
 
@@ -562,7 +557,7 @@ const skills = ['js', 'py'];
 
   describe("education with isOngoing and expectedGradDate", () => {
     it("should save isOngoing and expectedGradDate for ongoing education", async () => {
-      getServerSession.mockResolvedValue({ user: { email: "admin@test.com" } });
+      getAdminSession.mockResolvedValue({ user: { email: "admin@test.com" } });
       prisma.about.deleteMany.mockResolvedValue({});
       prisma.about.create.mockResolvedValue({ id: "about-1" });
 
@@ -603,7 +598,7 @@ const skills = ['js', 'py'];
     });
 
     it("should save isOngoing as false for completed education", async () => {
-      getServerSession.mockResolvedValue({ user: { email: "admin@test.com" } });
+      getAdminSession.mockResolvedValue({ user: { email: "admin@test.com" } });
       prisma.about.deleteMany.mockResolvedValue({});
       prisma.about.create.mockResolvedValue({ id: "about-1" });
 
@@ -644,7 +639,7 @@ const skills = ['js', 'py'];
     });
 
     it("should handle ongoing education with empty expectedGradDate", async () => {
-      getServerSession.mockResolvedValue({ user: { email: "admin@test.com" } });
+      getAdminSession.mockResolvedValue({ user: { email: "admin@test.com" } });
       prisma.about.deleteMany.mockResolvedValue({});
       prisma.about.create.mockResolvedValue({ id: "about-1" });
 
@@ -686,7 +681,7 @@ const skills = ['js', 'py'];
     });
 
     it("should handle multiple education entries with mixed isOngoing values", async () => {
-      getServerSession.mockResolvedValue({ user: { email: "admin@test.com" } });
+      getAdminSession.mockResolvedValue({ user: { email: "admin@test.com" } });
       prisma.about.deleteMany.mockResolvedValue({});
       prisma.about.create.mockResolvedValue({ id: "about-1" });
 

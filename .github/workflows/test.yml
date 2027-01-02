@@ -74,6 +74,8 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Replay migrations, check drift, seed and build once
         run: npm run build:test
+      - name: Verify archive encryption and recovery guards
+        run: npm run test:ops
       - name: Rehearse database restore, asset restore and local traffic rollback
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: npm run test:recovery
@@ -113,7 +115,8 @@ jobs:
               npm run test:e2e -- --project=chromium --project='Mobile Chrome' smoke.spec.ts accessibility.spec.ts arrival.spec.ts ;;
             chromium)
               npx playwright install --with-deps chromium
-              npm run test:e2e -- --project=chromium --project='Mobile Chrome' ;;
+              npm run test:e2e -- --project=chromium --project='Mobile Chrome'
+              npm run test:mfa ;;
             webkit)
               npx playwright install --with-deps webkit
               npm run test:e2e -- --project=webkit --project='Mobile Safari' ;;

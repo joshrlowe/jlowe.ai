@@ -15,6 +15,7 @@ const env = {
   NEXTAUTH_URL: "http://localhost:3000",
   NEXTAUTH_SECRET: randomBytes(32).toString("hex"),
   VERCEL_ENV: "",
+  ADMIN_MFA_REQUIRED: task === "browser" && process.env.PW_REQUIRE_MFA === "1" ? "true" : "",
   NONPROD_AUTH_SECRET: "",
   ADMIN_MFA_KEY: randomBytes(32).toString("hex"),
   NEXT_TELEMETRY_DISABLED: "1",

@@ -16,7 +16,11 @@ describe("auth", () => {
       const req = { headers: {} };
       getToken.mockResolvedValue({ id: "admin" });
       await expect(requireAuth({ req })).resolves.toEqual({ props: {} });
-      expect(getToken).toHaveBeenCalledWith({ req, secret: "test-secret", decode: decodeAdminToken });
+      expect(getToken).toHaveBeenCalledWith({
+        req,
+        secret: "test-secret",
+        decode: decodeAdminToken,
+      });
     });
 
     it("redirects expired or revoked sessions to login", async () => {
@@ -115,5 +119,40 @@ describe("auth", () => {
         },
       });
     });
+  });
+});
+
+describe("mandatory enrollment", () => {
+  const saved = process.env;
+  afterEach(() => {
+    process.env = saved;
+  });
+  const context = { req: { headers: {} } };
+  it.each([
+    ["preview", "dev", true],
+    ["preview", "feature", false],
+    ["production", "dev", false],
+  ])("applies the dev gate to %s on %s", async (environment, branch, required) => {
+    process.env = {
+      ...saved,
+      VERCEL_ENV: environment,
+      VERCEL_GIT_COMMIT_REF: branch,
+      ADMIN_MFA_REQUIRED: "",
+    };
+    getToken.mockResolvedValue({ role: "admin", id: "fixture" });
+    const result = await requireAuth(context, { enrollmentScreen: true });
+    expect(result.props).toEqual(required ? { enrollmentOnly: true } : {});
+    expect(Boolean(await getAdminSession(context.req, {}))).toBe(!required);
+  });
+  it("restricts password-only sessions to setup, even outside middleware", async () => {
+    process.env = { ...saved, ADMIN_MFA_REQUIRED: "true" };
+    getToken.mockResolvedValue({ role: "admin", id: "fixture" });
+    expect(await requireAuth(context)).toEqual({
+      redirect: { destination: "/admin/dashboard", permanent: false },
+    });
+    expect(await getAdminSession(context.req, {})).toBeNull();
+    getToken.mockResolvedValue({ role: "admin", id: "fixture", factorVerifiedAt: Date.now() });
+    expect(await requireAuth(context, { enrollmentScreen: true })).toEqual({ props: {} });
+    expect(await getAdminSession(context.req, {})).toBeTruthy();
   });
 });
